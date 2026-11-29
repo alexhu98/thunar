@@ -33,6 +33,7 @@
 #include <gio/gdesktopappinfo.h>
 #endif
 
+#include "thunar/thunar-gio-extensions.h"
 #include "thunar/thunar-private.h"
 #include "thunar/thunar-sendto-model.h"
 
@@ -257,6 +258,7 @@ thunar_sendto_model_get_matching (ThunarSendtoModel *sendto_model,
 {
   GFileMonitor *monitor;
   GFile        *file;
+  GFile        *monitor_file;
   gchar       **datadirs;
   gchar        *dir;
   GList        *handlers = NULL;
@@ -282,9 +284,11 @@ thunar_sendto_model_get_matching (ThunarSendtoModel *sendto_model,
           /* determine the path to the sendto directory */
           dir = g_build_filename (datadirs[n], "Thunar", "sendto", NULL);
           file = g_file_new_for_path (dir);
+          monitor_file = thunar_g_file_get_monitor_file (file);
 
           /* watch the directory for changes */
-          monitor = g_file_monitor_directory (file, G_FILE_MONITOR_NONE, NULL, NULL);
+          monitor = g_file_monitor_directory (monitor_file, G_FILE_MONITOR_NONE, NULL, NULL);
+          g_object_unref (monitor_file);
           if (G_LIKELY (monitor != NULL))
             {
               g_signal_connect (monitor, "changed", G_CALLBACK (thunar_sendto_model_event), sendto_model);

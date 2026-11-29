@@ -1043,6 +1043,7 @@ thunar_window_init (ThunarWindow *window)
   gboolean               last_menubar_visible;
   ThunarSidepaneType     last_side_pane;
   gchar                 *uca_path;
+  GFile                 *monitor_file;
   gchar                 *catfish_path;
   gint                   last_separator_position;
   gint                   last_window_width;
@@ -1325,7 +1326,9 @@ thunar_window_init (ThunarWindow *window)
   /* update the location toolbar when custom actions are changed */
   uca_path = xfce_resource_save_location (XFCE_RESOURCE_CONFIG, "Thunar/uca.xml", TRUE);
   window->uca_file = g_file_new_for_path (uca_path);
-  window->uca_file_monitor = g_file_monitor_file (window->uca_file, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
+  monitor_file = thunar_g_file_get_monitor_file (window->uca_file);
+  window->uca_file_monitor = g_file_monitor_file (monitor_file, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
+  g_object_unref (monitor_file);
   if (G_LIKELY (window->uca_file_monitor != NULL))
     g_signal_connect_swapped (window->uca_file_monitor, "changed", G_CALLBACK (thunar_window_update_location_toolbar), window);
   g_free (uca_path);
@@ -1397,7 +1400,9 @@ thunar_window_init (ThunarWindow *window)
   /* load the bookmarks file and monitor */
   window->bookmarks = NULL;
   window->bookmark_file = thunar_g_file_new_for_bookmarks ();
-  window->bookmark_monitor = g_file_monitor_file (window->bookmark_file, G_FILE_MONITOR_NONE, NULL, NULL);
+  monitor_file = thunar_g_file_get_monitor_file (window->bookmark_file);
+  window->bookmark_monitor = g_file_monitor_file (monitor_file, G_FILE_MONITOR_NONE, NULL, NULL);
+  g_object_unref (monitor_file);
   if (G_LIKELY (window->bookmark_monitor != NULL))
     g_signal_connect_swapped (window->bookmark_monitor, "changed", G_CALLBACK (thunar_window_update_bookmarks), window);
 

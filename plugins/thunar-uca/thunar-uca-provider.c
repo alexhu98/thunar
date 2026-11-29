@@ -23,6 +23,10 @@
 #include <config.h>
 #endif
 
+#ifdef HAVE_STDLIB_H
+#include <stdlib.h>
+#endif
+
 #include <gio/gio.h>
 #include <libxfce4ui/libxfce4ui.h>
 #include <libxfce4util/libxfce4util.h>
@@ -583,6 +587,7 @@ thunar_uca_provider_child_watch (ThunarUcaProvider *uca_provider,
 {
   GFileMonitor *monitor;
   GFile        *file;
+  gchar        *real_path;
 
   g_return_if_fail (THUNAR_UCA_IS_PROVIDER (uca_provider));
 
@@ -590,7 +595,9 @@ thunar_uca_provider_child_watch (ThunarUcaProvider *uca_provider,
   if (G_LIKELY (uca_provider->child_watch_path != NULL))
     {
       /* determine the corresponding file */
-      file = g_file_new_for_path (uca_provider->child_watch_path);
+      real_path = realpath (uca_provider->child_watch_path, NULL);
+      file = g_file_new_for_path (real_path != NULL ? real_path : uca_provider->child_watch_path);
+      free (real_path);
 
       /* schedule a changed notification on the path */
       monitor = g_file_monitor (file, G_FILE_MONITOR_NONE, NULL, NULL);

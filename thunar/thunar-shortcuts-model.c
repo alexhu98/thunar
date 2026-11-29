@@ -38,6 +38,7 @@
 
 #include "thunar/thunar-device-monitor.h"
 #include "thunar/thunar-file.h"
+#include "thunar/thunar-gio-extensions.h"
 #include "thunar/thunar-preferences.h"
 #include "thunar/thunar-private.h"
 #include "thunar/thunar-shortcuts-model.h"
@@ -1104,6 +1105,7 @@ thunar_shortcuts_model_shortcut_places (ThunarShortcutsModel *model)
   GFile          *desktop;
   GFile          *trash;
   GFile          *location;
+  GFile          *monitor_file;
   ThunarFile     *file;
   const gchar    *path;
   guint           n, m;
@@ -1221,7 +1223,9 @@ thunar_shortcuts_model_shortcut_places (ThunarShortcutsModel *model)
   model->bookmarks_file = thunar_g_file_new_for_bookmarks ();
 
   /* register with the alteration monitor for the bookmarks file */
-  model->bookmarks_monitor = g_file_monitor_file (model->bookmarks_file, G_FILE_MONITOR_NONE, NULL, NULL);
+  monitor_file = thunar_g_file_get_monitor_file (model->bookmarks_file);
+  model->bookmarks_monitor = g_file_monitor_file (monitor_file, G_FILE_MONITOR_NONE, NULL, NULL);
+  g_object_unref (monitor_file);
   if (G_LIKELY (model->bookmarks_monitor != NULL))
     {
       g_signal_connect (model->bookmarks_monitor, "changed",
