@@ -326,10 +326,11 @@ explainers/
     <tr data-k="c8"><td>CI tests, partial</td><td>The verify job in those runs: the smoke test and <code>verify/159.sh</code>, 2 of the 37 tests</td><td class="ok">2 of 2 pass</td></tr>
     <tr data-k="c9"><td>CI explainer</td><td>The explainer job in those runs: renders this page and runs <code>make-video.py status</code></td><td class="ok">rendered, narration current</td></tr>
     <tr data-k="c10"><td>Screenshot audit</td><td><code>/visual-verify pr:160</code> on CI's shots for <code>29d0e9f</code>, by an independent read-only shot auditor</td><td class="ok">5 of 5 OK, PASS</td></tr>
-    <tr data-k="c11"><td>Every test on CI</td><td>The verify job on the head with the <code>Verify: full</code> trailer, pushed just before the merge</td><td class="no">not run yet</td></tr>
+    <tr data-k="c11"><td>Every test on CI</td><td>The verify job on <code>2f83e5f</code>, the head with the <code>Verify: full</code> trailer (CI run 46215491379)</td><td class="ok">37 of 37 pass, 157 included</td></tr>
+    <tr data-k="c12"><td>Screenshot audit, last head</td><td><code>/visual-verify pr:160</code> on CI's shots for <code>2f83e5f</code>; the PASS above is for <code>29d0e9f</code></td><td class="no">not run yet</td></tr>
   </table>
   </div>
-  <div class="note warn" data-k="157">Test 157 failed at “Properties rename 2”: <code>p02.txt</code> did not exist. It failed the same way with <code>main</code>'s own binary in that container, so it isn't this change. CI's full run before the merge decides.</div>
+  <div class="note warn" data-k="157">Test 157 failed at “Properties rename 2”: <code>p02.txt</code> did not exist. It failed the same way with <code>main</code>'s own binary in that container, so it isn't this change. CI's full run on <code>2f83e5f</code> passed it, so that failure was the container's.</div>
   </section>
 
   <section class="sub" id="review">
@@ -354,6 +355,11 @@ explainers/
     <li data-k="R6"><b>R6, low, not confirmed, accepted:</b> one <code>realpath()</code> per new watch, next to the check GLib already makes on the path; it could pause briefly on a very slow network or FUSE mount.</li>
     <li data-k="R7"><b>R7, low, not confirmed, accepted:</b> the custom actions plugin resolves the path with its own <code>realpath()</code>, as it can't use Thunar's helper; the result is the same.</li>
   </ul>
+  <p data-k="ci2">CI's later review, of <code>54695fb</code> in CI run 46215405681, found two more lows, neither confirmed. Both are accepted under the repo's rule for lows from a later review. CI's code review now passes: no confirmed medium or high finding is left, R1 and R2 show accepted and R3 resolved.</p>
+  <ul class="tight">
+    <li data-k="R8"><b>R8, low, not confirmed, accepted:</b> the doc comment of <code>thunar_g_file_get_monitor_file</code> says every monitor on one inode shares one GLib watch. For a non-folder GLib watches the resolved parent, so those paths do share that watch. Not a bug.</li>
+    <li data-k="R9"><b>R9, low, not confirmed, accepted:</b> the result of <code>g_build_filename</code> is released with <code>free()</code>. Since GLib 2.46 <code>g_malloc</code> is the system <code>malloc</code>, so this is a style mismatch, not a bug.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -373,7 +379,7 @@ explainers/
     <li data-k="l1">The issue: <a href="https://github.com/alexhu98/thunar/issues/159">#159</a>, with the cause and the plain GLib repro</li>
     <li data-k="l2">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/160">PR #160</a> → “Files changed”; CI's summary, code review, verify and explainer comments are on its page</li>
     <li data-k="l3">The test: <a href="https://github.com/alexhu98/thunar/blob/159-symlink-folder-watch/verify/159.sh">verify/159.sh</a></li>
-    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/46212933252">46212933252</a> for <code>09f2ba7</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/46213303934">46213303934</a> for <code>29d0e9f</code></li>
+    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/46212933252">46212933252</a> for <code>09f2ba7</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/46213303934">46213303934</a> for <code>29d0e9f</code>, <a href="https://github.com/alexhu98/thunar/actions/runs/46215405681">46215405681</a> for <code>54695fb</code>'s review, and <a href="https://github.com/alexhu98/thunar/actions/runs/46215491379">46215491379</a> for <code>2f83e5f</code>, which ran every test</li>
   </ul>
   </section>
   </section>
