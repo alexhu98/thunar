@@ -1,0 +1,6 @@
+sha	num	test	result	shot	file	proves
+09f2ba7379181ec333917953e46ca6ba4abc5782	1	159	pass	real-tab	verify-159-real-tab.png	A second tab shows the same folder under its real path, /home/runner/work/_temp/verify-proof/run/159/work/real/d, next to the first tab on /home/runner/work/_temp/verify-proof/run/159/work/link/d
+09f2ba7379181ec333917953e46ca6ba4abc5782	2	159	pass	before-new-file	verify-159-before-new-file.png	After the tab on the real path was closed, the tab on /home/runner/work/_temp/verify-proof/run/159/work/link/d lists only a.txt
+09f2ba7379181ec333917953e46ca6ba4abc5782	2	159	pass	after-new-file	verify-159-after-new-file.png	Without a reload, new-file created in /home/runner/work/_temp/verify-proof/run/159/work/real/d shows in the tab on /home/runner/work/_temp/verify-proof/run/159/work/link/d, below a.txt (the script asserts it is the last row)
+09f2ba7379181ec333917953e46ca6ba4abc5782	3	159	pass	renamed-file	verify-159-renamed-file.png	A rename on disk, new-file to renamed-file, shows in the tab on /home/runner/work/_temp/verify-proof/run/159/work/link/d, mapped from the real path's event (the script asserts the last row)
+09f2ba7379181ec333917953e46ca6ba4abc5782	4	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
