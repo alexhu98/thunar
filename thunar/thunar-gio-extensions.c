@@ -298,8 +298,9 @@ thunar_g_file_resolve_symlink (GFile *file)
  * @file : a #GFile
  *
  * Returns the #GFile to monitor for @file: for a native file, its path with
- * symlinks resolved (the whole path for a directory, the parent for any other
- * file), so that every monitor on one inode shares one GLib watch.
+ * symlinks resolved: the whole path for a directory, and for any other file
+ * the file under its resolved parent, so that every monitor on one inode
+ * shares one GLib watch.
  * Otherwise, and when the path can't be resolved, @file itself.
  *
  * Return value: (transfer full): A #GFile.
