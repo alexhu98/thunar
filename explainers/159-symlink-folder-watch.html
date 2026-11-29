@@ -322,11 +322,14 @@ explainers/
     <tr data-k="c4"><td>The one failure, test 157</td><td>Run alone 3 times on the branch, then with <code>main</code>'s own binary rebuilt in the same container (building session)</td><td class="no">fails on main too: the container</td></tr>
     <tr data-k="c5"><td>Review fixes build</td><td><code>make</code> of <code>thunar</code> and <code>plugins/thunar-uca</code> on the second commit (building session)</td><td class="ok">built, no new warnings</td></tr>
     <tr data-k="c6"><td>The fix, after review fixes</td><td><code>verify-proof.sh run 159</code> on the second commit (building session)</td><td class="ok">2 of 2 pass: smoke, 159</td></tr>
-    <tr data-k="c7"><td>CI build, tests and review</td><td>CI on the PR's head; results in the PR's comments</td><td class="open">in the PR comments</td></tr>
-    <tr data-k="c8"><td>Screenshot audit</td><td><code>/visual-verify</code> on CI's shots from the shots branch, after CI runs</td><td class="no">not run yet</td></tr>
+    <tr data-k="c7"><td>CI build</td><td>The build job on <code>09f2ba7</code> and <code>29d0e9f</code> (CI runs 46212933252 and 46213303934)</td><td class="ok">passed</td></tr>
+    <tr data-k="c8"><td>CI tests, partial</td><td>The verify job in those runs: the smoke test and <code>verify/159.sh</code>, 2 of the 37 tests</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c9"><td>CI explainer</td><td>The explainer job in those runs: renders this page and runs <code>make-video.py status</code></td><td class="ok">rendered, narration current</td></tr>
+    <tr data-k="c10"><td>Screenshot audit</td><td><code>/visual-verify pr:160</code> on CI's shots for <code>29d0e9f</code>, by an independent read-only shot auditor</td><td class="ok">5 of 5 OK, PASS</td></tr>
+    <tr data-k="c11"><td>Every test on CI</td><td>The verify job on the head with the <code>Verify: full</code> trailer, pushed just before the merge</td><td class="no">not run yet</td></tr>
   </table>
   </div>
-  <div class="note warn" data-k="157">Test 157 failed at “Properties rename 2”: <code>p02.txt</code> did not exist. It failed the same way with <code>main</code>'s own binary in that container, so it isn't this change. CI's run decides.</div>
+  <div class="note warn" data-k="157">Test 157 failed at “Properties rename 2”: <code>p02.txt</code> did not exist. It failed the same way with <code>main</code>'s own binary in that container, so it isn't this change. CI's full run before the merge decides.</div>
   </section>
 
   <section class="sub" id="review">
@@ -339,7 +342,18 @@ explainers/
     <li data-k="b4"><b>Not changed:</b> each watch now runs one extra <code>realpath()</code> on the window's thread, a small cost traded for the fix.</li>
     <li data-k="b5"><b>Outside this issue:</b> the reload after a drop builds its folder from a plain path as if it were a URI. That was already so before this PR.</li>
   </ul>
-  <p data-k="ci">CI reviews every code push; its findings are in the <a href="https://github.com/alexhu98/thunar/pull/160">code review PR comment</a>.</p>
+  <p data-k="ci">CI then reviewed the first pushed head, <code>09f2ba7</code>, at level high: 7 findings, R1 to R7, all in the <a href="https://github.com/alexhu98/thunar/pull/160">code review PR comment</a>. Two were fixed and you accepted the other five.</p>
+  <ul class="tight">
+    <li data-k="R3"><b>R3, low, fixed:</b> the reviewed range had no explainer; <code>29d0e9f</code> added this page.</li>
+    <li data-k="R5"><b>R5, low, fixed:</b> the doc comment of <code>thunar_g_file_get_monitor_file</code> said “the parent” for any non-folder; the next push fixed its wording.</li>
+  </ul>
+  <div class="note warn" data-k="R1"><b>R1, high, accepted by you:</b> Thunar now watches resolved paths, but GTK and GLib code in Thunar's process still watches a path as written: GTK file choosers such as Bulk Rename's “Select files to rename”, GtkSettings, recent files and app menus. Closing one of two watches on one folder under different paths drops both. That matters only when such code watches a folder through a symlink, mostly a symlinked home. Two alternatives were weighed, “first path wins per inode” and “re-arm on close”, and you chose to keep this approach. The same kind of clash exists on <code>main</code> today, with different paths.</div>
+  <ul class="tight">
+    <li data-k="R2"><b>R2, low, accepted:</b> a move made by another program between two folders opened through symlinks doesn't carry the thumbnail over; Thunar makes a new one.</li>
+    <li data-k="R4"><b>R4, low, not confirmed by CI, accepted:</b> a renamed open folder keeps watching under its old path. GLib handles that case safely, and it was so before this PR.</li>
+    <li data-k="R6"><b>R6, low, not confirmed, accepted:</b> one <code>realpath()</code> per new watch, next to the check GLib already makes on the path; it could pause briefly on a very slow network or FUSE mount.</li>
+    <li data-k="R7"><b>R7, low, not confirmed, accepted:</b> the custom actions plugin resolves the path with its own <code>realpath()</code>, as it can't use Thunar's helper; the result is the same.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -359,6 +373,7 @@ explainers/
     <li data-k="l1">The issue: <a href="https://github.com/alexhu98/thunar/issues/159">#159</a>, with the cause and the plain GLib repro</li>
     <li data-k="l2">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/160">PR #160</a> → “Files changed”; CI's summary, code review, verify and explainer comments are on its page</li>
     <li data-k="l3">The test: <a href="https://github.com/alexhu98/thunar/blob/159-symlink-folder-watch/verify/159.sh">verify/159.sh</a></li>
+    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/46212933252">46212933252</a> for <code>09f2ba7</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/46213303934">46213303934</a> for <code>29d0e9f</code></li>
   </ul>
   </section>
   </section>
@@ -424,6 +439,8 @@ explainers/
     <div data-k="gvfs"><dt>gvfs</dt><dd>The layer that shows network places like smb and sftp; their files have no local path.</dd></div>
     <div data-k="rebase"><dt>Rebase (a path)</dt><dd>Swap a path's leading folder for another, here <code>real/d/x</code> to <code>link/d/x</code>.</dd></div>
     <div data-k="uca"><dt>Custom actions</dt><dd>Your own right-click commands, kept in <code>uca.xml</code>.</dd></div>
+    <div data-k="verifyfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
+    <div data-k="inode"><dt>Inode</dt><dd>The kernel's record of one file or folder, the same whichever path reaches it.</dd></div>
     <div data-k="xvfb"><dt>Xvfb, xdotool</dt><dd>A screenless X server, and a tool that sends it clicks and keys.</dd></div>
   </dl>
   </section>
