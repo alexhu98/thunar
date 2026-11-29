@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #160 Symlink watch</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .box-old { fill: var(--panel); stroke: var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #160: a folder opened through a symlink keeps updating after its real path is opened and left</h1>
+  <p class="lead" data-k="lead">PR <a href="https://github.com/alexhu98/thunar/pull/160">#160</a>, branch <code>159-symlink-folder-watch</code> → <code>main</code>, closes #159. A tab on <code>/y/y</code>, where <code>/y</code> links to <code>/mnt/y</code>, no longer stops showing new files after <code>/mnt/y/y</code> is opened somewhere else and closed.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing depends on #159 yet</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">Thunar now watches every local folder and file under its symlink-resolved path, and maps each change back to the path the window shows. Two new helpers in <code>thunar-gio-extensions.c</code> do it, used by every watch on a path.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="Before: closing a tab on the real path removes the watch the symlinked tab shares. This PR: both watch the resolved path and events are mapped back.">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--warn)">① Before: two paths to one folder</text>
+    <g data-k="1">
+      <rect class="box-old" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Open via symlink</text>
+      <text x="36" y="114" class="b">tab 1 shows link/d</text>
+      <text x="36" y="134" class="b">GLib: entry link/d</text>
+      <text x="36" y="154" class="b">kernel: one watch</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-old" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Open real path</text>
+      <text x="286" y="114" class="b">tab 2 shows real/d</text>
+      <text x="286" y="134" class="b">GLib: entry real/d</text>
+      <text x="286" y="154" class="b">kernel: same watch</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-old" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Close that tab</text>
+      <text x="536" y="114" class="b">GLib drops real/d</text>
+      <text x="536" y="134" class="b">and removes the</text>
+      <text x="536" y="154" class="b">shared kernel watch</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-old" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Tab 1 goes silent</text>
+      <text x="786" y="114" class="b">no new, moved or</text>
+      <text x="786" y="134" class="b">deleted files show;</text>
+      <text x="786" y="154" class="b">F5 doesn't help</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② This PR: watch the resolved path</text>
+    <g data-k="5">
+      <rect class="box-merge" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">Resolve the path</text>
+      <text x="36" y="314" class="b">realpath() turns</text>
+      <text x="36" y="334" class="b">link/d into real/d</text>
+      <text x="36" y="354" class="b">before watching</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">One shared entry</text>
+      <text x="286" y="314" class="b">both tabs watch</text>
+      <text x="286" y="334" class="b">real/d; closing one</text>
+      <text x="286" y="354" class="b">leaves the other</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <g data-k="7">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Map events back</text>
+      <text x="536" y="314" class="b">real/d/new-file is</text>
+      <text x="536" y="334" class="b">looked up as</text>
+      <text x="536" y="354" class="b">link/d/new-file</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <g data-k="8">
+      <rect class="box-merge" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Tab 1 updates</text>
+      <text x="786" y="314" class="b">new-file shows</text>
+      <text x="786" y="334" class="b">without a reload;</text>
+      <text x="786" y="354" class="b">path bar unchanged</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">8</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>before this PR (the bug)</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>changed by this PR</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Thunar asks GLib to watch each open folder, so new, renamed and deleted files show up by themselves. On your machine, a tab on <code>/y/y</code> stopped updating after <code>/mnt/y/y</code>, the same folder under its real path, was opened in another tab and closed. Only closing and reopening the tab brought it back.</p>
+  <div class="note" data-k="note">GLib keeps one watch entry per path as written, but the kernel keeps one watch per folder. Two spellings of one folder share that kernel watch, and when either entry closes, GLib removes it for both.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--warn)">① Before: two paths to one folder</div>
+  <ol class="steps">
+    <li data-k="1"><b>Open via symlink.</b> Tab 1 opens <code>link/d</code>. The folder (<code>thunar-folder.c</code>) asks GLib to watch it; GLib keeps an entry for that path, and the kernel's inotify adds a watch on the folder.</li>
+    <li data-k="2"><b>Open real path.</b> Another tab, the other pane or the side tree opens <code>real/d</code>. GLib keeps a second entry for that path, but the kernel hands back the same watch, since it is the same folder.</li>
+    <li data-k="3"><b>Close that tab.</b> The last watch on <code>real/d</code> closes, so GLib drops its entry and tells the kernel to remove the watch: the one <code>link/d</code> still relies on.</li>
+    <li data-k="4"><b>Tab 1 goes silent.</b> New, moved and deleted files no longer show in <code>link/d</code> until the tab is closed and reopened, and F5 doesn't bring the watch back. This is what issue #159 reports.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② This PR: watch the resolved path</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Resolve the path.</b> The new <code>thunar_g_file_get_monitor_file</code> runs <code>realpath()</code> on a local folder's path, so <code>link/d</code> becomes <code>real/d</code>. For a file it resolves the parent folder and keeps the name. Network (gvfs) files, and paths that can't be resolved, are watched as before.</li>
+    <li data-k="6"><b>One shared entry.</b> The folder watch (<code>thunar_folder_constructed</code>) and the per-file watch (<code>thunar-file.c</code>) now watch the resolved path, so every tab on the folder uses GLib's one <code>real/d</code> entry. Closing one tab leaves the watch for the others.</li>
+    <li data-k="7"><b>Map events back.</b> Changes now arrive as <code>real/d/new-file</code>. The new <code>thunar_g_file_rebase</code> maps that file, and the other file of a move, onto <code>link/d</code> before the old handler, now <code>thunar_folder_handle_event</code>, looks it up. A file watch accepts events on either path.</li>
+    <li data-k="8"><b>Tab 1 updates.</b> <code>new-file</code> appears in <code>link/d</code> without a reload. The path bar, the tab title and the file Thunar reports still say <code>link/d</code>: only the watched path changed.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="helpers">
+  <h3 class="sec">The two new helpers</h3>
+  <div class="grid">
+    <div class="card" data-k="c1"><h3>thunar_g_file_get_monitor_file</h3><p>Returns what to watch: a local folder with its whole path resolved, or a file under its resolved parent folder, so a symlinked file still reports its own changes. Anything else comes back as it was.</p></div>
+    <div class="card" data-k="c2"><h3>thunar_g_file_rebase</h3><p>Moves a file from one folder onto another: the resolved folder itself becomes the shown one, and a file inside keeps its relative path. A file outside it is returned unchanged.</p></div>
+  </div>
+  <p data-k="diff">The folder watch, in <code>thunar-folder.c</code>. The resolved path is kept only when it differs from the shown one, so a folder not reached through a symlink takes the old path unchanged.</p>
+<pre data-k="code"><span class="add">  monitor_file = thunar_g_file_get_monitor_file (gfile);</span>
+<span class="add">  folder-&gt;monitor = g_file_monitor_directory (monitor_file, G_FILE_MONITOR_WATCH_MOVES, NULL, &amp;error);</span>
+<span class="add">  if (g_file_equal (monitor_file, gfile))</span>
+<span class="add">    g_object_unref (monitor_file);</span>
+<span class="add">  else</span>
+<span class="add">    folder-&gt;monitor_file = monitor_file;</span></pre>
+  </section>
+
+  <section class="sub" id="monitors">
+  <h3 class="sec">Every watch on a path now uses the resolved path</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Watch</th><th>File</th><th>What changed</th></tr>
+    <tr data-k="m1"><td>An open folder</td><td><code>thunar-folder.c</code></td><td>Watches the resolved folder; events are mapped back to the shown path.</td></tr>
+    <tr data-k="m2"><td>One file or folder</td><td><code>thunar-file.c</code></td><td>Watches the resolved path and keeps it, to accept events on it.</td></tr>
+    <tr data-k="m3"><td>Custom actions list (uca.xml)</td><td><code>thunar-window.c</code></td><td>Watches the resolved path.</td></tr>
+    <tr data-k="m4"><td>GTK bookmarks file</td><td><code>thunar-window.c</code>, <code>thunar-shortcuts-model.c</code></td><td>Watches the resolved path.</td></tr>
+    <tr data-k="m5"><td>Send To folders</td><td><code>thunar-sendto-model.c</code></td><td>Watches the resolved path.</td></tr>
+    <tr data-k="m6"><td>Reload after a custom action</td><td><code>thunar-uca-provider.c</code></td><td>Calls <code>realpath()</code> itself: the plugin isn't linked to Thunar's helpers.</td></tr>
+    <tr data-k="m7"><td>Reload after a drop</td><td><code>thunar-standard-view.c</code></td><td>Watches the resolved path.</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="why-all">One watch left on an unresolved path would, when closed, drop the shared watch again. The last five rows matter when your home folder is reached through a symlink.</div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">plugins/thunar-uca/
+└── thunar-uca-provider.c     # reload after a custom action: realpath() first
+thunar/
+├── thunar-gio-extensions.c   # new: get_monitor_file and rebase
+├── thunar-gio-extensions.h   # their declarations
+├── thunar-folder.c           # folder watch on the resolved path, events mapped back
+├── thunar-file.c             # file watch on the resolved path
+├── thunar-window.c           # uca.xml and bookmarks watches
+├── thunar-shortcuts-model.c  # bookmarks watch for the side pane
+├── thunar-sendto-model.c     # Send To folders watch
+└── thunar-standard-view.c    # reload after a drop
+verify/159.sh                 # the test: link/d keeps updating
+explainers/
+├── 159-symlink-folder-watch.html            # this page
+└── 159-symlink-folder-watch.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the merge commit. Nothing is stored on disk: the watches go back to the path as shown, and so does the bug.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built and tested the branch in a cloud container, first without and then with the fix. CI's build, tests and review of the PR report in its comments.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 3 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Your machine</h3><p>Per the issue: build +local52 held no inotify watch for the folder while the tab still showed it, and you confirmed the steps that break it.</p></div>
+    <div class="card" data-k="r2"><h3>Plain GLib</h3><p>Per the issue: two watches on <code>link/d</code> and <code>real/d</code> both get events, and after the <code>real/d</code> one is cancelled, <code>link/d</code> gets nothing. Not re-run here.</p></div>
+    <div class="card" data-k="r3"><h3>main's own Thunar</h3><p>The new test run against <code>main</code>'s binary, to show that it catches the bug before the fix.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The test, verify/159.sh</h3>
+  <p data-k="how">It makes <code>real/d</code> with <code>a.txt</code> and a symlink <code>link</code> to <code>real</code>, opens <code>link/d</code>, opens <code>real/d</code> in a new tab and closes it, then changes <code>real/d</code> on disk. It checks each change by pressing End and Alt+Return and reading the Properties dialog's title.</p>
+  <div class="grid">
+    <div class="card" data-k="s1"><h3>real-tab</h3><p>A second tab shows the same folder under its real path.</p></div>
+    <div class="card" data-k="s2"><h3>before / after new-file</h3><p>After that tab is closed, <code>new-file</code> created on disk shows in the <code>link/d</code> tab without a reload.</p></div>
+    <div class="card" data-k="s3"><h3>renamed-file</h3><p>A rename on disk, <code>new-file</code> to <code>renamed-file</code>, shows in the <code>link/d</code> tab.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The package builds</td><td>Full <code>dpkg-buildpackage</code> of the first commit, in the cloud container (building session)</td><td class="ok">built, 0 warnings in changed files</td></tr>
+    <tr data-k="c2"><td>The test catches the bug</td><td><code>verify-proof.sh run 159</code> with <code>main</code>'s binary (building session)</td><td class="ok">fails: last row is a.txt, not new-file</td></tr>
+    <tr data-k="c3"><td>Every test, first commit</td><td><code>verify-proof.sh run</code>: the smoke test and every <code>verify/*.sh</code>, on that build (building session)</td><td class="no">36 of 37 pass</td></tr>
+    <tr data-k="c4"><td>The one failure, test 157</td><td>Run alone 3 times on the branch, then with <code>main</code>'s own binary rebuilt in the same container (building session)</td><td class="no">fails on main too: the container</td></tr>
+    <tr data-k="c5"><td>Review fixes build</td><td><code>make</code> of <code>thunar</code> and <code>plugins/thunar-uca</code> on the second commit (building session)</td><td class="ok">built, no new warnings</td></tr>
+    <tr data-k="c6"><td>The fix, after review fixes</td><td><code>verify-proof.sh run 159</code> on the second commit (building session)</td><td class="ok">2 of 2 pass: smoke, 159</td></tr>
+    <tr data-k="c7"><td>CI build</td><td>The build job on <code>09f2ba7</code> and <code>29d0e9f</code> (CI runs 46212933252 and 46213303934)</td><td class="ok">passed</td></tr>
+    <tr data-k="c8"><td>CI tests, partial</td><td>The verify job in those runs: the smoke test and <code>verify/159.sh</code>, 2 of the 37 tests</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c9"><td>CI explainer</td><td>The explainer job in those runs: renders this page and runs <code>make-video.py status</code></td><td class="ok">rendered, narration current</td></tr>
+    <tr data-k="c10"><td>Screenshot audit</td><td><code>/visual-verify pr:160</code> on CI's shots for <code>29d0e9f</code>, by an independent read-only shot auditor</td><td class="ok">5 of 5 OK, PASS</td></tr>
+    <tr data-k="c11"><td>Every test on CI</td><td>The verify job on <code>2f83e5f</code>, the head with the <code>Verify: full</code> trailer (CI run 46215491379)</td><td class="ok">37 of 37 pass, 157 included</td></tr>
+    <tr data-k="c12"><td>Screenshot audit, last head</td><td><code>/visual-verify pr:160</code> on CI's shots for <code>2f83e5f</code>; the PASS above is for <code>29d0e9f</code></td><td class="no">not run yet</td></tr>
+  </table>
+  </div>
+  <div class="note warn" data-k="157">Test 157 failed at “Properties rename 2”: <code>p02.txt</code> did not exist. It failed the same way with <code>main</code>'s own binary in that container, so it isn't this change. CI's full run on <code>2f83e5f</code> passed it, so that failure was the container's.</div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high with fixes on: 1 finding fixed by the reviewer, 1 skipped finding fixed by the building session.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Fixed by the reviewer:</b> the custom-action plugin's short-lived reload watch was on the unresolved path, so closing it would drop the shared watch.</li>
+    <li data-k="b2"><b>Fixed by the building session (S1):</b> the uca.xml, GTK bookmarks and Send To watches were left on unresolved paths, a regression for a symlinked home. They, and the reload after a drop, now use the resolved path.</li>
+    <li data-k="b3"><b>Kept:</b> the doc comment blocks on the two new helpers, as every function in that file has one.</li>
+    <li data-k="b4"><b>Not changed:</b> each watch now runs one extra <code>realpath()</code> on the window's thread, a small cost traded for the fix.</li>
+    <li data-k="b5"><b>Outside this issue:</b> the reload after a drop builds its folder from a plain path as if it were a URI. That was already so before this PR.</li>
+  </ul>
+  <p data-k="ci">CI then reviewed the first pushed head, <code>09f2ba7</code>, at level high: 7 findings, R1 to R7, all in the <a href="https://github.com/alexhu98/thunar/pull/160">code review PR comment</a>. Two were fixed and you accepted the other five.</p>
+  <ul class="tight">
+    <li data-k="R3"><b>R3, low, fixed:</b> the reviewed range had no explainer; <code>29d0e9f</code> added this page.</li>
+    <li data-k="R5"><b>R5, low, fixed:</b> the doc comment of <code>thunar_g_file_get_monitor_file</code> said “the parent” for any non-folder; the next push fixed its wording.</li>
+  </ul>
+  <div class="note warn" data-k="R1"><b>R1, high, accepted by you:</b> Thunar now watches resolved paths, but GTK and GLib code in Thunar's process still watches a path as written: GTK file choosers such as Bulk Rename's “Select files to rename”, GtkSettings, recent files and app menus. Closing one of two watches on one folder under different paths drops both. That matters only when such code watches a folder through a symlink, mostly a symlinked home. Two alternatives were weighed, “first path wins per inode” and “re-arm on close”, and you chose to keep this approach. The same kind of clash exists on <code>main</code> today, with different paths.</div>
+  <ul class="tight">
+    <li data-k="R2"><b>R2, low, accepted:</b> a move made by another program between two folders opened through symlinks doesn't carry the thumbnail over; Thunar makes a new one.</li>
+    <li data-k="R4"><b>R4, low, not confirmed by CI, accepted:</b> a renamed open folder keeps watching under its old path. GLib handles that case safely, and it was so before this PR.</li>
+    <li data-k="R6"><b>R6, low, not confirmed, accepted:</b> one <code>realpath()</code> per new watch, next to the check GLib already makes on the path; it could pause briefly on a very slow network or FUSE mount.</li>
+    <li data-k="R7"><b>R7, low, not confirmed, accepted:</b> the custom actions plugin resolves the path with its own <code>realpath()</code>, as it can't use Thunar's helper; the result is the same.</li>
+  </ul>
+  <p data-k="ci2">CI's later review, of <code>54695fb</code> in CI run 46215405681, found two more lows, neither confirmed. Both are accepted under the repo's rule for lows from a later review. CI's code review now passes: no confirmed medium or high finding is left, R1 and R2 show accepted and R3 resolved.</p>
+  <ul class="tight">
+    <li data-k="R8"><b>R8, low, not confirmed, accepted:</b> the doc comment of <code>thunar_g_file_get_monitor_file</code> says every monitor on one inode shares one GLib watch. For a non-folder GLib watches the resolved parent, so those paths do share that watch. Not a bug.</li>
+    <li data-k="R9"><b>R9, low, not confirmed, accepted:</b> the result of <code>g_build_filename</code> is released with <code>free()</code>. Since GLib 2.46 <code>g_malloc</code> is the system <code>malloc</code>, so this is a style mismatch, not a bug.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Your <code>/y/y</code> and <code>/mnt/y/y</code></td><td>The real mount and symlink are only on your machine</td><td class="open">your next build</td></tr>
+    <tr data-k="a2"><td>Every test on <code>main</code></td><td>A push to <code>main</code> runs every <code>verify/*.sh</code> on the merged code</td><td class="open">the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The issue: <a href="https://github.com/alexhu98/thunar/issues/159">#159</a>, with the cause and the plain GLib repro</li>
+    <li data-k="l2">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/160">PR #160</a> → “Files changed”; CI's summary, code review, verify and explainer comments are on its page</li>
+    <li data-k="l3">The test: <a href="https://github.com/alexhu98/thunar/blob/159-symlink-folder-watch/verify/159.sh">verify/159.sh</a></li>
+    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/46212933252">46212933252</a> for <code>09f2ba7</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/46213303934">46213303934</a> for <code>29d0e9f</code>, <a href="https://github.com/alexhu98/thunar/actions/runs/46215405681">46215405681</a> for <code>54695fb</code>'s review, and <a href="https://github.com/alexhu98/thunar/actions/runs/46215491379">46215491379</a> for <code>2f83e5f</code>, which ran every test</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing depends on #159 yet</h2>
+  <p class="intro" data-k="intro">No open issue says “Depends on #159”, so nothing builds on it yet. What remains is trying it on your own symlinked folders.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR, then you try it on your own symlinked folder">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">#159 Symlink folder watch</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">every watch on the</text>
+      <text x="36" y="134" class="b">resolved path, events</text>
+      <text x="36" y="154" class="b">mapped back</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-you" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Try it for real</text>
+      <text x="286" y="114" class="b">open /y/y, then</text>
+      <text x="286" y="134" class="b">/mnt/y/y in a tab,</text>
+      <text x="286" y="154" class="b">close it, add a file</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-a">
+  <h3 class="sec">Your step (next)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>Try it in your session.</b> With the new build installed, open <code>/y/y</code>, open <code>/mnt/y/y</code> in a new tab and close it, then create a file in <code>/y/y</code>: it should appear without a reload.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="symlink"><dt>Symlink</dt><dd>A file that points to another path, like <code>/y</code> pointing to <code>/mnt/y</code>.</dd></div>
+    <div data-k="realpath"><dt>realpath()</dt><dd>The C library call that turns a path into the one real path, with every symlink followed.</dd></div>
+    <div data-k="inotify"><dt>inotify</dt><dd>The Linux kernel feature that tells a program when files in a watched folder change.</dd></div>
+    <div data-k="watch"><dt>Watch</dt><dd>One inotify subscription on a folder; the kernel gives one per folder, however it is reached.</dd></div>
+    <div data-k="glib"><dt>GLib, GIO</dt><dd>The libraries Thunar uses for files; GIO's file monitor wraps inotify.</dd></div>
+    <div data-k="monitor"><dt>File monitor</dt><dd>GIO's object that sends Thunar a signal for each change to a watched file or folder.</dd></div>
+    <div data-k="native"><dt>Local (native) file</dt><dd>A file on a mounted disk with a real path, unlike an smb or sftp location.</dd></div>
+    <div data-k="gvfs"><dt>gvfs</dt><dd>The layer that shows network places like smb and sftp; their files have no local path.</dd></div>
+    <div data-k="rebase"><dt>Rebase (a path)</dt><dd>Swap a path's leading folder for another, here <code>real/d/x</code> to <code>link/d/x</code>.</dd></div>
+    <div data-k="uca"><dt>Custom actions</dt><dd>Your own right-click commands, kept in <code>uca.xml</code>.</dd></div>
+    <div data-k="verifyfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
+    <div data-k="inode"><dt>Inode</dt><dd>The kernel's record of one file or folder, the same whichever path reaches it.</dd></div>
+    <div data-k="xvfb"><dt>Xvfb, xdotool</dt><dd>A screenless X server, and a tool that sends it clicks and keys.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>

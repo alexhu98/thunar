@@ -293,6 +293,101 @@ thunar_g_file_resolve_symlink (GFile *file)
 
 
 
+/**
+ * thunar_g_file_get_monitor_file:
+ * @file : a #GFile
+ *
+ * Returns the #GFile to monitor for @file: for a native file, its path with
+ * symlinks resolved: the whole path for a directory, and for any other file
+ * the file under its resolved parent, so that every monitor on one inode
+ * shares one GLib watch.
+ * Otherwise, and when the path can't be resolved, @file itself.
+ *
+ * Return value: (transfer full): A #GFile.
+ **/
+GFile *
+thunar_g_file_get_monitor_file (GFile *file)
+{
+  const gchar *path;
+  gchar       *real_path = NULL;
+  gchar       *dirname;
+  gchar       *real_dirname;
+  gchar       *basename;
+  GFile       *monitor_file;
+
+  _thunar_return_val_if_fail (G_IS_FILE (file), NULL);
+
+  if (!g_file_is_native (file))
+    return g_object_ref (file);
+
+  path = g_file_peek_path (file);
+  if (path == NULL)
+    return g_object_ref (file);
+
+  if (g_file_test (path, G_FILE_TEST_IS_DIR))
+    real_path = realpath (path, NULL);
+  else
+    {
+      dirname = g_path_get_dirname (path);
+      real_dirname = realpath (dirname, NULL);
+      if (real_dirname != NULL)
+        {
+          basename = g_path_get_basename (path);
+          real_path = g_build_filename (real_dirname, basename, NULL);
+          g_free (basename);
+          free (real_dirname);
+        }
+      g_free (dirname);
+    }
+
+  if (real_path == NULL || g_strcmp0 (real_path, path) == 0)
+    monitor_file = g_object_ref (file);
+  else
+    monitor_file = g_file_new_for_path (real_path);
+
+  free (real_path);
+  return monitor_file;
+}
+
+
+
+/**
+ * thunar_g_file_rebase:
+ * @file : (nullable): a #GFile
+ * @from : the #GFile @file may be inside of
+ * @to   : the #GFile to move @file under
+ *
+ * Returns @file moved from @from to @to: @to for @from itself, and the same
+ * relative path under @to for a descendant of @from. Any other @file is
+ * returned unchanged.
+ *
+ * Return value: (nullable) (transfer full): A #GFile, or %NULL if @file is %NULL.
+ **/
+GFile *
+thunar_g_file_rebase (GFile *file,
+                      GFile *from,
+                      GFile *to)
+{
+  gchar *relative_path;
+  GFile *rebased;
+
+  if (file == NULL)
+    return NULL;
+
+  if (g_file_equal (file, from))
+    return g_object_ref (to);
+
+  relative_path = g_file_get_relative_path (from, file);
+  if (relative_path == NULL)
+    return g_object_ref (file);
+
+  rebased = g_file_resolve_relative_path (to, relative_path);
+  g_free (relative_path);
+  return rebased;
+}
+
+
+
 gboolean
 thunar_g_file_is_root (GFile *file)
 {

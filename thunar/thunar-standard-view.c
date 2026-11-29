@@ -3733,18 +3733,21 @@ tsv_reload_directory (GPid     pid,
 {
   GFileMonitor *monitor;
   GFile        *file;
+  GFile        *monitor_file;
 
   /* determine the path for the directory */
   file = g_file_new_for_uri (user_data);
+  monitor_file = thunar_g_file_get_monitor_file (file);
 
   /* schedule a changed event for the directory */
-  monitor = g_file_monitor (file, G_FILE_MONITOR_NONE, NULL, NULL);
+  monitor = g_file_monitor (monitor_file, G_FILE_MONITOR_NONE, NULL, NULL);
   if (monitor != NULL)
     {
-      g_file_monitor_emit_event (monitor, file, NULL, G_FILE_MONITOR_EVENT_CHANGED);
+      g_file_monitor_emit_event (monitor, monitor_file, NULL, G_FILE_MONITOR_EVENT_CHANGED);
       g_object_unref (monitor);
     }
 
+  g_object_unref (monitor_file);
   g_object_unref (file);
 }
 

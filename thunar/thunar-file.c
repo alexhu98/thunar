@@ -246,6 +246,7 @@ struct _ThunarFile
 typedef struct
 {
   GFileMonitor *monitor;
+  GFile        *monitor_file;
   guint         watch_count;
 } ThunarFileWatch;
 
@@ -826,13 +827,16 @@ thunar_file_monitor (GFileMonitor     *monitor,
                      GFileMonitorEvent event_type,
                      gpointer          user_data)
 {
-  ThunarFile *file = THUNAR_FILE (user_data);
+  ThunarFile      *file = THUNAR_FILE (user_data);
+  ThunarFileWatch *file_watch;
 
   _thunar_return_if_fail (G_IS_FILE_MONITOR (monitor));
   _thunar_return_if_fail (G_IS_FILE (event_path));
   _thunar_return_if_fail (THUNAR_IS_FILE (file));
 
-  if (g_file_equal (event_path, file->gfile))
+  file_watch = g_object_get_qdata (G_OBJECT (file), thunar_file_watch_quark);
+  if (g_file_equal (event_path, file->gfile)
+      || (file_watch != NULL && file_watch->monitor_file != NULL && g_file_equal (event_path, file_watch->monitor_file)))
     {
       /* the event occurred for the monitored ThunarFile */
       switch (event_type)
@@ -876,7 +880,35 @@ thunar_file_watch_destroyed (gpointer data)
       g_object_unref (file_watch->monitor);
     }
 
+  if (file_watch->monitor_file != NULL)
+    g_object_unref (file_watch->monitor_file);
+
   g_slice_free (ThunarFileWatch, file_watch);
+}
+
+
+
+static void
+thunar_file_watch_create_monitor (ThunarFile      *file,
+                                  ThunarFileWatch *file_watch,
+                                  GError         **error)
+{
+  GFile *monitor_file;
+
+  g_clear_object (&file_watch->monitor_file);
+
+  monitor_file = thunar_g_file_get_monitor_file (file->gfile);
+  file_watch->monitor = g_file_monitor (monitor_file, G_FILE_MONITOR_WATCH_MOUNTS, NULL, error);
+  if (g_file_equal (monitor_file, file->gfile))
+    g_object_unref (monitor_file);
+  else
+    file_watch->monitor_file = monitor_file;
+
+  if (G_LIKELY (file_watch->monitor != NULL))
+    {
+      /* watch monitor for file changes */
+      g_signal_connect (file_watch->monitor, "changed", G_CALLBACK (thunar_file_monitor), file);
+    }
 }
 
 
@@ -897,13 +929,7 @@ thunar_file_watch_reconnect (ThunarFile *file)
           g_object_unref (file_watch->monitor);
         }
 
-      /* create a file or directory monitor */
-      file_watch->monitor = g_file_monitor (file->gfile, G_FILE_MONITOR_WATCH_MOUNTS, NULL, NULL);
-      if (G_LIKELY (file_watch->monitor != NULL))
-        {
-          /* watch monitor for file changes */
-          g_signal_connect (file_watch->monitor, "changed", G_CALLBACK (thunar_file_monitor), file);
-        }
+      thunar_file_watch_create_monitor (file, file_watch, NULL);
     }
 }
 
@@ -4357,21 +4383,15 @@ thunar_file_watch (ThunarFile *file)
   file_watch = g_object_get_qdata (G_OBJECT (file), thunar_file_watch_quark);
   if (file_watch == NULL)
     {
-      file_watch = g_slice_new (ThunarFileWatch);
+      file_watch = g_slice_new0 (ThunarFileWatch);
 
       /* try to create a file or directory monitor */
-      file_watch->monitor = g_file_monitor (file->gfile, G_FILE_MONITOR_WATCH_MOUNTS, NULL, &error);
-      file_watch->watch_count = 0;
+      thunar_file_watch_create_monitor (file, file_watch, &error);
 
       if (G_UNLIKELY (file_watch->monitor == NULL))
         {
           g_debug ("Failed to create file monitor: %s", error->message);
           g_error_free (error);
-        }
-      else
-        {
-          /* watch monitor for file changes */
-          g_signal_connect (file_watch->monitor, "changed", G_CALLBACK (thunar_file_monitor), file);
         }
 
       /* attach to file */
