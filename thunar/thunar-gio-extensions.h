@@ -53,6 +53,14 @@ thunar_g_file_new_for_bookmarks (void);
 GFile *
 thunar_g_file_resolve_symlink (GFile *file);
 
+GFile *
+thunar_g_file_get_monitor_file (GFile *file);
+
+GFile *
+thunar_g_file_rebase (GFile *file,
+                      GFile *from,
+                      GFile *to);
+
 gboolean
 thunar_g_file_is_root (GFile *file);
 gboolean

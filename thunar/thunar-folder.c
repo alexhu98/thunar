@@ -23,6 +23,7 @@
 #endif
 
 #include "thunar/thunar-folder.h"
+#include "thunar/thunar-gio-extensions.h"
 #include "thunar/thunar-gobject-extensions.h"
 #include "thunar/thunar-io-jobs.h"
 #include "thunar/thunar-job.h"
@@ -101,6 +102,11 @@ thunar_folder_monitor (GFileMonitor     *monitor,
                        GFileMonitorEvent event_type,
                        gpointer          user_data);
 static void
+thunar_folder_handle_event (ThunarFolder     *folder,
+                            GFile            *event_file,
+                            GFile            *other_file,
+                            GFileMonitorEvent event_type);
+static void
 thunar_folder_load_content_types (ThunarFolder *folder,
                                   GHashTable   *files);
 static void
@@ -163,6 +169,7 @@ struct _ThunarFolder
   guint in_destruction : 1;
 
   GFileMonitor *monitor;
+  GFile        *monitor_file;
 
   /* timeout source ID, used for collecting updates on files before sending the related signal */
   guint files_update_timeout_source_id;
@@ -192,10 +199,16 @@ static void
 thunar_folder_constructed (GObject *object)
 {
   ThunarFolder *folder = THUNAR_FOLDER (object);
+  GFile        *gfile = thunar_file_get_file (folder->corresponding_file);
+  GFile        *monitor_file;
   GError       *error = NULL;
 
-  folder->monitor = g_file_monitor_directory (thunar_file_get_file (folder->corresponding_file),
-                                              G_FILE_MONITOR_WATCH_MOVES, NULL, &error);
+  monitor_file = thunar_g_file_get_monitor_file (gfile);
+  folder->monitor = g_file_monitor_directory (monitor_file, G_FILE_MONITOR_WATCH_MOVES, NULL, &error);
+  if (g_file_equal (monitor_file, gfile))
+    g_object_unref (monitor_file);
+  else
+    folder->monitor_file = monitor_file;
 
   if (G_LIKELY (folder->monitor != NULL))
     g_signal_connect (folder->monitor, "changed", G_CALLBACK (thunar_folder_monitor), folder);
@@ -413,6 +426,9 @@ thunar_folder_finalize (GObject *object)
       g_signal_handlers_disconnect_by_data (folder->monitor, folder);
       g_object_unref (folder->monitor);
     }
+
+  if (folder->monitor_file != NULL)
+    g_object_unref (folder->monitor_file);
 
   if (folder->corresponding_file)
     {
@@ -964,15 +980,37 @@ thunar_folder_monitor (GFileMonitor     *monitor,
                        gpointer          user_data)
 {
   ThunarFolder *folder = THUNAR_FOLDER (user_data);
-  ThunarFile   *renamed_file = NULL;
-  ThunarFile   *event_file_thunar = NULL;
-  ThunarFile   *other_file_thunar = NULL;
 
   _thunar_return_if_fail (G_IS_FILE_MONITOR (monitor));
   _thunar_return_if_fail (THUNAR_IS_FOLDER (folder));
   _thunar_return_if_fail (folder->monitor == monitor);
   _thunar_return_if_fail (THUNAR_IS_FILE (folder->corresponding_file));
   _thunar_return_if_fail (G_IS_FILE (event_file));
+
+  if (folder->monitor_file != NULL)
+    {
+      event_file = thunar_g_file_rebase (event_file, folder->monitor_file, thunar_file_get_file (folder->corresponding_file));
+      other_file = thunar_g_file_rebase (other_file, folder->monitor_file, thunar_file_get_file (folder->corresponding_file));
+      thunar_folder_handle_event (folder, event_file, other_file, event_type);
+      g_object_unref (event_file);
+      if (other_file != NULL)
+        g_object_unref (other_file);
+    }
+  else
+    thunar_folder_handle_event (folder, event_file, other_file, event_type);
+}
+
+
+
+static void
+thunar_folder_handle_event (ThunarFolder     *folder,
+                            GFile            *event_file,
+                            GFile            *other_file,
+                            GFileMonitorEvent event_type)
+{
+  ThunarFile *renamed_file = NULL;
+  ThunarFile *event_file_thunar = NULL;
+  ThunarFile *other_file_thunar = NULL;
 
   if (g_file_equal (event_file, thunar_file_get_file (folder->corresponding_file)))
     {
