@@ -221,15 +221,15 @@
   <ol class="steps">
     <li data-k="1"><b>You type.</b> You select the Name field's text and type a new name, but haven't pressed Enter yet.</li>
     <li data-k="2"><b>File changes.</b> The dialog watches its file, so <code>thunar_properties_dialog_update_single</code> runs on every “changed”: an edit on disk, a reload by the folder monitor after a rename, or the rename's own delayed signal. This part is unchanged.</li>
-    <li data-k="3"><b>Name check.</b> The dialog now keeps <code>shown_name</code>, the name it last put in the field. It resets the field only when the file's name differs from <code>shown_name</code>, and never while its own rename job runs. The reset goes through the new <code>thunar_properties_dialog_show_name</code>, which sets the name, focuses the field and selects the part before the dot, as before.</li>
+    <li data-k="3"><b>Name check.</b> The dialog now keeps <code>shown_name</code>, the name it last put in the field. It resets the field only when the file's name differs from <code>shown_name</code>, and never while its own rename job runs. The reset goes through the new <code>thunar_properties_dialog_show_name</code>, which sets the name, focuses the field and selects the part before the dot, as before, but only while the dialog isn't on screen yet or its window is active. A dialog in the background gets the name without focus or selection.</li>
     <li data-k="4"><b>Field kept.</b> A change that leaves the name alone, such as a new size or date, updates the rest of the dialog but not the Name field. Your typed name stays, and Enter renames to it. A rename by another app still updates the field.</li>
   </ol>
   <div class="lane-h" style="color:var(--accent)">② Enter while a rename is running</div>
   <ol class="steps" start="5" style="counter-reset: s 4">
     <li data-k="5"><b>Rename starts.</b> Enter, or leaving the field, calls the new helper <code>thunar_properties_dialog_rename</code>, which starts the rename job as before and notes the requested name in <code>requested_name</code>.</li>
     <li data-k="6"><b>Enter again.</b> Before, Enter during a running rename job was silently dropped. Now the name is stored in <code>pending_name</code>; a later Enter replaces it. Enter on the name already being renamed stores nothing, so it isn't renamed twice.</li>
-    <li data-k="7"><b>Job finishes.</b> <code>shown_name</code> becomes the file's real name, so the late “changed” from step 2 doesn't count as a new name. If the file system stored a different name than requested and you haven't typed since, the field shows the real one through <code>show_name</code>, which takes focus only if the field already had it.</li>
-    <li data-k="8"><b>Next rename.</b> If a name is stored and the field is still editable, the helper renames to it now. A rename error sets the field back to the file's name, as before, and clears the stored name once its error popup closes. The dialog holds a reference to itself while the popup is open, so it can't be freed under it.</li>
+    <li data-k="7"><b>Job finishes.</b> <code>shown_name</code> becomes the file's real name, so the late “changed” from step 2 doesn't count as a new name. If the file system stored a different name than requested and you haven't typed since, the field shows the real one, through <code>show_name</code> only if the field already had focus and the window is active; otherwise the name is set without focus or selection.</li>
+    <li data-k="8"><b>Next rename.</b> If a name is stored and the field is still editable, the helper renames to it now. Enter on a file you can no longer rename sets the field back to the file's name instead of silently doing nothing. A rename error sets the field back to the file's name, as before, and clears the stored name once its error popup closes. The dialog holds a reference to itself while the popup is open, so it can't be freed under it.</li>
   </ol>
   </div>
   </section>
@@ -245,7 +245,12 @@
 <span class="add">    }</span>
 <span class="add">  if (name_changed &amp;&amp; dialog->rename_job == NULL</span>
 <span class="add">      &amp;&amp; strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)</span>
-<span class="add">    thunar_properties_dialog_show_name (dialog, name);</span></pre>
+<span class="add">    {</span>
+<span class="add">      if (!gtk_widget_get_mapped (GTK_WIDGET (dialog)) || gtk_window_is_active (GTK_WINDOW (dialog)))</span>
+<span class="add">        thunar_properties_dialog_show_name (dialog, name);</span>
+<span class="add">      else</span>
+<span class="add">        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);</span>
+<span class="add">    }</span></pre>
   <div class="table-wrap" style="margin-top:14px">
   <table>
     <tr><th>What happens</th><th>Before</th><th>After</th></tr>
@@ -264,7 +269,7 @@
 └── thunar-properties-dialog.c                  # shown_name, pending_name, requested_name;
                                                 # Name field reset only when the file's name changes;
                                                 # Enter during a rename kept; new rename and
-                                                # show_name helpers; CI review fixes R1 to R11
+                                                # show_name helpers; CI review fixes R1 to R14
 verify/
 └── 163.sh                                      # new test: change and burst pairs, 4 shots
 explainers/
@@ -319,7 +324,7 @@ explainers/
     <li data-k="b2"><b>Older than this PR, left (S2, S3, S4):</b> a debug-only check runs before the job is cleared, which is practically unreachable; a name entered just as the dialog closes is dropped, as before; and nothing checks a name is valid before renaming, which is outside this issue.</li>
     <li data-k="b3"><b>Test nit, left (S5):</b> the burst may not hit the stored-name path every time; the change step catches the bug on <code>main</code> regardless.</li>
   </ul>
-  <p data-k="ci">CI then reviewed three pushes of <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> at <code>high</code>, reported in its code review comment: 11 findings, R1 to R11. CI's own fix commits fixed 8, 2 were fixed by hand, and you accepted 1.</p>
+  <p data-k="ci">CI then reviewed five pushes of <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> at <code>high</code>, reported in its code review comment: 15 findings, R1 to R15. CI's own fix commits fixed 11, 2 were fixed by hand, and 2 were accepted: R9 by you, R15 under the repo's rule.</p>
   <div class="table-wrap">
   <table>
     <tr><th>ID</th><th>Level</th><th>What it found</th><th>Fixed in</th></tr>
@@ -337,9 +342,16 @@ explainers/
     <tr><th colspan="4">Review of <code>c44be0e</code></th></tr>
     <tr data-k="f10"><td>R10</td><td>low</td><td>The focus check was FALSE while the window was inactive, so the pre-dot selection was lost</td><td class="ok">CI, <code>c90fad9</code></td></tr>
     <tr data-k="f11"><td>R11</td><td>low</td><td>Enter and the queued path checked different things for a file you can't rename</td><td class="ok">CI, <code>c90fad9</code></td></tr>
+    <tr><th colspan="4">Review of <code>9d98c7a</code></th></tr>
+    <tr data-k="f12"><td>R12</td><td>medium</td><td>Enter after the file stopped being renameable silently did nothing and left the typed name in the field; it now resets the field to the file's name</td><td class="ok">CI, <code>4cf00b9</code></td></tr>
+    <tr data-k="f13"><td>R13</td><td>low</td><td>A finished rename selected the corrected name in a background dialog, taking the X PRIMARY selection; <code>show_name</code> now needs the field focused and the window active</td><td class="ok">CI, <code>4cf00b9</code></td></tr>
+    <tr><th colspan="4">Review of <code>ee633b3</code></th></tr>
+    <tr data-k="f14"><td>R14</td><td>low</td><td><code>update_single</code> still focused and selected the name in a background dialog when the file was renamed elsewhere; it now uses <code>show_name</code> only before the dialog is shown or while its window is active</td><td class="ok">CI, <code>c6cedca</code></td></tr>
+    <tr data-k="f15"><td>R15</td><td>low</td><td>When the field isn't editable, Enter resets it to the file's name even while a rename runs, so a rename that succeeds could leave the old name showing (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
   </table>
   </div>
   <div class="note" data-k="r9">R9, accepted: closing the dialog disconnects the rename job, as the old finalize did, so the job's error popup and queued name go with it. Fixing it would mean keeping the job alive after the dialog is gone; you chose to keep “closing the dialog abandons the edit”. It's the same as the local review's S3.</div>
+  <div class="note" data-k="r15">R15, accepted: the repo's rule accepts a <code>low</code> finding from a later review that isn't confirmed. CI's verifier couldn't confirm it: it needs the file's permissions to change during the rename, and the part about the queued name is false. Even then, the rename's own “changed” signal sets the field to the new name.</div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -437,8 +449,8 @@ explainers/
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
     <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
     <div data-k="sfind"><dt>S1 to S5</dt><dd>The local code review's findings, numbered in the order reported.</dd></div>
-    <div data-k="rfind"><dt>R1 to R11</dt><dd>CI's code review findings on PR #164, numbered across its reviews.</dd></div>
-    <div data-k="showname"><dt>show_name</dt><dd>The new helper that puts a name in the Name field, focuses it and selects the part before the dot.</dd></div>
+    <div data-k="rfind"><dt>R1 to R15</dt><dd>CI's code review findings on PR #164, numbered across its reviews.</dd></div>
+    <div data-k="showname"><dt>show_name</dt><dd>The new helper that puts a name in the Name field, focuses it and selects the part before the dot; used only when that can't steal focus from another window.</dd></div>
     <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
   </dl>
   </section>
