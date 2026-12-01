@@ -1167,7 +1167,7 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
       && strcmp (name, dialog->requested_name) != 0
       && strcmp (xfce_filename_input_get_text (dialog->name_entry), dialog->requested_name) == 0)
     {
-      if (gtk_widget_has_focus (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry))))
+      if (gtk_widget_is_focus (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry))))
         thunar_properties_dialog_show_name (dialog, name);
       else
         gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
@@ -1200,7 +1200,7 @@ thunar_properties_dialog_name_activate (GtkWidget              *entry,
   _thunar_return_if_fail (THUNAR_IS_PROPERTIES_DIALOG (dialog));
 
   /* check if we still have a valid file and if the user is allowed to rename */
-  if (G_UNLIKELY (!gtk_widget_get_sensitive (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)))
+  if (G_UNLIKELY (!gtk_editable_get_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)))
                   || g_list_length (dialog->files) != 1))
     return;
 
