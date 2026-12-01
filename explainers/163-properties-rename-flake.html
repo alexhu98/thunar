@@ -309,10 +309,11 @@ explainers/
     <tr data-k="c8"><td>A file system that changes the name</td><td>No test: the tests' folders keep every name exactly as typed</td><td class="no">not run</td></tr>
     <tr data-k="c9"><td>Screenshots audited</td><td><code>/visual-verify pr:164</code> on CI's shots; its verdict is posted as its own PR comment</td><td class="open">not recorded here</td></tr>
     <tr data-k="c10"><td>CI on PR #164</td><td>Build, verify (163 and the smoke test, partial) and explainer, on <code>66b50b8</code>, <code>e5322f8</code> and <code>c90fad9</code></td><td class="ok">passed on all 3</td></tr>
-    <tr data-k="c11"><td>All 39 tests on a CI runner</td><td>A head with the <code>Verify: full</code> trailer, on the next push</td><td class="no">not run yet</td></tr>
+    <tr data-k="c11"><td>All 39 tests on a CI runner</td><td>CI run 46699918705 on <code>9d98c7a</code>, an earlier head: the same code apart from CI's later fixes <code>4cf00b9</code> and <code>c6cedca</code></td><td class="ok">39 of 39</td></tr>
+    <tr data-k="c12"><td>All 39 tests on the final head</td><td>A head with the <code>Verify: full</code> trailer, before the merge</td><td class="no">not run yet</td></tr>
   </table>
   </div>
-  <div class="note" data-k="local">The local runs, rows 1 to 7, tested <code>96fc25f</code>, before CI's review fixes. The code after those fixes ran only in CI's runs, row 10.</div>
+  <div class="note" data-k="local">The local runs, rows 1 to 7, tested <code>96fc25f</code>, before CI's review fixes. The code after those fixes ran only in CI's runs, rows 10 and 11.</div>
   <div class="note warn" data-k="caveat">The burst can't force Enter to land during a rename every time, because the timing isn't under the test's control. The change step needs no timing luck: it failed on <code>main</code> every time.</div>
   </section>
 
@@ -324,7 +325,7 @@ explainers/
     <li data-k="b2"><b>Older than this PR, left (S2, S3, S4):</b> a debug-only check runs before the job is cleared, which is practically unreachable; a name entered just as the dialog closes is dropped, as before; and nothing checks a name is valid before renaming, which is outside this issue.</li>
     <li data-k="b3"><b>Test nit, left (S5):</b> the burst may not hit the stored-name path every time; the change step catches the bug on <code>main</code> regardless.</li>
   </ul>
-  <p data-k="ci">CI then reviewed five pushes of <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> at <code>high</code>, reported in its code review comment: 15 findings, R1 to R15. CI's own fix commits fixed 11, 2 were fixed by hand, and 2 were accepted: R9 by you, R15 under the repo's rule.</p>
+  <p data-k="ci">CI then reviewed six pushes of <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> at <code>high</code>, reported in its code review comment: 17 findings, R1 to R17. CI's own fix commits fixed 11, 2 were fixed by hand, and 4 were accepted: R9 by you; R15, R16 and R17 under the repo's rule.</p>
   <div class="table-wrap">
   <table>
     <tr><th>ID</th><th>Level</th><th>What it found</th><th>Fixed in</th></tr>
@@ -348,10 +349,14 @@ explainers/
     <tr><th colspan="4">Review of <code>ee633b3</code></th></tr>
     <tr data-k="f14"><td>R14</td><td>low</td><td><code>update_single</code> still focused and selected the name in a background dialog when the file was renamed elsewhere; it now uses <code>show_name</code> only before the dialog is shown or while its window is active</td><td class="ok">CI, <code>c6cedca</code></td></tr>
     <tr data-k="f15"><td>R15</td><td>low</td><td>When the field isn't editable, Enter resets it to the file's name even while a rename runs, so a rename that succeeds could leave the old name showing (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
+    <tr><th colspan="4">Review of <code>ebc1bf7</code></th></tr>
+    <tr data-k="f16"><td>R16</td><td>low</td><td>When the file is renamed elsewhere while the dialog's window is active, <code>update_single</code> still focuses the Name field and selects the part before the dot, even if you're in another field or tab (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
+    <tr data-k="f17"><td>R17</td><td>low</td><td>A dialog that's on screen but inactive gets a rename made elsewhere as plain text, without the pre-dot selection (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
   </table>
   </div>
   <div class="note" data-k="r9">R9, accepted: closing the dialog disconnects the rename job, as the old finalize did, so the job's error popup and queued name go with it. Fixing it would mean keeping the job alive after the dialog is gone; you chose to keep “closing the dialog abandons the edit”. It's the same as the local review's S3.</div>
   <div class="note" data-k="r15">R15, accepted: the repo's rule accepts a <code>low</code> finding from a later review that isn't confirmed. CI's verifier couldn't confirm it: it needs the file's permissions to change during the rename, and the part about the queued name is false. Even then, the rename's own “changed” signal sets the field to the new name.</div>
+  <div class="note" data-k="r16">R16 and R17, accepted under the same rule. R16: upstream Thunar always focused and selected the name on a rename made elsewhere; this PR only stopped it for background dialogs (R13, R14). Even with the focus moved, leaving the field renames only if you typed a different name. R17 is the deliberate trade-off from R13 and R14, which keeps a background dialog from taking the X PRIMARY selection: focus is kept, only the selection is lost.</div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -359,7 +364,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>All 39 tests on a CI runner, with <code>Verify: full</code></td><td>CI's runs so far ran only 163 and the smoke test (partial); the trailer comes once review is clean</td><td class="open">on the next push, before the merge</td></tr>
+    <tr data-k="a1"><td>All 39 tests on the final head, with <code>Verify: full</code></td><td>The one full run so far, row 11, was on <code>9d98c7a</code>, before CI's fixes <code>4cf00b9</code> and <code>c6cedca</code>; the trailer comes once review is clean</td><td class="open">on the next push, before the merge</td></tr>
     <tr data-k="a2"><td>157 passing 10 of 10 on a CI runner, as the issue asks</td><td>CI runs 163 on every push to this PR, and every test, 157 included, with <code>Verify: full</code> and on <code>main</code></td><td class="open">across this PR's runs and <code>main</code>'s after the merge</td></tr>
     <tr data-k="a3"><td>Your own Properties renames on Zorin OS</td><td>The tests drive Thunar with <code>xdotool</code> under Xvfb</td><td class="open">when you install the next build</td></tr>
   </table>
@@ -449,7 +454,7 @@ explainers/
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
     <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
     <div data-k="sfind"><dt>S1 to S5</dt><dd>The local code review's findings, numbered in the order reported.</dd></div>
-    <div data-k="rfind"><dt>R1 to R15</dt><dd>CI's code review findings on PR #164, numbered across its reviews.</dd></div>
+    <div data-k="rfind"><dt>R1 to R17</dt><dd>CI's code review findings on PR #164, numbered across its reviews.</dd></div>
     <div data-k="showname"><dt>show_name</dt><dd>The new helper that puts a name in the Name field, focuses it and selects the part before the dot; used only when that can't steal focus from another window.</dd></div>
     <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
   </dl>
