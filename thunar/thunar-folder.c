@@ -225,7 +225,9 @@ thunar_folder_constructed (GObject *object)
   ThunarFolder *folder = THUNAR_FOLDER (object);
   GFile        *gfile = thunar_file_get_file (folder->corresponding_file);
   GFile        *monitor_file;
+#ifdef __linux__
   GFileInfo    *fs_info;
+#endif
   GError       *error = NULL;
 
   monitor_file = thunar_g_file_get_monitor_file (gfile);
@@ -243,6 +245,7 @@ thunar_folder_constructed (GObject *object)
       g_error_free (error);
     }
 
+#ifdef __linux__
   if (g_file_is_native (gfile))
     {
       fs_info = g_file_query_filesystem_info (gfile, G_FILE_ATTRIBUTE_FILESYSTEM_TYPE, NULL, NULL);
@@ -253,6 +256,7 @@ thunar_folder_constructed (GObject *object)
           g_object_unref (fs_info);
         }
     }
+#endif
 
   G_OBJECT_CLASS (thunar_folder_parent_class)->constructed (object);
 }
@@ -1171,6 +1175,22 @@ thunar_folder_branches_have (ThunarFolder *folder,
 
 
 
+static gboolean
+thunar_folder_branches_exist (ThunarFolder *folder)
+{
+  GHashTableIter iter;
+  gpointer       key;
+
+  g_hash_table_iter_init (&iter, folder->branches);
+  while (g_hash_table_iter_next (&iter, &key, NULL))
+    if (g_file_test (key, G_FILE_TEST_IS_DIR))
+      return TRUE;
+
+  return FALSE;
+}
+
+
+
 static void
 thunar_folder_branch_monitor (GFileMonitor     *monitor,
                               GFile            *event_file,
@@ -1187,7 +1207,12 @@ thunar_folder_branch_monitor (GFileMonitor     *monitor,
   _thunar_return_if_fail (G_IS_FILE (event_file));
 
   if (g_file_equal (event_file, branch->dir))
-    return;
+    {
+      if ((event_type == G_FILE_MONITOR_EVENT_DELETED || event_type == G_FILE_MONITOR_EVENT_MOVED_OUT)
+          && !thunar_folder_branches_exist (folder))
+        thunar_folder_handle_event (folder, gfile, NULL, G_FILE_MONITOR_EVENT_DELETED);
+      return;
+    }
 
   switch (event_type)
     {
@@ -1535,6 +1560,9 @@ thunar_folder_reload (ThunarFolder *folder,
 
   /* reset the loaded_files_map hash table */
   g_hash_table_remove_all (folder->loaded_files_map);
+
+  if (folder->branches != NULL)
+    thunar_folder_update_branches (folder);
 
   /* start a new job */
   folder->loaded = FALSE;

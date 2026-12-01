@@ -115,4 +115,9 @@ row_is Home both.txt "after renaming zz-renamed.txt to zzz-thunar.txt in Thunar"
 show_last
 shot "$WID" thunar-rename "A rename made in Thunar, reported by both the mount's watch and branch b1's, shows zzz-thunar.txt and keeps it selected (the script asserts the selected, last and first rows)"
 
+rm -r "$B1" "$B2"
+wait_title "$WID" "$MNT - "
+sleep 1
+shot "$WID" folder-deleted "Deleting d on both branches, so the mount no longer has it, leaves the folder: the window shows its parent, $MNT"
+
 kill -0 "$THUNAR_PID" 2>/dev/null || fail "Thunar is no longer running"
