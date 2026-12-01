@@ -1205,7 +1205,11 @@ static void
 thunar_folder_refresh_branches (ThunarFolder *folder)
 {
   if (g_get_monotonic_time () - folder->branches_updated_at < THUNAR_FOLDER_BRANCHES_UPDATE_TIMEOUT * G_TIME_SPAN_MILLISECOND)
-    return;
+    {
+      if (folder->branches_update_timeout_source_id == 0)
+        folder->branches_update_timeout_source_id = g_timeout_add (THUNAR_FOLDER_BRANCHES_UPDATE_TIMEOUT, thunar_folder_branches_update_timeout, folder);
+      return;
+    }
 
   if (thunar_folder_update_branches (folder))
     thunar_folder_reload (folder, FALSE);
@@ -1273,9 +1277,16 @@ thunar_folder_deleted_timeout (gpointer user_data)
 {
   ThunarFolder *folder = THUNAR_FOLDER (user_data);
   GFile        *gfile = thunar_file_get_file (folder->corresponding_file);
+  gchar       **paths;
+  gboolean      exists = FALSE;
+  guint         n;
 
-  thunar_folder_update_branches (folder);
-  if (thunar_folder_branches_exist (folder))
+  paths = thunar_folder_get_branch_paths (folder);
+  for (n = 0; paths != NULL && paths[n] != NULL && !exists; ++n)
+    exists = g_file_test (paths[n], G_FILE_TEST_IS_DIR);
+  g_strfreev (paths);
+
+  if (exists || thunar_folder_branches_exist (folder))
     {
       folder->deleted_timeout_source_id = 0;
       thunar_folder_reload (folder, FALSE);
