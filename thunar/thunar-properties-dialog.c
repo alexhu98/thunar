@@ -1173,7 +1173,8 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
     {
       new_name = dialog->pending_name;
       dialog->pending_name = NULL;
-      thunar_properties_dialog_rename (dialog, new_name);
+      if (gtk_widget_get_sensitive (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry))))
+        thunar_properties_dialog_rename (dialog, new_name);
       g_free (new_name);
     }
 }
@@ -1991,6 +1992,15 @@ thunar_properties_dialog_set_files (ThunarPropertiesDialog *dialog,
       g_object_unref (G_OBJECT (file));
     }
   g_list_free (dialog->files);
+
+  if (dialog->rename_job != NULL)
+    {
+      g_signal_handlers_disconnect_by_data (dialog->rename_job, dialog);
+      g_clear_object (&dialog->rename_job);
+    }
+  g_clear_pointer (&dialog->requested_name, g_free);
+  g_clear_pointer (&dialog->pending_name, g_free);
+  g_clear_pointer (&dialog->shown_name, g_free);
 
   /* activate the new list */
   dialog->files = g_list_copy (files);
