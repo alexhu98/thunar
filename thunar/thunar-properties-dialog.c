@@ -207,6 +207,7 @@ struct _ThunarPropertiesDialog
 
   ThunarJob *highlight_change_job;
   ThunarJob *rename_job;
+  gchar     *requested_name;
   gchar     *pending_name;
   gchar     *shown_name;
 
@@ -989,6 +990,7 @@ thunar_properties_dialog_finalize (GObject *object)
   g_free (dialog->background_color);
   g_free (dialog->shown_name);
   g_free (dialog->pending_name);
+  g_free (dialog->requested_name);
 
   if (dialog->rename_job != NULL)
     {
@@ -1139,7 +1141,8 @@ static void
 thunar_properties_dialog_rename_finished (ExoJob                 *job,
                                           ThunarPropertiesDialog *dialog)
 {
-  gchar *new_name;
+  const gchar *name;
+  gchar       *new_name;
 
   _thunar_return_if_fail (EXO_IS_JOB (job));
   _thunar_return_if_fail (THUNAR_IS_PROPERTIES_DIALOG (dialog));
@@ -1152,8 +1155,15 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
       dialog->rename_job = NULL;
     }
 
+  name = thunar_file_get_basename (THUNAR_FILE (dialog->files->data));
+  if (dialog->pending_name == NULL && dialog->requested_name != NULL
+      && strcmp (name, dialog->requested_name) != 0
+      && strcmp (xfce_filename_input_get_text (dialog->name_entry), dialog->requested_name) == 0)
+    gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
+  g_clear_pointer (&dialog->requested_name, g_free);
+
   g_free (dialog->shown_name);
-  dialog->shown_name = g_strdup (thunar_file_get_basename (THUNAR_FILE (dialog->files->data)));
+  dialog->shown_name = g_strdup (name);
 
   if (dialog->pending_name != NULL)
     {
@@ -1208,6 +1218,8 @@ thunar_properties_dialog_rename (ThunarPropertiesDialog *dialog,
 
       if (dialog->rename_job != NULL)
         {
+          g_free (dialog->requested_name);
+          dialog->requested_name = g_strdup (new_name);
           exo_job_launch (EXO_JOB (dialog->rename_job));
           g_signal_connect (dialog->rename_job, "error", G_CALLBACK (thunar_properties_dialog_rename_error), dialog);
           g_signal_connect (dialog->rename_job, "finished", G_CALLBACK (thunar_properties_dialog_rename_finished), dialog);
