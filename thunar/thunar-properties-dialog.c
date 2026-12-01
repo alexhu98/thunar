@@ -1488,7 +1488,12 @@ thunar_properties_dialog_update_single (ThunarPropertiesDialog *dialog)
     }
   if (name_changed && dialog->rename_job == NULL
       && strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)
-    thunar_properties_dialog_show_name (dialog, name);
+    {
+      if (!gtk_widget_get_mapped (GTK_WIDGET (dialog)) || gtk_window_is_active (GTK_WINDOW (dialog)))
+        thunar_properties_dialog_show_name (dialog, name);
+      else
+        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
+    }
 
   /* update the content type */
   content_type = thunar_file_get_content_type (file);
