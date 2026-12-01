@@ -272,7 +272,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the branch in a cloud container and ran the new test against a real mergerfs mount after each round of fixes. CI reviewed the PR three times: 15 findings, 12 fixed and 3 accepted. CI's run on the final code passed all 38 tests.</p>
+  <p class="intro" data-k="intro">The building session built the branch in a cloud container and ran the new test against a real mergerfs mount after each round of fixes. CI reviewed the PR four times: 16 findings, 12 fixed and 4 accepted. CI's run on the final code passed all 38 tests.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 3 references</h3>
@@ -309,6 +309,7 @@ explainers/
     <tr data-k="c9"><td>CI's first verify runs</td><td>On <code>452e32e</code>, <code>6335c2f</code> and <code>d751241</code>, the runner refused the unprivileged mergerfs mount: <code>fusermount: mount failed: Operation not permitted</code>. <code>776bf10</code> mounts through <code>sudo</code></td><td class="no">failed, then fixed</td></tr>
     <tr data-k="c5"><td>Every test</td><td>CI's verify in <a href="https://github.com/alexhu98/thunar/actions/runs/46593226772">run 46593226772</a> on <code>9cab6b9</code>, CI's own fix commit; all tests run, since the PR changes <code>verify-proof.sh</code></td><td class="ok">38 of 38 pass; 161 in 34 s</td></tr>
     <tr data-k="c10"><td>CI's other jobs</td><td>Build, review and explainer in the same run on <code>9cab6b9</code></td><td class="ok">green</td></tr>
+    <tr data-k="c12"><td>CI's review of the page commit</td><td>The review job in <a href="https://github.com/alexhu98/thunar/actions/runs/46596662851">run 46596662851</a> on <code>2bf837c</code>; that run's verify had not finished when this page was written</td><td class="ok">passed, no medium or high finding open</td></tr>
     <tr data-k="c4"><td>The test catches the bug</td><td><code>verify/161.sh</code> against <code>main</code>'s binary</td><td class="no">not run</td></tr>
     <tr data-k="c6"><td>Screenshot audit</td><td><code>/visual-verify pr:162</code> on CI's shots of the final head</td><td class="no">not run yet</td></tr>
     <tr data-k="c11"><td>Final full verify</td><td>The <code>Verify: full</code> run on the commit that adds this page, the head that merges</td><td class="no">not run yet</td></tr>
@@ -326,7 +327,7 @@ explainers/
     <li data-k="b4"><b>Left over, fixed later by CI's R5:</b> each file created or moved in through the mount read the xattr again on the window's thread, one FUSE round trip per file. A short timeout now batches them.</li>
     <li data-k="b5"><b>Missing explainer:</b> the reviewed branch had none; this page is it.</li>
   </ul>
-  <p data-k="ci">CI reviews every push to the PR at level high. Its findings, and what became of them, are in the <a href="https://github.com/alexhu98/thunar/pull/162">code review PR comment</a>. Its three reviews are next.</p>
+  <p data-k="ci">CI reviews every push to the PR at level high. Its findings, and what became of them, are in the <a href="https://github.com/alexhu98/thunar/pull/162">code review PR comment</a>. Its four reviews are next.</p>
   </section>
 
   <section class="sub" id="cireview">
@@ -362,6 +363,15 @@ explainers/
     <li data-k="R14"><b>R14, low, accepted by you:</b> the deletion re-check makes blocking FUSE calls on the window's thread, at most 20 times in 5 s. It matters only on a hung mergerfs mount, and opening a folder already blocks like this.</li>
     <li data-k="R15"><b>R15, low, accepted:</b> no reload happens if a new branch folder's watch can't be created. GLib then falls back to a polling watch rather than failing, so this is unlikely to happen.</li>
   </ul>
+  </section>
+
+  <section class="sub" id="cireview4">
+  <h3 class="sec">CI's fourth review</h3>
+  <p data-k="run">CI reviewed <code>2bf837c</code>, covering its own fix commit <code>9cab6b9</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/46596662851">run 46596662851</a>): one new finding, R16, accepted. The review passed.</p>
+  <ul class="tight">
+    <li data-k="R16"><b>R16, low, accepted:</b> if a folder deleted from one branch survives only on a branch whose watch can't be created, it reloads, but no branch watch then covers it. Accepted: the mount's own folder watch still does, and GLib falls back to a polling watch rather than failing.</li>
+  </ul>
+  <p data-k="tally">In all, CI found 16 findings and 12 are fixed. R11 and R16 were accepted as low, unconfirmed findings, R14 by you, and R15 by a <code>Review-accept</code> trailer.</p>
   </section>
 
   <section class="sub" id="aftermerge">
