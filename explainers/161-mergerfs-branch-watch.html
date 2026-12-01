@@ -93,6 +93,7 @@
   td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
   .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  .grid.g4 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   ul.tight { margin: 6px 0; padding-left: 20px; }
   ul.tight li { margin: 3px 0; }
   .box-old { fill: var(--panel); stroke: var(--warn); }
@@ -158,8 +159,8 @@
     <g data-k="4">
       <rect class="box-merge" x="20" y="260" width="210" height="120" rx="10"/>
       <text x="36" y="290" class="t">Spot FUSE folder</text>
-      <text x="36" y="314" class="b">on open, one statfs:</text>
-      <text x="36" y="334" class="b">is the type fuse?</text>
+      <text x="36" y="314" class="b">on open, a background</text>
+      <text x="36" y="334" class="b">statfs: type fuse?</text>
       <text x="36" y="354" class="b">others pay no more</text>
       <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">4</text>
     </g>
@@ -174,9 +175,9 @@
     <g data-k="6">
       <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
       <text x="536" y="290" class="t">Check the others</text>
-      <text x="536" y="314" class="b">on a delete or rename,</text>
-      <text x="536" y="334" class="b">another branch still</text>
-      <text x="536" y="354" class="b">has it? keep the file</text>
+      <text x="536" y="314" class="b">delete or rename: read</text>
+      <text x="536" y="334" class="b">the branches again;</text>
+      <text x="536" y="354" class="b">one has it? keep it</text>
       <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">6</text>
     </g>
     <g data-k="7">
@@ -215,9 +216,9 @@
   </ol>
   <div class="lane-h" style="color:var(--merge)">② This PR: watch every branch too</div>
   <ol class="steps" start="4" style="counter-reset: s 3">
-    <li data-k="4"><b>Spot FUSE folder.</b> When a local folder is opened, <code>thunar_folder_constructed</code> asks for its filesystem type, one <code>statfs</code>. Only for <code>fuse</code> does it go on. This is Linux only, where the xattr read is built in.</li>
+    <li data-k="4"><b>Spot FUSE folder.</b> When a local folder is opened, <code>thunar_folder_constructed</code> asks for its filesystem type in the background with <code>g_file_query_filesystem_info_async</code>, one <code>statfs</code>, so opening a folder never waits on it. Only for <code>fuse</code> does the answer go on to read the xattr. This is Linux only, where the xattr read is built in.</li>
     <li data-k="5"><b>Watch each branch.</b> The new <code>thunar_folder_update_branches</code> reads the xattr <code>user.mergerfs.allpaths</code>, the folder's directory on each branch, and keeps one <code>GFileMonitor</code> per directory. A FUSE folder without that xattr gets no watches and pays nothing more.</li>
-    <li data-k="6"><b>Check the others.</b> A file can be on several branches. For a delete or rename, <code>thunar_folder_branch_monitor</code> checks the other branch folders directly, so a file another branch still has stays listed (the table below).</li>
+    <li data-k="6"><b>Check the others.</b> A file can be on several branches. For a delete or rename, <code>thunar_folder_branch_monitor</code> first reads the branch list again, so a branch folder made directly on disk counts too, then checks the other branch folders directly: a file another branch still has stays listed (the table below).</li>
     <li data-k="7"><b>Map back, show.</b> The event is rebased from the branch folder onto <code>/z/srt</code> with <code>thunar_g_file_rebase</code> from #159 and passed to <code>thunar_folder_handle_event</code>, the same handler the mount's own watch uses. The tab updates without a reload.</li>
   </ol>
   </div>
@@ -233,7 +234,8 @@
     <tr data-k="e3"><td>A file deleted or moved out</td><td>yes</td><td>Changed: the file stays, now from the other branch</td></tr>
     <tr data-k="e4"><td>A file renamed</td><td>no, for the old name</td><td>Renamed: a rename stays a rename</td></tr>
     <tr data-k="e5"><td>A file renamed</td><td>yes, for the old name</td><td>Created for the new name, changed for the old one</td></tr>
-    <tr data-k="e6"><td>The folder itself deleted</td><td>no branch has the folder</td><td>The folder is deleted: the window goes to its parent</td></tr>
+    <tr data-k="e6"><td>The folder itself deleted or moved away</td><td>no branch has the folder</td><td>The folder is deleted: the window goes to its parent</td></tr>
+    <tr data-k="e7"><td>The folder itself deleted or moved away</td><td>yes, another branch has the folder</td><td>A reload: files only that branch had leave the list</td></tr>
   </table>
   </div>
   <div class="note" data-k="cache">The check stats the branch folders, not the mount, because mergerfs caches names for about a second and could still show a deleted file.</div>
@@ -241,10 +243,11 @@
 
   <section class="sub" id="refresh">
   <h3 class="sec">When the branch list is read again</h3>
-  <div class="grid">
-    <div class="card" data-k="w1"><h3>On open</h3><p>Once, when a FUSE folder is opened.</p></div>
-    <div class="card" data-k="w2"><h3>A file arrives through the mount</h3><p>On each created or moved-in event from the mount's own watch, since mergerfs may then create the folder on another branch.</p></div>
+  <div class="grid g4">
+    <div class="card" data-k="w1"><h3>On open</h3><p>Once, when the background type check finds a FUSE folder.</p></div>
+    <div class="card" data-k="w2"><h3>Files arrive through the mount</h3><p>500 ms after a created or moved-in event from the mount's own watch, since mergerfs may then create the folder on another branch. A burst of them shares one read.</p></div>
     <div class="card" data-k="w3"><h3>Reload (F5)</h3><p>So a branch folder that appeared some other way is picked up. Watched branches keep their watch; gone ones are dropped.</p></div>
+    <div class="card" data-k="w4"><h3>Before a branch check</h3><p>Before each delete, move-out or rename check, and when a branch's copy of the folder goes, so a branch folder made on disk is never missed.</p></div>
   </div>
   <div class="note" data-k="twice">A change made through the mount now arrives twice, from the mount's watch and from the branch's. The existing handler absorbs it: a second created reloads the file, a second deleted finds nothing, and a second rename finds the file already renamed. The test checks that a rename made in Thunar keeps its row selected.</div>
   </section>
@@ -254,8 +257,8 @@
 <pre data-k="tree">.github/scripts/
 └── verify-proof.sh         # installs mergerfs for the tests
 thunar/
-└── thunar-folder.c         # FUSE check, branch watches, event mapping, cleanup
-verify/161.sh               # the test: a mergerfs mount over two branches
+└── thunar-folder.c         # FUSE check, branch watches, batched re-reads, event mapping, cleanup
+verify/161.sh               # the test: a mergerfs mount over two branches: 5 pairs and 2 single shots
 explainers/
 ├── 161-mergerfs-branch-watch.html            # this page
 └── 161-mergerfs-branch-watch.narration.json  # its narration</pre>
@@ -267,7 +270,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the branch in a cloud container and ran the new test against a real mergerfs mount, before and after its review fixes. CI's own build, tests and review report in the PR's comments.</p>
+  <p class="intro" data-k="intro">The building session built the branch in a cloud container and ran the new test against a real mergerfs mount, before and after the local review's fixes. CI's review of the first push found 6 findings, all fixed; the test run of those fixes was still running when this page was written.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 3 references</h3>
@@ -287,7 +290,7 @@ explainers/
     <div class="card" data-k="s3"><h3>before / after delete-copy</h3><p>Deleting b1's copy of <code>both.txt</code> keeps it listed, since b2 still has it.</p></div>
     <div class="card" data-k="s4"><h3>before / after rename</h3><p>Renaming <code>a-one.txt</code> to <code>zz-renamed.txt</code> on b1 shows as a rename.</p></div>
     <div class="card" data-k="s5"><h3>thunar-rename</h3><p>A rename made in Thunar, reported by both watches, shows the new name and keeps it selected.</p></div>
-    <div class="card" data-k="s6"><h3>folder-deleted</h3><p>Deleting <code>d</code> on both branches leaves the folder: the window shows the mount's root.</p></div>
+    <div class="card" data-k="s6"><h3>before / after branch-gone, folder-deleted</h3><p>New: moving b1's <code>d</code> away drops <code>zzz-thunar.txt</code>, which only b1 had, and keeps <code>both.txt</code> from b2. Then deleting <code>d</code> on b2 too leaves the folder: the window shows the mount's root.</p></div>
   </div>
   </section>
 
@@ -296,9 +299,10 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="c1"><td>The package builds</td><td>Full <code>dpkg-buildpackage</code> of the branch, in the cloud container (building session)</td><td class="ok">built, 0 warnings in changed files</td></tr>
-    <tr data-k="c2"><td>The fix, before review fixes</td><td><code>verify-proof.sh install</code>, then <code>verify-proof.sh run 161 159</code> with mergerfs 2.33.5: the smoke test, test 159 (the watch code this builds on) and test 161 (building session)</td><td class="ok">3 of 3 pass</td></tr>
-    <tr data-k="c3"><td>The fix, after review fixes</td><td>The same run on the fixed code (building session); reported times: smoke 11 s, 159 15 s, 161 31 s</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c1"><td>The package builds</td><td>Full <code>dpkg-buildpackage</code> of the branch before CI's review fixes, in the cloud container (building session)</td><td class="ok">built, 0 warnings in changed files</td></tr>
+    <tr data-k="c2"><td>The fix, before local review fixes</td><td><code>verify-proof.sh install</code>, then <code>verify-proof.sh run 161 159</code> with mergerfs 2.33.5: the smoke test, test 159 (the watch code this builds on) and test 161 (building session)</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c3"><td>The fix, after local review fixes</td><td>The same run on the fixed code (building session); reported times: smoke 11 s, 159 15 s, 161 31 s</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c7"><td>The fix, after CI's review fixes</td><td>A rebuild, then <code>verify-proof.sh run 161 159</code> again, now with the new branch-gone pair (building session); CI's verify of these fixes has not run yet either</td><td class="open">running, result pending</td></tr>
     <tr data-k="c4"><td>The test catches the bug</td><td><code>verify/161.sh</code> against <code>main</code>'s binary</td><td class="no">not run</td></tr>
     <tr data-k="c5"><td>Every test</td><td>Not run in the container. CI runs every <code>verify/*.sh</code> on this PR, since it changes <code>verify-proof.sh</code></td><td class="no">not run here</td></tr>
     <tr data-k="c6"><td>Screenshot audit</td><td><code>/visual-verify pr:162</code> on CI's shots, once CI has taken them</td><td class="no">not run yet</td></tr>
@@ -308,15 +312,27 @@ explainers/
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high with fixes on: 5 findings. The reviewer fixed 1, the building session fixed 2, 1 is left for you, and 1 was this missing page.</p>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high with fixes on: 5 findings. The reviewer fixed 1, the building session fixed 2, 1 was left over and is now fixed by CI's R5, and 1 was this missing page.</p>
   <ul class="tight">
     <li data-k="b1"><b>Fixed by the reviewer:</b> the branch list was read again only when a file was created through the mount. Reload (F5) now reads it too.</li>
     <li data-k="b2"><b>Fixed by the building session:</b> a folder deleted directly on every branch stayed open and empty. It now leaves to its parent, as a local folder does.</li>
     <li data-k="b3"><b>Fixed by the building session:</b> the filesystem-type check now runs on Linux only, where the xattr read is built in.</li>
-    <li data-k="b4"><b>Left for you:</b> each file created or moved in through the mount reads the xattr again on the window's thread, one FUSE round trip per file. A big copy into the folder pays it for every file; a short timeout could batch them.</li>
+    <li data-k="b4"><b>Left over, fixed later by CI's R5:</b> each file created or moved in through the mount read the xattr again on the window's thread, one FUSE round trip per file. A short timeout now batches them.</li>
     <li data-k="b5"><b>Missing explainer:</b> the reviewed branch had none; this page is it.</li>
   </ul>
-  <p data-k="ci">CI reviews every push to the PR at level high. Its findings, and what became of them, are in the <a href="https://github.com/alexhu98/thunar/pull/162">code review PR comment</a>; they were not in when this page was written.</p>
+  <p data-k="ci">CI reviews every push to the PR at level high. Its findings, and what became of them, are in the <a href="https://github.com/alexhu98/thunar/pull/162">code review PR comment</a>. Its first review is next.</p>
+  </section>
+
+  <section class="sub" id="cireview">
+  <h3 class="sec">CI's review of the first push</h3>
+  <p data-k="run">CI reviewed <code>452e32e</code> at level high (<a href="https://github.com/alexhu98/thunar/actions/runs/46589185411">run 46589185411</a>): 6 findings, 2 medium and 4 low. The building session fixed all 6 in the next push, which CI reviews in turn.</p>
+  <ul class="tight">
+    <li data-k="R1"><b>R1, medium:</b> the “another branch still has it” checks used the branch list from the last xattr read, so a branch folder made directly on disk was missed. Each check, and the check for whether the folder is gone, now reads the list again first.</li>
+    <li data-k="R2"><b>R2, medium:</b> when one branch's copy of the folder was moved away or deleted while others still had it, files only that branch had stayed listed. The folder now reloads, or, if no branch has it, is reported deleted. The test gains the branch-gone pair.</li>
+    <li data-k="R3"><b>R3 and R4, low:</b> an explanatory comment in the test, now removed, and the missing explainer, added by the earlier explainer push.</li>
+    <li data-k="R5"><b>R5, low:</b> each file arriving through the mount read the xattr again on the window's thread. The re-read now waits 500 ms and runs once per burst. This was the local review's left-over finding.</li>
+    <li data-k="R6"><b>R6, low:</b> every local folder ran a blocking <code>statfs</code> when opened. The type check now runs in the background, and only a FUSE folder then reads the xattr.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -325,7 +341,7 @@ explainers/
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
     <tr data-k="a1"><td>Your <code>/z/srt</code> over seven branches</td><td>The real mount and its disks are only on your machine</td><td class="open">your next build</td></tr>
-    <tr data-k="a2"><td>A big copy into a mergerfs folder</td><td>The per-file xattr read's cost shows only with real data on your mount</td><td class="open">your next build</td></tr>
+    <tr data-k="a2"><td>A big copy into a mergerfs folder</td><td>The batched xattr re-read's cost shows only with real data on your mount</td><td class="open">your next build</td></tr>
     <tr data-k="a3"><td>Every test on <code>main</code></td><td>A push to <code>main</code> runs every <code>verify/*.sh</code> on the merged code</td><td class="open">the merge</td></tr>
   </table>
   </div>
@@ -400,6 +416,7 @@ explainers/
     <div data-k="monitor"><dt>GFileMonitor</dt><dd>GLib's watch object; it wraps inotify and sends Thunar a signal for each change.</dd></div>
     <div data-k="xattr"><dt>xattr</dt><dd>An extended attribute: a named value attached to a file, read with <code>getxattr</code>.</dd></div>
     <div data-k="allpaths"><dt>user.mergerfs.allpaths</dt><dd>The xattr where mergerfs lists a path's real location on every branch.</dd></div>
+    <div data-k="async"><dt>In the background (async)</dt><dd>Work started now whose answer arrives later, so the window doesn't wait for it.</dd></div>
     <div data-k="statfs"><dt>statfs</dt><dd>The call that tells which filesystem a path is on, such as fuse or ext4.</dd></div>
     <div data-k="mfs"><dt>category.create=mfs</dt><dd>A mergerfs setting: new files go to the branch with the most free space.</dd></div>
     <div data-k="rebase"><dt>Rebase (a path)</dt><dd>Swap a path's leading folder for another, here <code>/mnt/y/srt/x</code> to <code>/z/srt/x</code>.</dd></div>
