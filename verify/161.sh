@@ -21,7 +21,7 @@ trap 'fusermount3 -uz "$MNT" 2>/dev/null || fusermount -uz "$MNT" 2>/dev/null ||
 xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /misc-window-title-style -n -t string -s THUNAR_WINDOW_TITLE_STYLE_FULL_PATH_WITH_THUNAR_SUFFIX
 
-row_is() {  # key name context: the row KEY selects (End for the last, '' for the current selection) is NAME
+row_is() {  # key name context
   local d='' i title
   focus "$WID"
   [[ -z $1 ]] || xdotool key "$1"
@@ -115,9 +115,21 @@ row_is Home both.txt "after renaming zz-renamed.txt to zzz-thunar.txt in Thunar"
 show_last
 shot "$WID" thunar-rename "A rename made in Thunar, reported by both the mount's watch and branch b1's, shows zzz-thunar.txt and keeps it selected (the script asserts the selected, last and first rows)"
 
-rm -r "$B1" "$B2"
+shot "$WID" before-branch-gone "$DIR lists both.txt, from branch b2, and zzz-thunar.txt, which only branch b1 has"
+mv "$B1" "$WORK/b1/old"
+sleep 2
+[[ ! -e $DIR/zzz-thunar.txt ]] || fail "zzz-thunar.txt is still in the mount after branch b1's d was moved away"
+row_is End both.txt "after branch b1's d was moved away"
+row_is Home both.txt "after branch b1's d was moved away"
+show_last
+shot "$WID" after-branch-gone "Moving branch b1's d away drops zzz-thunar.txt from $DIR and keeps both.txt from b2 (the script asserts both.txt is the first and last row)"
+pair branch-gone "Moved branch b1's whole d directory away; branch b2 still has d" \
+  "Files only the lost branch had leave the folder; the rest stay" \
+  "both.txt and zzz-thunar.txt" "only both.txt, from b2" "$G"
+
+rm -r "$B2"
 wait_title "$WID" "$MNT - "
 sleep 1
-shot "$WID" folder-deleted "Deleting d on both branches, so the mount no longer has it, leaves the folder: the window shows its parent, $MNT"
+shot "$WID" folder-deleted "Deleting d on branch b2 too, so no branch has it, leaves the folder: the window shows its parent, $MNT"
 
 kill -0 "$THUNAR_PID" 2>/dev/null || fail "Thunar is no longer running"
