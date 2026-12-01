@@ -33,7 +33,7 @@ BUDGET=${BUDGET:-1500}
 JOBS=${JOBS:-4}
 names=()
 declare -A running=()
-TOOLS=(xvfb xfwm4 xdotool imagemagick x11-utils dbus gvfs gvfs-daemons zorin-desktop-themes)
+TOOLS=(xvfb xfwm4 xdotool imagemagick x11-utils dbus gvfs gvfs-daemons zorin-desktop-themes mergerfs)
 mkdir -p "$OUT"
 
 install() {
