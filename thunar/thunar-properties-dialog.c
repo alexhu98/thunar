@@ -204,6 +204,8 @@ struct _ThunarPropertiesDialog
 
   ThunarJob *highlight_change_job;
   ThunarJob *rename_job;
+  gboolean   rename_pending;
+  gchar     *shown_name;
 
   GtkWidget *highlight_apply_button;
   GtkWidget *editor_button;
@@ -982,6 +984,7 @@ thunar_properties_dialog_finalize (GObject *object)
 
   g_free (dialog->foreground_color);
   g_free (dialog->background_color);
+  g_free (dialog->shown_name);
 
   if (dialog->rename_job != NULL)
     {
@@ -1141,6 +1144,12 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
       g_object_unref (dialog->rename_job);
       dialog->rename_job = NULL;
     }
+
+  if (dialog->rename_pending)
+    {
+      dialog->rename_pending = FALSE;
+      thunar_properties_dialog_name_activate (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)), dialog);
+    }
 }
 
 
@@ -1157,9 +1166,14 @@ thunar_properties_dialog_name_activate (GtkWidget              *entry,
 
   /* check if we still have a valid file and if the user is allowed to rename */
   if (G_UNLIKELY (!gtk_widget_get_sensitive (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)))
-                  || g_list_length (dialog->files) != 1
-                  || dialog->rename_job != NULL))
+                  || g_list_length (dialog->files) != 1))
     return;
+
+  if (dialog->rename_job != NULL)
+    {
+      dialog->rename_pending = TRUE;
+      return;
+    }
 
   /* determine new and old name */
   file = THUNAR_FILE (dialog->files->data);
@@ -1315,6 +1329,7 @@ thunar_properties_dialog_update_single (ThunarPropertiesDialog *dialog)
   GVolume           *volume;
   GIcon             *gicon;
   glong              offset;
+  gboolean           name_changed;
   gchar             *date_custom_style;
   gchar             *date;
   gchar             *display_name;
@@ -1378,11 +1393,18 @@ thunar_properties_dialog_update_single (ThunarPropertiesDialog *dialog)
     }
   g_object_unref (G_OBJECT (dialog->icon_image));
 
-  /* update the name (if it differs) */
+  /* update the name (if the file's name changed) */
   gtk_editable_set_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)),
                              thunar_file_is_renameable (file));
   name = thunar_file_get_basename (file);
-  if (G_LIKELY (strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0))
+  name_changed = g_strcmp0 (name, dialog->shown_name) != 0;
+  if (name_changed)
+    {
+      g_free (dialog->shown_name);
+      dialog->shown_name = g_strdup (name);
+    }
+  if (name_changed && dialog->rename_job == NULL
+      && strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)
     {
       gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
 
