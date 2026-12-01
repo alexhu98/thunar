@@ -1127,6 +1127,8 @@ thunar_properties_dialog_rename_error (ExoJob                 *job,
   gtk_entry_set_text (GTK_ENTRY (xfce_filename_input_get_entry (dialog->name_entry)),
                       thunar_file_get_basename (file));
 
+  g_object_ref (dialog);
+
   /* display an error message */
   if (g_strcmp0 (thunar_file_get_display_name (file), thunar_file_get_basename (file)) != 0)
     thunar_dialogs_show_error (GTK_WIDGET (dialog), error, _("Failed to rename \"%s\" (%s)"),
@@ -1137,6 +1139,7 @@ thunar_properties_dialog_rename_error (ExoJob                 *job,
                                thunar_file_get_basename (file));
 
   g_clear_pointer (&dialog->pending_name, g_free);
+  g_object_unref (dialog);
 }
 
 
@@ -1163,7 +1166,12 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
   if (dialog->pending_name == NULL && dialog->requested_name != NULL
       && strcmp (name, dialog->requested_name) != 0
       && strcmp (xfce_filename_input_get_text (dialog->name_entry), dialog->requested_name) == 0)
-    thunar_properties_dialog_show_name (dialog, name);
+    {
+      if (gtk_widget_has_focus (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry))))
+        thunar_properties_dialog_show_name (dialog, name);
+      else
+        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
+    }
   g_clear_pointer (&dialog->requested_name, g_free);
 
   g_free (dialog->shown_name);
@@ -1173,8 +1181,10 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
     {
       new_name = dialog->pending_name;
       dialog->pending_name = NULL;
-      if (gtk_widget_get_sensitive (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry))))
+      if (gtk_editable_get_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry))))
         thunar_properties_dialog_rename (dialog, new_name);
+      else
+        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
       g_free (new_name);
     }
 }
