@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #164 Properties rename</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #164: the Properties dialog keeps the name you type</h1>
+  <p class="lead" data-k="lead">Branch <code>163-properties-rename-flake</code> → <code>main</code>, closes #163. In a file's Properties dialog, the Name field no longer jumps back to the old name while you type, and Enter pressed while the last rename is still finishing now renames instead of doing nothing.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing depends on #163</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">The flaky rename in <code>verify/157.sh</code> was a real Thunar bug, not the test. <code>thunar/thunar-properties-dialog.c</code> now resets the Name field only when the file's name changes, and keeps a name entered during a rename for when it finishes. <code>verify/163.sh</code> tests both.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="While you type a name, a change to the file no longer resets the Name field unless the file's name changed. Enter during a running rename stores the name, and when the rename finishes the dialog records the file's real name and renames to the stored name.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① The file changes while you type</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">You type</text>
+      <text x="36" y="114" class="b">a new name in the</text>
+      <text x="36" y="134" class="b">Name field, Enter</text>
+      <text x="36" y="154" class="b">not pressed yet</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">File changes</text>
+      <text x="286" y="114" class="b">on disk, a reload,</text>
+      <text x="286" y="134" class="b">or a late “changed”</text>
+      <text x="286" y="154" class="b">from the last rename</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Name check</text>
+      <text x="536" y="114" class="m">shown_name</text>
+      <text x="536" y="134" class="b">reset the field only</text>
+      <text x="536" y="154" class="b">if the name changed</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Field kept</text>
+      <text x="786" y="114" class="b">your typed name</text>
+      <text x="786" y="134" class="b">stays; Enter will</text>
+      <text x="786" y="154" class="b">rename to it</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--accent)">② Enter while a rename is running</text>
+    <g data-k="5">
+      <rect class="box-pr" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">Rename starts</text>
+      <text x="36" y="314" class="b">Enter: the new helper</text>
+      <text x="36" y="334" class="b">starts the rename</text>
+      <text x="36" y="354" class="b">job, notes the name</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-you" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Enter again</text>
+      <text x="286" y="314" class="b">during that job:</text>
+      <text x="286" y="334" class="m">pending_name</text>
+      <text x="286" y="354" class="b">keeps it, not drops it</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <g data-k="7">
+      <rect class="box-pr" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Job finishes</text>
+      <text x="536" y="314" class="b">the real name counts</text>
+      <text x="536" y="334" class="b">as shown; the field</text>
+      <text x="536" y="354" class="b">gets it if it differs</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <g data-k="8">
+      <rect class="box-pr" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Next rename</text>
+      <text x="786" y="314" class="b">the stored name is</text>
+      <text x="786" y="334" class="b">renamed now; a</text>
+      <text x="786" y="354" class="b">rename error drops it</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">8</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>changed by this PR</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>unchanged code</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Alt+Return opens a file's Properties dialog. Its Name field renames the file when you press Enter. <code>verify/157.sh</code> renames one file 10 times from that dialog, and it failed now and then on CI and every time in the cloud container: the folder ended up holding <code>txt.txt</code>, a hidden <code>.txt</code>, or the old name. The issue suspected the test's key timing; reproducing it showed the dialog itself throws away what you type.</p>
+  <div class="note" data-k="note">Every time the file sent its “changed” signal, the dialog set the Name field back to the file's name if the two differed, which is always true while you type. It then selected the part before the dot, so the rest of your typing replaced it: <code>p02.txt</code> became <code>txt.txt</code>.</div>
+  <div class="note warn" data-k="late">Why it hit renames in a row: Thunar sends at most one “changed” per file every 100 ms and delays the rest, so the first rename's own “changed” can arrive after its job is done, just as the next name is being typed.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① The file changes while you type</div>
+  <ol class="steps">
+    <li data-k="1"><b>You type.</b> You select the Name field's text and type a new name, but haven't pressed Enter yet.</li>
+    <li data-k="2"><b>File changes.</b> The dialog watches its file, so <code>thunar_properties_dialog_update_single</code> runs on every “changed”: an edit on disk, a reload by the folder monitor after a rename, or the rename's own delayed signal. This part is unchanged.</li>
+    <li data-k="3"><b>Name check.</b> The dialog now keeps <code>shown_name</code>, the name it last put in the field. It resets the field only when the file's name differs from <code>shown_name</code>, and never while its own rename job runs. The reset goes through the new <code>thunar_properties_dialog_show_name</code>, which sets the name, focuses the field and selects the part before the dot, as before, but only while the dialog isn't on screen yet or its window is active. A dialog in the background gets the name without focus or selection.</li>
+    <li data-k="4"><b>Field kept.</b> A change that leaves the name alone, such as a new size or date, updates the rest of the dialog but not the Name field. Your typed name stays, and Enter renames to it. A rename by another app still updates the field.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--accent)">② Enter while a rename is running</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Rename starts.</b> Enter, or leaving the field, calls the new helper <code>thunar_properties_dialog_rename</code>, which starts the rename job as before and notes the requested name in <code>requested_name</code>.</li>
+    <li data-k="6"><b>Enter again.</b> Before, Enter during a running rename job was silently dropped. Now the name is stored in <code>pending_name</code>; a later Enter replaces it. Enter on the name already being renamed stores nothing, so it isn't renamed twice.</li>
+    <li data-k="7"><b>Job finishes.</b> <code>shown_name</code> becomes the file's real name, so the late “changed” from step 2 doesn't count as a new name. If the file system stored a different name than requested and you haven't typed since, the field shows the real one, through <code>show_name</code> only if the field already had focus and the window is active; otherwise the name is set without focus or selection.</li>
+    <li data-k="8"><b>Next rename.</b> If a name is stored and the field is still editable, the helper renames to it now. Enter on a file you can no longer rename sets the field back to the file's name instead of silently doing nothing. A rename error sets the field back to the file's name, as before, and clears the stored name once its error popup closes. The dialog holds a reference to itself while the popup is open, so it can't be freed under it.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="parts">
+  <h3 class="sec">A closer look at the name check</h3>
+<pre data-k="diff">  name = thunar_file_get_basename (file);
+<span class="add">  name_changed = g_strcmp0 (name, dialog->shown_name) != 0;</span>
+<span class="add">  if (name_changed)</span>
+<span class="add">    {</span>
+<span class="add">      g_free (dialog->shown_name);</span>
+<span class="add">      dialog->shown_name = g_strdup (name);</span>
+<span class="add">    }</span>
+<span class="add">  if (name_changed &amp;&amp; dialog->rename_job == NULL</span>
+<span class="add">      &amp;&amp; strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)</span>
+<span class="add">    {</span>
+<span class="add">      if (!gtk_widget_get_mapped (GTK_WIDGET (dialog)) || gtk_window_is_active (GTK_WINDOW (dialog)))</span>
+<span class="add">        thunar_properties_dialog_show_name (dialog, name);</span>
+<span class="add">      else</span>
+<span class="add">        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);</span>
+<span class="add">    }</span></pre>
+  <div class="table-wrap" style="margin-top:14px">
+  <table>
+    <tr><th>What happens</th><th>Before</th><th>After</th></tr>
+    <tr data-k="k1"><td>The file changes on disk while you type</td><td>Field reset to the old name; typing garbled</td><td>Field kept</td></tr>
+    <tr data-k="k2"><td>A rename's late “changed” arrives as you type the next name</td><td>Field reset; <code>txt.txt</code> or a hidden <code>.txt</code></td><td>Field kept: that name was already shown</td></tr>
+    <tr data-k="k3"><td>Enter while the last rename is still running</td><td>Ignored; the file keeps its name</td><td>Renamed once that rename finishes</td></tr>
+    <tr data-k="k4"><td>The file system stores a different name than typed</td><td>Field showed the stored name</td><td>Same, unless you typed since</td></tr>
+    <tr data-k="k5"><td>Another app renames the file</td><td>Field shows the new name</td><td>Same</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-properties-dialog.c                  # shown_name, pending_name, requested_name;
+                                                # Name field reset only when the file's name changes;
+                                                # Enter during a rename kept; new rename and
+                                                # show_name helpers; CI review fixes R1 to R14
+verify/
+└── 163.sh                                      # new test: change and burst pairs, 4 shots
+explainers/
+├── 163-properties-rename-flake.html            # this page
+└── 163-properties-rename-flake.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert this PR's one squash commit on <code>main</code>. It changes no settings or saved data.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session's cloud container ran <code>verify-proof.sh</code> under Xvfb on <code>main</code>'s build, then on each fix up to <code>96fc25f</code>. CI then reviewed PR #164, its findings were fixed, and CI's build, verify and explainer jobs passed on the later heads.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>The issue's report</h3><p>157 failing in CI run 46597264513, and 3 of 3 times in a cloud container per #160. Its first step: find out whether it's the test or Thunar.</p></div>
+    <div class="card" data-k="r2"><h3>verify/157.sh</h3><p>Its 10-rename Properties loop is the reproducer. This PR doesn't change it, so its pass proves the fix, not a test tweak.</p></div>
+    <div class="card" data-k="r3"><h3>The rate limit</h3><p><code>thunar_file_changed</code> in <code>thunar-file.c</code> sends one “changed” at once and delays the rest by up to 100 ms, which explains the late signal.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The bug shows on <code>main</code></td><td>Build of <code>origin/main</code> with the new test: <code>verify-proof.sh run</code>, the full suite</td><td class="ok">37 of 39; 157 left <code>txt.txt</code>, 163 failed at its change step</td></tr>
+    <tr data-k="c2"><td>It fails every time there</td><td>Same build: <code>verify-proof.sh run 157 163</code> 4 more times</td><td class="ok">157 and 163 failed 5 of 5</td></tr>
+    <tr data-k="c3"><td>First fix, <code>9b867a0</code></td><td><code>shown_name</code> and a pending flag; the full suite</td><td class="no">38 of 39: 163 failed in burst round 3</td></tr>
+    <tr data-k="c4"><td>Second fix, <code>bf3146b</code></td><td>A stored pending name, and the real name counted as shown at the job's end; the full suite, then <code>run 157 163</code> 10 times</td><td class="ok">39 of 39; 10 of 10 each</td></tr>
+    <tr data-k="c5"><td>Head before CI's review, <code>96fc25f</code></td><td>Adds the real-name fix (S1); built, installed, the full suite, then <code>run 157 163</code> 10 times</td><td class="ok">39 of 39; 10 of 10 each</td></tr>
+    <tr data-k="c6"><td>Typing kept through a change on disk</td><td><code>verify/163.sh</code> pair change: type <code>q01.txt</code>, append to <code>q00.txt</code>, wait 2 s, then Enter</td><td class="ok">field kept, renamed to <code>q01.txt</code></td></tr>
+    <tr data-k="c7"><td>Enter during a rename</td><td><code>verify/163.sh</code> pair burst: 5 rounds of a name and Enter, then a second name and Enter at once</td><td class="ok">ends at <code>q11.txt</code> only</td></tr>
+    <tr data-k="c8"><td>A file system that changes the name</td><td>No test: the tests' folders keep every name exactly as typed</td><td class="no">not run</td></tr>
+    <tr data-k="c9"><td>Screenshots audited</td><td><code>/visual-verify pr:164</code> on CI's shots; its verdict is posted as its own PR comment</td><td class="open">not recorded here</td></tr>
+    <tr data-k="c10"><td>CI on PR #164</td><td>Build, verify (163 and the smoke test, partial) and explainer, on <code>66b50b8</code>, <code>e5322f8</code> and <code>c90fad9</code></td><td class="ok">passed on all 3</td></tr>
+    <tr data-k="c11"><td>All 39 tests on a CI runner</td><td>CI run 46699918705 on <code>9d98c7a</code>, an earlier head: the same code apart from CI's later fixes <code>4cf00b9</code> and <code>c6cedca</code></td><td class="ok">39 of 39</td></tr>
+    <tr data-k="c12"><td>All 39 tests on the final head</td><td>A head with the <code>Verify: full</code> trailer, before the merge</td><td class="no">not run yet</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="local">The local runs, rows 1 to 7, tested <code>96fc25f</code>, before CI's review fixes. The code after those fixes ran only in CI's runs, rows 10 and 11.</div>
+  <div class="note warn" data-k="caveat">The burst can't force Enter to land during a rename every time, because the timing isn't under the test's control. The change step needs no timing luck: it failed on <code>main</code> every time.</div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">A fresh agent ran <code>/code-review</code> at <code>high</code> on the branch before the first push: 5 findings, none fixed automatically. One was fixed by hand; four were left.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Fixed (S1):</b> if the file system stored a different name than requested, the field could keep showing the requested one. It now shows the real name, unless you typed since (<code>96fc25f</code>).</li>
+    <li data-k="b2"><b>Older than this PR, left (S2, S3, S4):</b> a debug-only check runs before the job is cleared, which is practically unreachable; a name entered just as the dialog closes is dropped, as before; and nothing checks a name is valid before renaming, which is outside this issue.</li>
+    <li data-k="b3"><b>Test nit, left (S5):</b> the burst may not hit the stored-name path every time; the change step catches the bug on <code>main</code> regardless.</li>
+  </ul>
+  <p data-k="ci">CI then reviewed six pushes of <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> at <code>high</code>, reported in its code review comment: 17 findings, R1 to R17. CI's own fix commits fixed 11, 2 were fixed by hand, and 4 were accepted: R9 by you; R15, R16 and R17 under the repo's rule.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ID</th><th>Level</th><th>What it found</th><th>Fixed in</th></tr>
+    <tr><th colspan="4">Review of <code>73b969a</code></th></tr>
+    <tr data-k="f1"><td>R1</td><td>medium</td><td>Enter during a rename queued the name already being renamed, so it ran twice</td><td class="ok">CI, <code>66b50b8</code></td></tr>
+    <tr data-k="f2"><td>R2</td><td>medium</td><td>A rename error cleared the queued name before its error popup, whose focus-out queued the old name again</td><td class="ok">CI, <code>66b50b8</code></td></tr>
+    <tr data-k="f3"><td>R3</td><td>low</td><td>The corrected real name was set without the usual focus and pre-dot selection; the fix added <code>show_name</code>, shared with <code>update_single</code></td><td class="ok">CI, <code>66b50b8</code></td></tr>
+    <tr data-k="f4"><td>R4</td><td>low</td><td>A queued rename skipped <code>name_activate</code>'s checks</td><td class="ok">by hand, <code>e5322f8</code></td></tr>
+    <tr data-k="f5"><td>R5</td><td>low</td><td><code>set_files</code> didn't reset the rename state or drop a running job</td><td class="ok">by hand, <code>e5322f8</code></td></tr>
+    <tr><th colspan="4">Review of <code>e5322f8</code></th></tr>
+    <tr data-k="f6"><td>R6</td><td>high</td><td>The error popup's nested loop could let the dialog be freed before <code>rename_error</code> wrote to it; the dialog now holds a reference</td><td class="ok">CI, <code>7402468</code></td></tr>
+    <tr data-k="f7"><td>R7</td><td>medium</td><td>A finished rename grabbed focus from wherever you were</td><td class="ok">CI, <code>7402468</code></td></tr>
+    <tr data-k="f8"><td>R8</td><td>low</td><td>The queued-rename check used sensitivity, which never changes, instead of editability</td><td class="ok">CI, <code>7402468</code></td></tr>
+    <tr data-k="f9"><td>R9</td><td>low</td><td>Closing the dialog during a rename drops that rename's error popup and any name queued behind it (older than this PR)</td><td class="open">accepted by you</td></tr>
+    <tr><th colspan="4">Review of <code>c44be0e</code></th></tr>
+    <tr data-k="f10"><td>R10</td><td>low</td><td>The focus check was FALSE while the window was inactive, so the pre-dot selection was lost</td><td class="ok">CI, <code>c90fad9</code></td></tr>
+    <tr data-k="f11"><td>R11</td><td>low</td><td>Enter and the queued path checked different things for a file you can't rename</td><td class="ok">CI, <code>c90fad9</code></td></tr>
+    <tr><th colspan="4">Review of <code>9d98c7a</code></th></tr>
+    <tr data-k="f12"><td>R12</td><td>medium</td><td>Enter after the file stopped being renameable silently did nothing and left the typed name in the field; it now resets the field to the file's name</td><td class="ok">CI, <code>4cf00b9</code></td></tr>
+    <tr data-k="f13"><td>R13</td><td>low</td><td>A finished rename selected the corrected name in a background dialog, taking the X PRIMARY selection; <code>show_name</code> now needs the field focused and the window active</td><td class="ok">CI, <code>4cf00b9</code></td></tr>
+    <tr><th colspan="4">Review of <code>ee633b3</code></th></tr>
+    <tr data-k="f14"><td>R14</td><td>low</td><td><code>update_single</code> still focused and selected the name in a background dialog when the file was renamed elsewhere; it now uses <code>show_name</code> only before the dialog is shown or while its window is active</td><td class="ok">CI, <code>c6cedca</code></td></tr>
+    <tr data-k="f15"><td>R15</td><td>low</td><td>When the field isn't editable, Enter resets it to the file's name even while a rename runs, so a rename that succeeds could leave the old name showing (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
+    <tr><th colspan="4">Review of <code>ebc1bf7</code></th></tr>
+    <tr data-k="f16"><td>R16</td><td>low</td><td>When the file is renamed elsewhere while the dialog's window is active, <code>update_single</code> still focuses the Name field and selects the part before the dot, even if you're in another field or tab (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
+    <tr data-k="f17"><td>R17</td><td>low</td><td>A dialog that's on screen but inactive gets a rename made elsewhere as plain text, without the pre-dot selection (plausible, not confirmed)</td><td class="open">accepted under the rule</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="r9">R9, accepted: closing the dialog disconnects the rename job, as the old finalize did, so the job's error popup and queued name go with it. Fixing it would mean keeping the job alive after the dialog is gone; you chose to keep “closing the dialog abandons the edit”. It's the same as the local review's S3.</div>
+  <div class="note" data-k="r15">R15, accepted: the repo's rule accepts a <code>low</code> finding from a later review that isn't confirmed. CI's verifier couldn't confirm it: it needs the file's permissions to change during the rename, and the part about the queued name is false. Even then, the rename's own “changed” signal sets the field to the new name.</div>
+  <div class="note" data-k="r16">R16 and R17, accepted under the same rule. R16: upstream Thunar always focused and selected the name on a rename made elsewhere; this PR only stopped it for background dialogs (R13, R14). Even with the focus moved, leaving the field renames only if you typed a different name. R17 is the deliberate trade-off from R13 and R14, which keeps a background dialog from taking the X PRIMARY selection: focus is kept, only the selection is lost.</div>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>All 39 tests on the final head, with <code>Verify: full</code></td><td>The one full run so far, row 11, was on <code>9d98c7a</code>, before CI's fixes <code>4cf00b9</code> and <code>c6cedca</code>; the trailer comes once review is clean</td><td class="open">on the next push, before the merge</td></tr>
+    <tr data-k="a2"><td>157 passing 10 of 10 on a CI runner, as the issue asks</td><td>CI runs 163 on every push to this PR, and every test, 157 included, with <code>Verify: full</code> and on <code>main</code></td><td class="open">across this PR's runs and <code>main</code>'s after the merge</td></tr>
+    <tr data-k="a3"><td>Your own Properties renames on Zorin OS</td><td>The tests drive Thunar with <code>xdotool</code> under Xvfb</td><td class="open">when you install the next build</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> → “Files changed”, or <a href="https://github.com/alexhu98/thunar/compare/main...163-properties-rename-flake">main…163-properties-rename-flake</a></li>
+    <li data-k="l2">The issue: <a href="https://github.com/alexhu98/thunar/issues/163">#163</a>, and the CI run where 157 flaked: <a href="https://github.com/alexhu98/thunar/actions/runs/46597264513">46597264513</a></li>
+    <li data-k="l3">CI's summary, code review, verify and explainer comments on the PR, with the screenshots of <code>verify/163.sh</code></li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing depends on #163</h2>
+  <p class="intro" data-k="intro">No open issue says “Depends on #163”, so nothing builds on it yet. What follows is CI keeping watch.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR keeps the typed name in the Properties dialog; CI then runs 157 and 163 on every push, and no issue builds on it yet">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">#163 Properties rename flake</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">the Name field keeps</text>
+      <text x="36" y="134" class="b">what you type; Enter</text>
+      <text x="36" y="154" class="b">mid-rename applies</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">CI keeps watch</text>
+      <text x="286" y="114" class="b">157 and 163 run on</text>
+      <text x="286" y="134" class="b">pushes that touch</text>
+      <text x="286" y="154" class="b">them, all on main</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Nothing yet</text>
+      <text x="536" y="114" class="b">no open issue</text>
+      <text x="536" y="134" class="b">depends on #163</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-none">
+  <h3 class="sec">Nothing waits on #163</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>No follow-up issue.</b> Merging this PR unblocks nothing else.</li>
+    <li data-k="2"><b>CI keeps watch.</b> Every push to <code>main</code> runs all tests, 157 and 163 included, so a return of the flake shows up there.</li>
+    <li data-k="3"><b>Left for another issue.</b> The older findings S2 to S4 from the local review, such as no name-validity check before a rename, aren't part of #163.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="props"><dt>Properties dialog</dt><dd>The window Alt+Return opens for a file, with its name, size, dates and permissions.</dd></div>
+    <div data-k="namefield"><dt>Name field</dt><dd>The text box at the top of that dialog; Enter renames the file to what it holds.</dd></div>
+    <div data-k="changed"><dt>“changed” signal</dt><dd>Thunar's notice that a file's details changed; the dialog redraws on it.</dd></div>
+    <div data-k="ratelimit"><dt>Rate limit</dt><dd>Thunar sends at most one “changed” per file every 100 ms and sends the rest later.</dd></div>
+    <div data-k="job"><dt>Rename job</dt><dd>The background task that renames a file on disk, then reports finished or error.</dd></div>
+    <div data-k="shown"><dt>shown_name</dt><dd>The name the dialog last put in the Name field.</dd></div>
+    <div data-k="pending"><dt>pending_name</dt><dd>A name entered while a rename job runs, renamed to once it finishes.</dd></div>
+    <div data-k="requested"><dt>requested_name</dt><dd>The name the running rename job was asked for, compared with the real name at the end.</dd></div>
+    <div data-k="flake"><dt>Flaky test</dt><dd>A test that passes or fails on the same code depending on timing.</dd></div>
+    <div data-k="verify"><dt>verify/157.sh, 163.sh</dt><dd>Test scripts CI runs: they drive Thunar with xdotool, check files on disk and take screenshots.</dd></div>
+    <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
+    <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
+    <div data-k="sfind"><dt>S1 to S5</dt><dd>The local code review's findings, numbered in the order reported.</dd></div>
+    <div data-k="rfind"><dt>R1 to R17</dt><dd>CI's code review findings on PR #164, numbered across its reviews.</dd></div>
+    <div data-k="showname"><dt>show_name</dt><dd>The new helper that puts a name in the Name field, focuses it and selects the part before the dot; used only when that can't steal focus from another window.</dd></div>
+    <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>

@@ -109,6 +109,12 @@ thunar_properties_dialog_reload (ThunarPropertiesDialog *dialog);
 static void
 thunar_properties_dialog_name_activate (GtkWidget              *entry,
                                         ThunarPropertiesDialog *dialog);
+static void
+thunar_properties_dialog_rename (ThunarPropertiesDialog *dialog,
+                                 const gchar            *new_name);
+static void
+thunar_properties_dialog_show_name (ThunarPropertiesDialog *dialog,
+                                    const gchar            *name);
 static gboolean
 thunar_properties_dialog_name_focus_out_event (GtkWidget              *entry,
                                                GdkEventFocus          *event,
@@ -204,6 +210,9 @@ struct _ThunarPropertiesDialog
 
   ThunarJob *highlight_change_job;
   ThunarJob *rename_job;
+  gchar     *requested_name;
+  gchar     *pending_name;
+  gchar     *shown_name;
 
   GtkWidget *highlight_apply_button;
   GtkWidget *editor_button;
@@ -982,6 +991,9 @@ thunar_properties_dialog_finalize (GObject *object)
 
   g_free (dialog->foreground_color);
   g_free (dialog->background_color);
+  g_free (dialog->shown_name);
+  g_free (dialog->pending_name);
+  g_free (dialog->requested_name);
 
   if (dialog->rename_job != NULL)
     {
@@ -1115,6 +1127,8 @@ thunar_properties_dialog_rename_error (ExoJob                 *job,
   gtk_entry_set_text (GTK_ENTRY (xfce_filename_input_get_entry (dialog->name_entry)),
                       thunar_file_get_basename (file));
 
+  g_object_ref (dialog);
+
   /* display an error message */
   if (g_strcmp0 (thunar_file_get_display_name (file), thunar_file_get_basename (file)) != 0)
     thunar_dialogs_show_error (GTK_WIDGET (dialog), error, _("Failed to rename \"%s\" (%s)"),
@@ -1123,6 +1137,9 @@ thunar_properties_dialog_rename_error (ExoJob                 *job,
   else
     thunar_dialogs_show_error (GTK_WIDGET (dialog), error, _("Failed to rename \"%s\""),
                                thunar_file_get_basename (file));
+
+  g_clear_pointer (&dialog->pending_name, g_free);
+  g_object_unref (dialog);
 }
 
 
@@ -1131,6 +1148,9 @@ static void
 thunar_properties_dialog_rename_finished (ExoJob                 *job,
                                           ThunarPropertiesDialog *dialog)
 {
+  const gchar *name;
+  gchar       *new_name;
+
   _thunar_return_if_fail (EXO_IS_JOB (job));
   _thunar_return_if_fail (THUNAR_IS_PROPERTIES_DIALOG (dialog));
   _thunar_return_if_fail (g_list_length (dialog->files) == 1);
@@ -1141,6 +1161,33 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
       g_object_unref (dialog->rename_job);
       dialog->rename_job = NULL;
     }
+
+  name = thunar_file_get_basename (THUNAR_FILE (dialog->files->data));
+  if (dialog->pending_name == NULL && dialog->requested_name != NULL
+      && strcmp (name, dialog->requested_name) != 0
+      && strcmp (xfce_filename_input_get_text (dialog->name_entry), dialog->requested_name) == 0)
+    {
+      if (gtk_widget_is_focus (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)))
+          && gtk_window_is_active (GTK_WINDOW (dialog)))
+        thunar_properties_dialog_show_name (dialog, name);
+      else
+        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
+    }
+  g_clear_pointer (&dialog->requested_name, g_free);
+
+  g_free (dialog->shown_name);
+  dialog->shown_name = g_strdup (name);
+
+  if (dialog->pending_name != NULL)
+    {
+      new_name = dialog->pending_name;
+      dialog->pending_name = NULL;
+      if (gtk_editable_get_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry))))
+        thunar_properties_dialog_rename (dialog, new_name);
+      else
+        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
+      g_free (new_name);
+    }
 }
 
 
@@ -1149,21 +1196,43 @@ static void
 thunar_properties_dialog_name_activate (GtkWidget              *entry,
                                         ThunarPropertiesDialog *dialog)
 {
-  const gchar *old_name;
   const gchar *new_name;
-  ThunarFile  *file;
 
   _thunar_return_if_fail (THUNAR_IS_PROPERTIES_DIALOG (dialog));
 
   /* check if we still have a valid file and if the user is allowed to rename */
-  if (G_UNLIKELY (!gtk_widget_get_sensitive (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)))
-                  || g_list_length (dialog->files) != 1
-                  || dialog->rename_job != NULL))
+  if (G_UNLIKELY (g_list_length (dialog->files) != 1))
     return;
 
-  /* determine new and old name */
-  file = THUNAR_FILE (dialog->files->data);
+  if (G_UNLIKELY (!gtk_editable_get_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)))))
+    {
+      gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry),
+                          thunar_file_get_basename (THUNAR_FILE (dialog->files->data)));
+      return;
+    }
+
   new_name = xfce_filename_input_get_text (dialog->name_entry);
+  if (dialog->rename_job != NULL)
+    {
+      g_free (dialog->pending_name);
+      dialog->pending_name = g_strcmp0 (new_name, dialog->requested_name) != 0 ? g_strdup (new_name) : NULL;
+      return;
+    }
+
+  thunar_properties_dialog_rename (dialog, new_name);
+}
+
+
+
+static void
+thunar_properties_dialog_rename (ThunarPropertiesDialog *dialog,
+                                 const gchar            *new_name)
+{
+  const gchar *old_name;
+  ThunarFile  *file;
+
+  /* determine the old name */
+  file = THUNAR_FILE (dialog->files->data);
   old_name = thunar_file_get_basename (file);
   if (g_utf8_collate (new_name, old_name) != 0)
     {
@@ -1171,10 +1240,39 @@ thunar_properties_dialog_name_activate (GtkWidget              *entry,
 
       if (dialog->rename_job != NULL)
         {
+          g_free (dialog->requested_name);
+          dialog->requested_name = g_strdup (new_name);
           exo_job_launch (EXO_JOB (dialog->rename_job));
           g_signal_connect (dialog->rename_job, "error", G_CALLBACK (thunar_properties_dialog_rename_error), dialog);
           g_signal_connect (dialog->rename_job, "finished", G_CALLBACK (thunar_properties_dialog_rename_finished), dialog);
         }
+    }
+}
+
+
+
+static void
+thunar_properties_dialog_show_name (ThunarPropertiesDialog *dialog,
+                                    const gchar            *name)
+{
+  const gchar *str;
+  glong        offset;
+
+  gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
+
+  /* grab the input focus to the name entry */
+  gtk_widget_grab_focus (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)));
+
+  /* select the pre-dot part of the name */
+  str = thunar_util_str_get_extension (name);
+  if (G_LIKELY (str != NULL))
+    {
+      /* calculate the offset */
+      offset = g_utf8_pointer_to_offset (name, str);
+
+      /* select the region */
+      if (G_LIKELY (offset > 0))
+        gtk_editable_select_region (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)), 0, offset);
     }
 }
 
@@ -1314,7 +1412,7 @@ thunar_properties_dialog_update_single (ThunarPropertiesDialog *dialog)
   const gchar       *path;
   GVolume           *volume;
   GIcon             *gicon;
-  glong              offset;
+  gboolean           name_changed;
   gchar             *date_custom_style;
   gchar             *date;
   gchar             *display_name;
@@ -1378,28 +1476,23 @@ thunar_properties_dialog_update_single (ThunarPropertiesDialog *dialog)
     }
   g_object_unref (G_OBJECT (dialog->icon_image));
 
-  /* update the name (if it differs) */
+  /* update the name (if the file's name changed) */
   gtk_editable_set_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)),
                              thunar_file_is_renameable (file));
   name = thunar_file_get_basename (file);
-  if (G_LIKELY (strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0))
+  name_changed = g_strcmp0 (name, dialog->shown_name) != 0;
+  if (name_changed)
     {
-      gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
-
-      /* grab the input focus to the name entry */
-      gtk_widget_grab_focus (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)));
-
-      /* select the pre-dot part of the name */
-      str = thunar_util_str_get_extension (name);
-      if (G_LIKELY (str != NULL))
-        {
-          /* calculate the offset */
-          offset = g_utf8_pointer_to_offset (name, str);
-
-          /* select the region */
-          if (G_LIKELY (offset > 0))
-            gtk_editable_select_region (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)), 0, offset);
-        }
+      g_free (dialog->shown_name);
+      dialog->shown_name = g_strdup (name);
+    }
+  if (name_changed && dialog->rename_job == NULL
+      && strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)
+    {
+      if (!gtk_widget_get_mapped (GTK_WIDGET (dialog)) || gtk_window_is_active (GTK_WINDOW (dialog)))
+        thunar_properties_dialog_show_name (dialog, name);
+      else
+        gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);
     }
 
   /* update the content type */
@@ -1921,6 +2014,15 @@ thunar_properties_dialog_set_files (ThunarPropertiesDialog *dialog,
       g_object_unref (G_OBJECT (file));
     }
   g_list_free (dialog->files);
+
+  if (dialog->rename_job != NULL)
+    {
+      g_signal_handlers_disconnect_by_data (dialog->rename_job, dialog);
+      g_clear_object (&dialog->rename_job);
+    }
+  g_clear_pointer (&dialog->requested_name, g_free);
+  g_clear_pointer (&dialog->pending_name, g_free);
+  g_clear_pointer (&dialog->shown_name, g_free);
 
   /* activate the new list */
   dialog->files = g_list_copy (files);
