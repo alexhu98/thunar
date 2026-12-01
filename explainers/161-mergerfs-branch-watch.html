@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #162 mergerfs watch</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .box-old { fill: var(--panel); stroke: var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #162: a mergerfs folder updates when files change directly on a branch</h1>
+  <p class="lead" data-k="lead">PR <a href="https://github.com/alexhu98/thunar/pull/162">#162</a>, branch <code>161-mergerfs-branch-watch</code> → <code>main</code>, closes #161. A tab on a mergerfs folder such as <code>/z/srt</code> now shows files added, renamed or removed in a branch like <code>/mnt/y/srt</code>, not only changes made through the mount.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing depends on #161 yet</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">For a folder on a FUSE filesystem, Thunar now asks mergerfs for the folder's directory on every branch, watches each one too, and maps their changes back to the path the window shows. All of it is in <code>thunar-folder.c</code>.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="Before: a write to a branch fires no event on the mergerfs folder, so the tab stays stale. This PR: Thunar spots a FUSE folder, watches each branch directory, checks the other branches on a delete or rename, and maps each change back to the mount path.">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--warn)">① Before: a change made on a branch</text>
+    <g data-k="1">
+      <rect class="box-old" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Write to a branch</text>
+      <text x="36" y="114" class="b">a file is moved into</text>
+      <text x="36" y="134" class="b">/mnt/y/srt directly,</text>
+      <text x="36" y="154" class="b">not through /z/srt</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-old" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">No event on FUSE</text>
+      <text x="286" y="114" class="b">inotify fires on the</text>
+      <text x="286" y="134" class="b">branch folder only;</text>
+      <text x="286" y="154" class="b">FUSE can't pass it on</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-old" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Tab stays stale</text>
+      <text x="536" y="114" class="b">/z/srt keeps its old</text>
+      <text x="536" y="134" class="b">list until a reload;</text>
+      <text x="536" y="154" class="b">polling was rejected</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② This PR: watch every branch too</text>
+    <g data-k="4">
+      <rect class="box-merge" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">Spot FUSE folder</text>
+      <text x="36" y="314" class="b">on open, one statfs:</text>
+      <text x="36" y="334" class="b">is the type fuse?</text>
+      <text x="36" y="354" class="b">others pay no more</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-merge" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Watch each branch</text>
+      <text x="286" y="314" class="b">an xattr lists the</text>
+      <text x="286" y="334" class="b">branch folders; one</text>
+      <text x="286" y="354" class="b">GLib watch on each</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Check the others</text>
+      <text x="536" y="314" class="b">on a delete or rename,</text>
+      <text x="536" y="334" class="b">another branch still</text>
+      <text x="536" y="354" class="b">has it? keep the file</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <g data-k="7">
+      <rect class="box-merge" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Map back, show</text>
+      <text x="786" y="314" class="b">branch/x becomes</text>
+      <text x="786" y="334" class="b">/z/srt/x; the tab</text>
+      <text x="786" y="354" class="b">updates, no reload</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>before this PR (the bug)</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>changed by this PR</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">On your machine, <code>/z</code> leads to <code>/mnt/zmerger</code>, a mergerfs mount that shows seven disks, its branches, as one tree. A tab on <code>/z/srt</code> updated for changes made through <code>/z</code>, but not when files were moved straight between branch folders such as <code>/mnt/hdd1/x/srt</code> and <code>/mnt/y/srt</code>. Re-reading the folder every few seconds was rejected as too wasteful.</p>
+  <div class="note" data-k="note">The kernel reports a change only on the folder it was made in. A write to a branch changes what <code>/z/srt</code> lists, but fires nothing on it, and FUSE has no way to forward it. So the events have to come from the branch folders themselves.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--warn)">① Before: a change made on a branch</div>
+  <ol class="steps">
+    <li data-k="1"><b>Write to a branch.</b> A file is created, renamed or deleted in a branch folder, for example <code>mv /mnt/hdd1/x/srt/*.srt /mnt/y/srt/</code>, not through <code>/z/srt</code>.</li>
+    <li data-k="2"><b>No event on FUSE.</b> The kernel's inotify raises the event on the branch folder, which nobody watches. Thunar's watch on <code>/z/srt</code>, set up in <code>thunar_folder_constructed</code>, gets nothing, as <code>gio monitor</code> showed in the issue.</li>
+    <li data-k="3"><b>Tab stays stale.</b> The tab keeps showing the old list until it is reloaded. This is what issue #161 reports.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② This PR: watch every branch too</div>
+  <ol class="steps" start="4" style="counter-reset: s 3">
+    <li data-k="4"><b>Spot FUSE folder.</b> When a local folder is opened, <code>thunar_folder_constructed</code> asks for its filesystem type, one <code>statfs</code>. Only for <code>fuse</code> does it go on. This is Linux only, where the xattr read is built in.</li>
+    <li data-k="5"><b>Watch each branch.</b> The new <code>thunar_folder_update_branches</code> reads the xattr <code>user.mergerfs.allpaths</code>, the folder's directory on each branch, and keeps one <code>GFileMonitor</code> per directory. A FUSE folder without that xattr gets no watches and pays nothing more.</li>
+    <li data-k="6"><b>Check the others.</b> A file can be on several branches. For a delete or rename, <code>thunar_folder_branch_monitor</code> checks the other branch folders directly, so a file another branch still has stays listed (the table below).</li>
+    <li data-k="7"><b>Map back, show.</b> The event is rebased from the branch folder onto <code>/z/srt</code> with <code>thunar_g_file_rebase</code> from #159 and passed to <code>thunar_folder_handle_event</code>, the same handler the mount's own watch uses. The tab updates without a reload.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What a branch event becomes</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>On a branch</th><th>Another branch still has the name?</th><th>The view gets</th></tr>
+    <tr data-k="e1"><td>A file created or changed</td><td>doesn't matter</td><td>The same event: the file appears or is refreshed</td></tr>
+    <tr data-k="e2"><td>A file deleted or moved out</td><td>no</td><td>Deleted: the file leaves the list</td></tr>
+    <tr data-k="e3"><td>A file deleted or moved out</td><td>yes</td><td>Changed: the file stays, now from the other branch</td></tr>
+    <tr data-k="e4"><td>A file renamed</td><td>no, for the old name</td><td>Renamed: a rename stays a rename</td></tr>
+    <tr data-k="e5"><td>A file renamed</td><td>yes, for the old name</td><td>Created for the new name, changed for the old one</td></tr>
+    <tr data-k="e6"><td>The folder itself deleted</td><td>no branch has the folder</td><td>The folder is deleted: the window goes to its parent</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="cache">The check stats the branch folders, not the mount, because mergerfs caches names for about a second and could still show a deleted file.</div>
+  </section>
+
+  <section class="sub" id="refresh">
+  <h3 class="sec">When the branch list is read again</h3>
+  <div class="grid">
+    <div class="card" data-k="w1"><h3>On open</h3><p>Once, when a FUSE folder is opened.</p></div>
+    <div class="card" data-k="w2"><h3>A file arrives through the mount</h3><p>On each created or moved-in event from the mount's own watch, since mergerfs may then create the folder on another branch.</p></div>
+    <div class="card" data-k="w3"><h3>Reload (F5)</h3><p>So a branch folder that appeared some other way is picked up. Watched branches keep their watch; gone ones are dropped.</p></div>
+  </div>
+  <div class="note" data-k="twice">A change made through the mount now arrives twice, from the mount's watch and from the branch's. The existing handler absorbs it: a second created reloads the file, a second deleted finds nothing, and a second rename finds the file already renamed. The test checks that a rename made in Thunar keeps its row selected.</div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">.github/scripts/
+└── verify-proof.sh         # installs mergerfs for the tests
+thunar/
+└── thunar-folder.c         # FUSE check, branch watches, event mapping, cleanup
+verify/161.sh               # the test: a mergerfs mount over two branches
+explainers/
+├── 161-mergerfs-branch-watch.html            # this page
+└── 161-mergerfs-branch-watch.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the merge commit. Nothing is stored on disk: mergerfs folders go back to updating only for changes made through the mount.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built the branch in a cloud container and ran the new test against a real mergerfs mount, before and after its review fixes. CI's own build, tests and review report in the PR's comments.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 3 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Your machine</h3><p>Per the issue, measured on 2026-11-30: <code>gio monitor</code> on <code>/z/srt</code> saw every change made through the mount and none made on a branch. Not re-run here.</p></div>
+    <div class="card" data-k="r2"><h3>mergerfs 2.33.5</h3><p>The version in the issue, where <code>user.mergerfs.allpaths</code> lists the branch folders. The building session's container installed that version from Ubuntu noble.</p></div>
+    <div class="card" data-k="r3"><h3>The #159 watch code</h3><p>The folder watch, <code>thunar_g_file_rebase</code> and <code>thunar_folder_handle_event</code> already map events from one path onto another; the branch watches reuse them.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The test, verify/161.sh</h3>
+  <p data-k="how">It mounts two branch folders, <code>b1</code> and <code>b2</code>, with <code>mergerfs</code> and opens the mount's folder <code>d</code>. <code>a-one.txt</code> is on b1 and <code>both.txt</code> on both. It then changes the branch folders directly and checks each result by pressing End or Home and Alt+Return, and reading the Properties dialog's title.</p>
+  <div class="grid">
+    <div class="card" data-k="s1"><h3>before / after create</h3><p><code>z-new.txt</code> created on b2 shows without a reload.</p></div>
+    <div class="card" data-k="s2"><h3>before / after delete</h3><p>Deleting <code>z-new.txt</code> from its only branch removes it.</p></div>
+    <div class="card" data-k="s3"><h3>before / after delete-copy</h3><p>Deleting b1's copy of <code>both.txt</code> keeps it listed, since b2 still has it.</p></div>
+    <div class="card" data-k="s4"><h3>before / after rename</h3><p>Renaming <code>a-one.txt</code> to <code>zz-renamed.txt</code> on b1 shows as a rename.</p></div>
+    <div class="card" data-k="s5"><h3>thunar-rename</h3><p>A rename made in Thunar, reported by both watches, shows the new name and keeps it selected.</p></div>
+    <div class="card" data-k="s6"><h3>folder-deleted</h3><p>Deleting <code>d</code> on both branches leaves the folder: the window shows the mount's root.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The package builds</td><td>Full <code>dpkg-buildpackage</code> of the branch, in the cloud container (building session)</td><td class="ok">built, 0 warnings in changed files</td></tr>
+    <tr data-k="c2"><td>The fix, before review fixes</td><td><code>verify-proof.sh install</code>, then <code>verify-proof.sh run 161 159</code> with mergerfs 2.33.5: the smoke test, test 159 (the watch code this builds on) and test 161 (building session)</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c3"><td>The fix, after review fixes</td><td>The same run on the fixed code (building session); reported times: smoke 11 s, 159 15 s, 161 31 s</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c4"><td>The test catches the bug</td><td><code>verify/161.sh</code> against <code>main</code>'s binary</td><td class="no">not run</td></tr>
+    <tr data-k="c5"><td>Every test</td><td>Not run in the container. CI runs every <code>verify/*.sh</code> on this PR, since it changes <code>verify-proof.sh</code></td><td class="no">not run here</td></tr>
+    <tr data-k="c6"><td>Screenshot audit</td><td><code>/visual-verify pr:162</code> on CI's shots, once CI has taken them</td><td class="no">not run yet</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high with fixes on: 5 findings. The reviewer fixed 1, the building session fixed 2, 1 is left for you, and 1 was this missing page.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Fixed by the reviewer:</b> the branch list was read again only when a file was created through the mount. Reload (F5) now reads it too.</li>
+    <li data-k="b2"><b>Fixed by the building session:</b> a folder deleted directly on every branch stayed open and empty. It now leaves to its parent, as a local folder does.</li>
+    <li data-k="b3"><b>Fixed by the building session:</b> the filesystem-type check now runs on Linux only, where the xattr read is built in.</li>
+    <li data-k="b4"><b>Left for you:</b> each file created or moved in through the mount reads the xattr again on the window's thread, one FUSE round trip per file. A big copy into the folder pays it for every file; a short timeout could batch them.</li>
+    <li data-k="b5"><b>Missing explainer:</b> the reviewed branch had none; this page is it.</li>
+  </ul>
+  <p data-k="ci">CI reviews every push to the PR at level high. Its findings, and what became of them, are in the <a href="https://github.com/alexhu98/thunar/pull/162">code review PR comment</a>; they were not in when this page was written.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Your <code>/z/srt</code> over seven branches</td><td>The real mount and its disks are only on your machine</td><td class="open">your next build</td></tr>
+    <tr data-k="a2"><td>A big copy into a mergerfs folder</td><td>The per-file xattr read's cost shows only with real data on your mount</td><td class="open">your next build</td></tr>
+    <tr data-k="a3"><td>Every test on <code>main</code></td><td>A push to <code>main</code> runs every <code>verify/*.sh</code> on the merged code</td><td class="open">the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The issue: <a href="https://github.com/alexhu98/thunar/issues/161">#161</a>, with the <code>gio monitor</code> measurement and the approach</li>
+    <li data-k="l2">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/162">PR #162</a> → “Files changed”</li>
+    <li data-k="l3">CI's results, on the PR's page: the summary, code review, verify (with the screenshots) and explainer comments</li>
+    <li data-k="l4">The test: <a href="https://github.com/alexhu98/thunar/blob/161-mergerfs-branch-watch/verify/161.sh">verify/161.sh</a></li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing depends on #161 yet</h2>
+  <p class="intro" data-k="intro">No open issue says “Depends on #161”, so nothing builds on it yet. What remains is trying it on your own mergerfs mount.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR, then you try it on your own mergerfs folder">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">#161 mergerfs branch watch</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">each branch folder</text>
+      <text x="36" y="134" class="b">watched, changes</text>
+      <text x="36" y="154" class="b">mapped to the mount</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-you" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Try it for real</text>
+      <text x="286" y="114" class="b">open /z/srt, move</text>
+      <text x="286" y="134" class="b">files between two</text>
+      <text x="286" y="154" class="b">branch folders</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-a">
+  <h3 class="sec">Your step (next)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>Try it in your session.</b> With the new build installed, open <code>/z/srt</code>, then run <code>mv /mnt/hdd1/x/srt/*.srt /mnt/y/srt/</code> in a terminal: the tab should keep listing the files, and a file added to one branch folder should appear without a reload.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="mergerfs"><dt>mergerfs</dt><dd>A program that shows several folders or disks as one merged folder tree.</dd></div>
+    <div data-k="branch"><dt>Branch</dt><dd>One of the real folders mergerfs merges, like <code>/mnt/y</code>; a file lives on one or more.</dd></div>
+    <div data-k="fuse"><dt>FUSE</dt><dd>The kernel feature that lets a normal program, like mergerfs, provide a filesystem.</dd></div>
+    <div data-k="inotify"><dt>inotify</dt><dd>The Linux kernel feature that tells a program when files in a watched folder change.</dd></div>
+    <div data-k="monitor"><dt>GFileMonitor</dt><dd>GLib's watch object; it wraps inotify and sends Thunar a signal for each change.</dd></div>
+    <div data-k="xattr"><dt>xattr</dt><dd>An extended attribute: a named value attached to a file, read with <code>getxattr</code>.</dd></div>
+    <div data-k="allpaths"><dt>user.mergerfs.allpaths</dt><dd>The xattr where mergerfs lists a path's real location on every branch.</dd></div>
+    <div data-k="statfs"><dt>statfs</dt><dd>The call that tells which filesystem a path is on, such as fuse or ext4.</dd></div>
+    <div data-k="mfs"><dt>category.create=mfs</dt><dd>A mergerfs setting: new files go to the branch with the most free space.</dd></div>
+    <div data-k="rebase"><dt>Rebase (a path)</dt><dd>Swap a path's leading folder for another, here <code>/mnt/y/srt/x</code> to <code>/z/srt/x</code>.</dd></div>
+    <div data-k="thread"><dt>Window's thread</dt><dd>The one thread that draws Thunar's windows; slow work there makes them pause.</dd></div>
+    <div data-k="xvfb"><dt>Xvfb, xdotool</dt><dd>A screenless X server, and a tool that sends it clicks and keys.</dd></div>
+    <div data-k="verifyfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
