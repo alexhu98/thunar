@@ -29,6 +29,11 @@
 #include "thunar/thunar-job.h"
 #include "thunar/thunar-private.h"
 
+#ifdef __linux__
+#include <string.h>
+#include <sys/xattr.h>
+#endif
+
 #define DEBUG_FILE_CHANGES FALSE
 
 /* The maximum throttle interval (in ms) in which files will be added, removed or notified to be changed */
@@ -107,6 +112,14 @@ thunar_folder_handle_event (ThunarFolder     *folder,
                             GFile            *other_file,
                             GFileMonitorEvent event_type);
 static void
+thunar_folder_update_branches (ThunarFolder *folder);
+static void
+thunar_folder_branch_monitor (GFileMonitor     *monitor,
+                              GFile            *event_file,
+                              GFile            *other_file,
+                              GFileMonitorEvent event_type,
+                              gpointer          user_data);
+static void
 thunar_folder_load_content_types (ThunarFolder *folder,
                                   GHashTable   *files);
 static void
@@ -171,6 +184,8 @@ struct _ThunarFolder
   GFileMonitor *monitor;
   GFile        *monitor_file;
 
+  GHashTable *branches;
+
   /* timeout source ID, used for collecting updates on files before sending the related signal */
   guint files_update_timeout_source_id;
 
@@ -183,6 +198,15 @@ struct _ThunarFolder
   /* True if all files of the directory are available as ThunarFiles */
   gboolean loaded;
 };
+
+
+
+typedef struct
+{
+  ThunarFolder *folder;
+  GFile        *dir;
+  GFileMonitor *monitor;
+} ThunarFolderBranch;
 
 
 
@@ -201,6 +225,7 @@ thunar_folder_constructed (GObject *object)
   ThunarFolder *folder = THUNAR_FOLDER (object);
   GFile        *gfile = thunar_file_get_file (folder->corresponding_file);
   GFile        *monitor_file;
+  GFileInfo    *fs_info;
   GError       *error = NULL;
 
   monitor_file = thunar_g_file_get_monitor_file (gfile);
@@ -216,6 +241,17 @@ thunar_folder_constructed (GObject *object)
     {
       g_debug ("Could not create folder monitor: %s", error->message);
       g_error_free (error);
+    }
+
+  if (g_file_is_native (gfile))
+    {
+      fs_info = g_file_query_filesystem_info (gfile, G_FILE_ATTRIBUTE_FILESYSTEM_TYPE, NULL, NULL);
+      if (fs_info != NULL)
+        {
+          if (g_strcmp0 (g_file_info_get_attribute_string (fs_info, G_FILE_ATTRIBUTE_FILESYSTEM_TYPE), "fuse") == 0)
+            thunar_folder_update_branches (folder);
+          g_object_unref (fs_info);
+        }
     }
 
   G_OBJECT_CLASS (thunar_folder_parent_class)->constructed (object);
@@ -429,6 +465,9 @@ thunar_folder_finalize (GObject *object)
 
   if (folder->monitor_file != NULL)
     g_object_unref (folder->monitor_file);
+
+  if (folder->branches != NULL)
+    g_hash_table_destroy (folder->branches);
 
   if (folder->corresponding_file)
     {
@@ -987,6 +1026,9 @@ thunar_folder_monitor (GFileMonitor     *monitor,
   _thunar_return_if_fail (THUNAR_IS_FILE (folder->corresponding_file));
   _thunar_return_if_fail (G_IS_FILE (event_file));
 
+  if (folder->branches != NULL && (event_type == G_FILE_MONITOR_EVENT_CREATED || event_type == G_FILE_MONITOR_EVENT_MOVED_IN))
+    thunar_folder_update_branches (folder);
+
   if (folder->monitor_file != NULL)
     {
       event_file = thunar_g_file_rebase (event_file, folder->monitor_file, thunar_file_get_file (folder->corresponding_file));
@@ -998,6 +1040,184 @@ thunar_folder_monitor (GFileMonitor     *monitor,
     }
   else
     thunar_folder_handle_event (folder, event_file, other_file, event_type);
+}
+
+
+
+static gchar **
+thunar_folder_get_branch_paths (ThunarFolder *folder)
+{
+#ifdef __linux__
+  const gchar *path = g_file_peek_path (thunar_file_get_file (folder->corresponding_file));
+  GPtrArray   *paths;
+  gchar       *value;
+  gchar       *p;
+  ssize_t      size;
+
+  if (path == NULL)
+    return NULL;
+
+  size = getxattr (path, "user.mergerfs.allpaths", NULL, 0);
+  if (size <= 0)
+    return NULL;
+
+  value = g_malloc (size + 1);
+  size = getxattr (path, "user.mergerfs.allpaths", value, size);
+  if (size <= 0)
+    {
+      g_free (value);
+      return NULL;
+    }
+  value[size] = '\0';
+
+  paths = g_ptr_array_new ();
+  for (p = value; p < value + size; p += strlen (p) + 1)
+    if (*p != '\0')
+      g_ptr_array_add (paths, g_strdup (p));
+  g_ptr_array_add (paths, NULL);
+  g_free (value);
+
+  return (gchar **) g_ptr_array_free (paths, FALSE);
+#else
+  return NULL;
+#endif
+}
+
+
+
+static void
+thunar_folder_branch_free (gpointer data)
+{
+  ThunarFolderBranch *branch = data;
+
+  g_signal_handlers_disconnect_by_data (branch->monitor, branch);
+  g_object_unref (branch->monitor);
+  g_object_unref (branch->dir);
+  g_free (branch);
+}
+
+
+
+static void
+thunar_folder_update_branches (ThunarFolder *folder)
+{
+  ThunarFolderBranch *branch;
+  GHashTable         *branches;
+  gpointer            key, value;
+  gchar             **paths;
+  guint               n;
+
+  paths = thunar_folder_get_branch_paths (folder);
+  if (paths == NULL)
+    return;
+
+  branches = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, thunar_folder_branch_free);
+  for (n = 0; paths[n] != NULL; ++n)
+    {
+      if (g_hash_table_contains (branches, paths[n]))
+        continue;
+
+      if (folder->branches != NULL && g_hash_table_steal_extended (folder->branches, paths[n], &key, &value))
+        {
+          g_hash_table_insert (branches, key, value);
+          continue;
+        }
+
+      branch = g_new0 (ThunarFolderBranch, 1);
+      branch->folder = folder;
+      branch->dir = g_file_new_for_path (paths[n]);
+      branch->monitor = g_file_monitor_directory (branch->dir, G_FILE_MONITOR_WATCH_MOVES, NULL, NULL);
+      if (branch->monitor == NULL)
+        {
+          g_object_unref (branch->dir);
+          g_free (branch);
+          continue;
+        }
+
+      g_signal_connect (branch->monitor, "changed", G_CALLBACK (thunar_folder_branch_monitor), branch);
+      g_hash_table_insert (branches, g_strdup (paths[n]), branch);
+    }
+  g_strfreev (paths);
+
+  if (folder->branches != NULL)
+    g_hash_table_destroy (folder->branches);
+  folder->branches = branches;
+}
+
+
+
+static gboolean
+thunar_folder_branches_have (ThunarFolder *folder,
+                             GFile        *branch_file)
+{
+  GHashTableIter iter;
+  gpointer       key;
+  gchar         *name;
+  gchar         *path;
+  gboolean       found = FALSE;
+
+  name = g_file_get_basename (branch_file);
+  g_hash_table_iter_init (&iter, folder->branches);
+  while (!found && g_hash_table_iter_next (&iter, &key, NULL))
+    {
+      path = g_build_filename (key, name, NULL);
+      found = g_file_test (path, G_FILE_TEST_EXISTS | G_FILE_TEST_IS_SYMLINK);
+      g_free (path);
+    }
+  g_free (name);
+
+  return found;
+}
+
+
+
+static void
+thunar_folder_branch_monitor (GFileMonitor     *monitor,
+                              GFile            *event_file,
+                              GFile            *other_file,
+                              GFileMonitorEvent event_type,
+                              gpointer          user_data)
+{
+  ThunarFolderBranch *branch = user_data;
+  ThunarFolder       *folder = branch->folder;
+  GFile              *gfile = thunar_file_get_file (folder->corresponding_file);
+
+  _thunar_return_if_fail (G_IS_FILE_MONITOR (monitor));
+  _thunar_return_if_fail (THUNAR_IS_FOLDER (folder));
+  _thunar_return_if_fail (G_IS_FILE (event_file));
+
+  if (g_file_equal (event_file, branch->dir))
+    return;
+
+  switch (event_type)
+    {
+    case G_FILE_MONITOR_EVENT_MOVED_OUT:
+    case G_FILE_MONITOR_EVENT_DELETED:
+      if (thunar_folder_branches_have (folder, event_file))
+        event_type = G_FILE_MONITOR_EVENT_CHANGED;
+      break;
+
+    case G_FILE_MONITOR_EVENT_RENAMED:
+      if (other_file != NULL && thunar_folder_branches_have (folder, event_file))
+        {
+          other_file = thunar_g_file_rebase (other_file, branch->dir, gfile);
+          thunar_folder_handle_event (folder, other_file, NULL, G_FILE_MONITOR_EVENT_CREATED);
+          g_object_unref (other_file);
+          other_file = NULL;
+          event_type = G_FILE_MONITOR_EVENT_CHANGED;
+        }
+      break;
+
+    default:
+      break;
+    }
+
+  event_file = thunar_g_file_rebase (event_file, branch->dir, gfile);
+  other_file = thunar_g_file_rebase (other_file, branch->dir, gfile);
+  thunar_folder_handle_event (folder, event_file, other_file, event_type);
+  g_object_unref (event_file);
+  if (other_file != NULL)
+    g_object_unref (other_file);
 }
 
 
