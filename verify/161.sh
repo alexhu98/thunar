@@ -23,7 +23,7 @@ trap '"${SUDO[@]}" umount -l "$MNT" 2>/dev/null || true' EXIT
 xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /misc-window-title-style -n -t string -s THUNAR_WINDOW_TITLE_STYLE_FULL_PATH_WITH_THUNAR_SUFFIX
 
-row_is() {  # key name context
+row_is() {
   local d='' i title
   focus "$WID"
   [[ -z $1 ]] || xdotool key "$1"
