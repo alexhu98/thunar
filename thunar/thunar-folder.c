@@ -41,6 +41,9 @@
 
 #define THUNAR_FOLDER_BRANCHES_UPDATE_TIMEOUT (500)
 
+#define THUNAR_FOLDER_DELETED_TIMEOUT (250)
+#define THUNAR_FOLDER_DELETED_CHECKS  (20)
+
 /* property identifiers */
 enum
 {
@@ -123,6 +126,8 @@ thunar_folder_branch_monitor (GFileMonitor     *monitor,
                               gpointer          user_data);
 static gboolean
 thunar_folder_branches_update_timeout (gpointer user_data);
+static gboolean
+thunar_folder_deleted_timeout (gpointer user_data);
 #ifdef __linux__
 static void
 thunar_folder_filesystem_info_ready (GObject      *source_object,
@@ -196,6 +201,8 @@ struct _ThunarFolder
 
   GHashTable *branches;
   guint       branches_update_timeout_source_id;
+  guint       deleted_timeout_source_id;
+  guint       deleted_checks;
 
   /* timeout source ID, used for collecting updates on files before sending the related signal */
   guint files_update_timeout_source_id;
@@ -473,6 +480,9 @@ thunar_folder_finalize (GObject *object)
 
   if (folder->branches_update_timeout_source_id != 0)
     g_source_remove (folder->branches_update_timeout_source_id);
+
+  if (folder->deleted_timeout_source_id != 0)
+    g_source_remove (folder->deleted_timeout_source_id);
 
   if (folder->branches != NULL)
     g_hash_table_destroy (folder->branches);
@@ -1232,6 +1242,30 @@ thunar_folder_branches_exist (ThunarFolder *folder)
 
 
 
+static gboolean
+thunar_folder_deleted_timeout (gpointer user_data)
+{
+  ThunarFolder *folder = THUNAR_FOLDER (user_data);
+  GFile        *gfile = thunar_file_get_file (folder->corresponding_file);
+
+  thunar_folder_update_branches (folder);
+  if (thunar_folder_branches_exist (folder))
+    {
+      folder->deleted_timeout_source_id = 0;
+      thunar_folder_reload (folder, FALSE);
+      return G_SOURCE_REMOVE;
+    }
+
+  if (g_file_query_exists (gfile, NULL) && ++folder->deleted_checks < THUNAR_FOLDER_DELETED_CHECKS)
+    return G_SOURCE_CONTINUE;
+
+  folder->deleted_timeout_source_id = 0;
+  thunar_folder_handle_event (folder, gfile, NULL, G_FILE_MONITOR_EVENT_DELETED);
+  return G_SOURCE_REMOVE;
+}
+
+
+
 static void
 thunar_folder_branch_monitor (GFileMonitor     *monitor,
                               GFile            *event_file,
@@ -1254,8 +1288,11 @@ thunar_folder_branch_monitor (GFileMonitor     *monitor,
           thunar_folder_update_branches (folder);
           if (thunar_folder_branches_exist (folder))
             thunar_folder_reload (folder, FALSE);
-          else
-            thunar_folder_handle_event (folder, gfile, NULL, G_FILE_MONITOR_EVENT_DELETED);
+          else if (folder->deleted_timeout_source_id == 0)
+            {
+              folder->deleted_checks = 0;
+              folder->deleted_timeout_source_id = g_timeout_add (THUNAR_FOLDER_DELETED_TIMEOUT, thunar_folder_deleted_timeout, folder);
+            }
         }
       return;
     }

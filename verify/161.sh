@@ -15,8 +15,10 @@ mkdir -p "$B1" "$B2" "$MNT"
 echo a > "$B1/a-one.txt"
 echo 1 > "$B1/both.txt"
 echo 2 > "$B2/both.txt"
-mergerfs -o fsname=verify161 "$WORK/b1:$WORK/b2" "$MNT" || fail "could not mount $WORK/b1 and $WORK/b2 with mergerfs"
-trap 'fusermount3 -uz "$MNT" 2>/dev/null || fusermount -uz "$MNT" 2>/dev/null || umount -l "$MNT" 2>/dev/null || true' EXIT
+SUDO=()
+((EUID == 0)) || SUDO=(sudo -n)
+"${SUDO[@]}" mergerfs -o allow_other,fsname=verify161 "$WORK/b1:$WORK/b2" "$MNT" || fail "could not mount $WORK/b1 and $WORK/b2 with mergerfs"
+trap '"${SUDO[@]}" umount -l "$MNT" 2>/dev/null || true' EXIT
 [[ -e $DIR/a-one.txt && -e $DIR/both.txt ]] || fail "the mergerfs mount does not list a-one.txt and both.txt"
 xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /misc-window-title-style -n -t string -s THUNAR_WINDOW_TITLE_STYLE_FULL_PATH_WITH_THUNAR_SUFFIX
