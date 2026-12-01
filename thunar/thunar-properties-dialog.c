@@ -109,6 +109,9 @@ thunar_properties_dialog_reload (ThunarPropertiesDialog *dialog);
 static void
 thunar_properties_dialog_name_activate (GtkWidget              *entry,
                                         ThunarPropertiesDialog *dialog);
+static void
+thunar_properties_dialog_rename (ThunarPropertiesDialog *dialog,
+                                 const gchar            *new_name);
 static gboolean
 thunar_properties_dialog_name_focus_out_event (GtkWidget              *entry,
                                                GdkEventFocus          *event,
@@ -204,7 +207,7 @@ struct _ThunarPropertiesDialog
 
   ThunarJob *highlight_change_job;
   ThunarJob *rename_job;
-  gboolean   rename_pending;
+  gchar     *pending_name;
   gchar     *shown_name;
 
   GtkWidget *highlight_apply_button;
@@ -985,6 +988,7 @@ thunar_properties_dialog_finalize (GObject *object)
   g_free (dialog->foreground_color);
   g_free (dialog->background_color);
   g_free (dialog->shown_name);
+  g_free (dialog->pending_name);
 
   if (dialog->rename_job != NULL)
     {
@@ -1111,6 +1115,7 @@ thunar_properties_dialog_rename_error (ExoJob                 *job,
   _thunar_return_if_fail (g_list_length (dialog->files) == 1);
 
   file = THUNAR_FILE (dialog->files->data);
+  g_clear_pointer (&dialog->pending_name, g_free);
 
   /* reset the entry display name to the original name, so the focus
      out event does not trigger the rename again by calling
@@ -1134,6 +1139,8 @@ static void
 thunar_properties_dialog_rename_finished (ExoJob                 *job,
                                           ThunarPropertiesDialog *dialog)
 {
+  gchar *new_name;
+
   _thunar_return_if_fail (EXO_IS_JOB (job));
   _thunar_return_if_fail (THUNAR_IS_PROPERTIES_DIALOG (dialog));
   _thunar_return_if_fail (g_list_length (dialog->files) == 1);
@@ -1145,10 +1152,15 @@ thunar_properties_dialog_rename_finished (ExoJob                 *job,
       dialog->rename_job = NULL;
     }
 
-  if (dialog->rename_pending)
+  g_free (dialog->shown_name);
+  dialog->shown_name = g_strdup (thunar_file_get_basename (THUNAR_FILE (dialog->files->data)));
+
+  if (dialog->pending_name != NULL)
     {
-      dialog->rename_pending = FALSE;
-      thunar_properties_dialog_name_activate (GTK_WIDGET (xfce_filename_input_get_entry (dialog->name_entry)), dialog);
+      new_name = dialog->pending_name;
+      dialog->pending_name = NULL;
+      thunar_properties_dialog_rename (dialog, new_name);
+      g_free (new_name);
     }
 }
 
@@ -1158,9 +1170,7 @@ static void
 thunar_properties_dialog_name_activate (GtkWidget              *entry,
                                         ThunarPropertiesDialog *dialog)
 {
-  const gchar *old_name;
   const gchar *new_name;
-  ThunarFile  *file;
 
   _thunar_return_if_fail (THUNAR_IS_PROPERTIES_DIALOG (dialog));
 
@@ -1169,15 +1179,28 @@ thunar_properties_dialog_name_activate (GtkWidget              *entry,
                   || g_list_length (dialog->files) != 1))
     return;
 
+  new_name = xfce_filename_input_get_text (dialog->name_entry);
   if (dialog->rename_job != NULL)
     {
-      dialog->rename_pending = TRUE;
+      g_free (dialog->pending_name);
+      dialog->pending_name = g_strdup (new_name);
       return;
     }
 
-  /* determine new and old name */
+  thunar_properties_dialog_rename (dialog, new_name);
+}
+
+
+
+static void
+thunar_properties_dialog_rename (ThunarPropertiesDialog *dialog,
+                                 const gchar            *new_name)
+{
+  const gchar *old_name;
+  ThunarFile  *file;
+
+  /* determine the old name */
   file = THUNAR_FILE (dialog->files->data);
-  new_name = xfce_filename_input_get_text (dialog->name_entry);
   old_name = thunar_file_get_basename (file);
   if (g_utf8_collate (new_name, old_name) != 0)
     {
