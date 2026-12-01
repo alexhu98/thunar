@@ -221,15 +221,15 @@
   <ol class="steps">
     <li data-k="1"><b>You type.</b> You select the Name field's text and type a new name, but haven't pressed Enter yet.</li>
     <li data-k="2"><b>File changes.</b> The dialog watches its file, so <code>thunar_properties_dialog_update_single</code> runs on every “changed”: an edit on disk, a reload by the folder monitor after a rename, or the rename's own delayed signal. This part is unchanged.</li>
-    <li data-k="3"><b>Name check.</b> The dialog now keeps <code>shown_name</code>, the name it last put in the field. It resets the field only when the file's name differs from <code>shown_name</code>, and never while its own rename job runs.</li>
+    <li data-k="3"><b>Name check.</b> The dialog now keeps <code>shown_name</code>, the name it last put in the field. It resets the field only when the file's name differs from <code>shown_name</code>, and never while its own rename job runs. The reset goes through the new <code>thunar_properties_dialog_show_name</code>, which sets the name, focuses the field and selects the part before the dot, as before.</li>
     <li data-k="4"><b>Field kept.</b> A change that leaves the name alone, such as a new size or date, updates the rest of the dialog but not the Name field. Your typed name stays, and Enter renames to it. A rename by another app still updates the field.</li>
   </ol>
   <div class="lane-h" style="color:var(--accent)">② Enter while a rename is running</div>
   <ol class="steps" start="5" style="counter-reset: s 4">
     <li data-k="5"><b>Rename starts.</b> Enter, or leaving the field, calls the new helper <code>thunar_properties_dialog_rename</code>, which starts the rename job as before and notes the requested name in <code>requested_name</code>.</li>
-    <li data-k="6"><b>Enter again.</b> Before, Enter during a running rename job was silently dropped. Now the name is stored in <code>pending_name</code>; a later Enter replaces it.</li>
-    <li data-k="7"><b>Job finishes.</b> <code>shown_name</code> becomes the file's real name, so the late “changed” from step 2 doesn't count as a new name. If the file system stored a different name than requested and you haven't typed since, the field shows the real one.</li>
-    <li data-k="8"><b>Next rename.</b> If a name is stored, the helper renames to it now. A rename error clears the stored name, and the field goes back to the file's name, as before.</li>
+    <li data-k="6"><b>Enter again.</b> Before, Enter during a running rename job was silently dropped. Now the name is stored in <code>pending_name</code>; a later Enter replaces it. Enter on the name already being renamed stores nothing, so it isn't renamed twice.</li>
+    <li data-k="7"><b>Job finishes.</b> <code>shown_name</code> becomes the file's real name, so the late “changed” from step 2 doesn't count as a new name. If the file system stored a different name than requested and you haven't typed since, the field shows the real one through <code>show_name</code>, which takes focus only if the field already had it.</li>
+    <li data-k="8"><b>Next rename.</b> If a name is stored and the field is still editable, the helper renames to it now. A rename error sets the field back to the file's name, as before, and clears the stored name once its error popup closes. The dialog holds a reference to itself while the popup is open, so it can't be freed under it.</li>
   </ol>
   </div>
   </section>
@@ -245,8 +245,7 @@
 <span class="add">    }</span>
 <span class="add">  if (name_changed &amp;&amp; dialog->rename_job == NULL</span>
 <span class="add">      &amp;&amp; strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)</span>
-    {
-      gtk_entry_set_text (xfce_filename_input_get_entry (dialog->name_entry), name);</pre>
+<span class="add">    thunar_properties_dialog_show_name (dialog, name);</span></pre>
   <div class="table-wrap" style="margin-top:14px">
   <table>
     <tr><th>What happens</th><th>Before</th><th>After</th></tr>
@@ -264,7 +263,8 @@
 <pre data-k="tree">thunar/
 └── thunar-properties-dialog.c                  # shown_name, pending_name, requested_name;
                                                 # Name field reset only when the file's name changes;
-                                                # Enter during a rename kept; new rename helper
+                                                # Enter during a rename kept; new rename and
+                                                # show_name helpers; CI review fixes R1 to R11
 verify/
 └── 163.sh                                      # new test: change and burst pairs, 4 shots
 explainers/
@@ -278,7 +278,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">All of it ran in the building session's cloud container with <code>verify-proof.sh</code> under Xvfb: the bug on <code>main</code>'s build first, then each fix. CI hasn't run on this PR yet.</p>
+  <p class="intro" data-k="intro">The building session's cloud container ran <code>verify-proof.sh</code> under Xvfb on <code>main</code>'s build, then on each fix up to <code>96fc25f</code>. CI then reviewed PR #164, its findings were fixed, and CI's build, verify and explainer jobs passed on the later heads.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 references</h3>
@@ -298,13 +298,16 @@ explainers/
     <tr data-k="c2"><td>It fails every time there</td><td>Same build: <code>verify-proof.sh run 157 163</code> 4 more times</td><td class="ok">157 and 163 failed 5 of 5</td></tr>
     <tr data-k="c3"><td>First fix, <code>9b867a0</code></td><td><code>shown_name</code> and a pending flag; the full suite</td><td class="no">38 of 39: 163 failed in burst round 3</td></tr>
     <tr data-k="c4"><td>Second fix, <code>bf3146b</code></td><td>A stored pending name, and the real name counted as shown at the job's end; the full suite, then <code>run 157 163</code> 10 times</td><td class="ok">39 of 39; 10 of 10 each</td></tr>
-    <tr data-k="c5"><td>Final head, <code>96fc25f</code></td><td>Adds the real-name fix (S1); built, installed, the full suite, then <code>run 157 163</code> 10 times</td><td class="ok">39 of 39; 10 of 10 each</td></tr>
+    <tr data-k="c5"><td>Head before CI's review, <code>96fc25f</code></td><td>Adds the real-name fix (S1); built, installed, the full suite, then <code>run 157 163</code> 10 times</td><td class="ok">39 of 39; 10 of 10 each</td></tr>
     <tr data-k="c6"><td>Typing kept through a change on disk</td><td><code>verify/163.sh</code> pair change: type <code>q01.txt</code>, append to <code>q00.txt</code>, wait 2 s, then Enter</td><td class="ok">field kept, renamed to <code>q01.txt</code></td></tr>
     <tr data-k="c7"><td>Enter during a rename</td><td><code>verify/163.sh</code> pair burst: 5 rounds of a name and Enter, then a second name and Enter at once</td><td class="ok">ends at <code>q11.txt</code> only</td></tr>
     <tr data-k="c8"><td>A file system that changes the name</td><td>No test: the tests' folders keep every name exactly as typed</td><td class="no">not run</td></tr>
-    <tr data-k="c9"><td>Screenshots audited</td><td><code>/visual-verify</code> runs on CI's shots once CI has run</td><td class="no">not run yet</td></tr>
+    <tr data-k="c9"><td>Screenshots audited</td><td><code>/visual-verify pr:164</code> on CI's shots; its verdict is posted as its own PR comment</td><td class="open">not recorded here</td></tr>
+    <tr data-k="c10"><td>CI on PR #164</td><td>Build, verify (163 and the smoke test, partial) and explainer, on <code>66b50b8</code>, <code>e5322f8</code> and <code>c90fad9</code></td><td class="ok">passed on all 3</td></tr>
+    <tr data-k="c11"><td>All 39 tests on a CI runner</td><td>A head with the <code>Verify: full</code> trailer, on the next push</td><td class="no">not run yet</td></tr>
   </table>
   </div>
+  <div class="note" data-k="local">The local runs, rows 1 to 7, tested <code>96fc25f</code>, before CI's review fixes. The code after those fixes ran only in CI's runs, row 10.</div>
   <div class="note warn" data-k="caveat">The burst can't force Enter to land during a rename every time, because the timing isn't under the test's control. The change step needs no timing luck: it failed on <code>main</code> every time.</div>
   </section>
 
@@ -316,7 +319,27 @@ explainers/
     <li data-k="b2"><b>Older than this PR, left (S2, S3, S4):</b> a debug-only check runs before the job is cleared, which is practically unreachable; a name entered just as the dialog closes is dropped, as before; and nothing checks a name is valid before renaming, which is outside this issue.</li>
     <li data-k="b3"><b>Test nit, left (S5):</b> the burst may not hit the stored-name path every time; the change step catches the bug on <code>main</code> regardless.</li>
   </ul>
-  <p data-k="ci">CI reviews every code push at <code>high</code> and reports in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a>. It hasn't run yet.</p>
+  <p data-k="ci">CI then reviewed three pushes of <a href="https://github.com/alexhu98/thunar/pull/164">PR #164</a> at <code>high</code>, reported in its code review comment: 11 findings, R1 to R11. CI's own fix commits fixed 8, 2 were fixed by hand, and you accepted 1.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>ID</th><th>Level</th><th>What it found</th><th>Fixed in</th></tr>
+    <tr><th colspan="4">Review of <code>73b969a</code></th></tr>
+    <tr data-k="f1"><td>R1</td><td>medium</td><td>Enter during a rename queued the name already being renamed, so it ran twice</td><td class="ok">CI, <code>66b50b8</code></td></tr>
+    <tr data-k="f2"><td>R2</td><td>medium</td><td>A rename error cleared the queued name before its error popup, whose focus-out queued the old name again</td><td class="ok">CI, <code>66b50b8</code></td></tr>
+    <tr data-k="f3"><td>R3</td><td>low</td><td>The corrected real name was set without the usual focus and pre-dot selection; the fix added <code>show_name</code>, shared with <code>update_single</code></td><td class="ok">CI, <code>66b50b8</code></td></tr>
+    <tr data-k="f4"><td>R4</td><td>low</td><td>A queued rename skipped <code>name_activate</code>'s checks</td><td class="ok">by hand, <code>e5322f8</code></td></tr>
+    <tr data-k="f5"><td>R5</td><td>low</td><td><code>set_files</code> didn't reset the rename state or drop a running job</td><td class="ok">by hand, <code>e5322f8</code></td></tr>
+    <tr><th colspan="4">Review of <code>e5322f8</code></th></tr>
+    <tr data-k="f6"><td>R6</td><td>high</td><td>The error popup's nested loop could let the dialog be freed before <code>rename_error</code> wrote to it; the dialog now holds a reference</td><td class="ok">CI, <code>7402468</code></td></tr>
+    <tr data-k="f7"><td>R7</td><td>medium</td><td>A finished rename grabbed focus from wherever you were</td><td class="ok">CI, <code>7402468</code></td></tr>
+    <tr data-k="f8"><td>R8</td><td>low</td><td>The queued-rename check used sensitivity, which never changes, instead of editability</td><td class="ok">CI, <code>7402468</code></td></tr>
+    <tr data-k="f9"><td>R9</td><td>low</td><td>Closing the dialog during a rename drops that rename's error popup and any name queued behind it (older than this PR)</td><td class="open">accepted by you</td></tr>
+    <tr><th colspan="4">Review of <code>c44be0e</code></th></tr>
+    <tr data-k="f10"><td>R10</td><td>low</td><td>The focus check was FALSE while the window was inactive, so the pre-dot selection was lost</td><td class="ok">CI, <code>c90fad9</code></td></tr>
+    <tr data-k="f11"><td>R11</td><td>low</td><td>Enter and the queued path checked different things for a file you can't rename</td><td class="ok">CI, <code>c90fad9</code></td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="r9">R9, accepted: closing the dialog disconnects the rename job, as the old finalize did, so the job's error popup and queued name go with it. Fixing it would mean keeping the job alive after the dialog is gone; you chose to keep “closing the dialog abandons the edit”. It's the same as the local review's S3.</div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -324,7 +347,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI's build, verify and review on a GitHub runner</td><td>The PR isn't open yet</td><td class="open">on the first push of PR #164</td></tr>
+    <tr data-k="a1"><td>All 39 tests on a CI runner, with <code>Verify: full</code></td><td>CI's runs so far ran only 163 and the smoke test (partial); the trailer comes once review is clean</td><td class="open">on the next push, before the merge</td></tr>
     <tr data-k="a2"><td>157 passing 10 of 10 on a CI runner, as the issue asks</td><td>CI runs 163 on every push to this PR, and every test, 157 included, with <code>Verify: full</code> and on <code>main</code></td><td class="open">across this PR's runs and <code>main</code>'s after the merge</td></tr>
     <tr data-k="a3"><td>Your own Properties renames on Zorin OS</td><td>The tests drive Thunar with <code>xdotool</code> under Xvfb</td><td class="open">when you install the next build</td></tr>
   </table>
@@ -414,6 +437,8 @@ explainers/
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
     <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
     <div data-k="sfind"><dt>S1 to S5</dt><dd>The local code review's findings, numbered in the order reported.</dd></div>
+    <div data-k="rfind"><dt>R1 to R11</dt><dd>CI's code review findings on PR #164, numbered across its reviews.</dd></div>
+    <div data-k="showname"><dt>show_name</dt><dd>The new helper that puts a name in the Name field, focuses it and selects the part before the dot.</dd></div>
     <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
   </dl>
   </section>
