@@ -92,7 +92,10 @@ click_view
 xdotool key ctrl+a
 sleep 0.5
 esc
-listing_is ended-all-selected apple1.txt apple2.txt banana.txt
+xdotool key ctrl+c
+sleep 0.5
+pasted_is kept apple1.txt apple2.txt
+go "$DIR"
 
 search apple
 esc
