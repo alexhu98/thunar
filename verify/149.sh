@@ -136,7 +136,8 @@ search ctrl+shift+f match
 focus "$WID"
 xdotool key ctrl+f
 sleep 1.5
-results_are ends match-top.txt sub
+saved_is true
+results_are keeps match-sub.txt match-top.txt
 
 go "$WORK/top"
 focus "$WID"

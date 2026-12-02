@@ -44,6 +44,8 @@ thunar_location_bar_request_entry (ThunarLocationBar *bar,
                                    gboolean           temporary_till_focus_lost);
 void
 thunar_location_bar_cancel_search (ThunarLocationBar *bar);
+void
+thunar_location_bar_select_search_term (ThunarLocationBar *bar);
 gchar *
 thunar_location_bar_get_search_query (ThunarLocationBar *entry);
 

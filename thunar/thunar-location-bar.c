@@ -415,6 +415,16 @@ thunar_location_bar_cancel_search (ThunarLocationBar *bar)
 
 
 
+void
+thunar_location_bar_select_search_term (ThunarLocationBar *bar)
+{
+  GtkWidget *entry = thunar_location_bar_install_widget (bar, THUNAR_TYPE_LOCATION_ENTRY);
+
+  thunar_location_entry_select_search_term (THUNAR_LOCATION_ENTRY (entry));
+}
+
+
+
 /**
  * thunar_location_bar_get_search_query:
  * @entry        : a #ThunarLocationBar.
