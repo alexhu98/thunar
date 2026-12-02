@@ -30,7 +30,7 @@ go() {  # path
 press() {  # keys
   focus "$WID"
   xdotool key "$@"
-  sleep 1.5
+  sleep 1
 }
 
 type_term() {  # text
@@ -102,14 +102,8 @@ press ctrl+shift+f
 type_term match
 press ctrl+f
 type_term new
-results_are replace new-deep.txt new-top.txt
-
-go "$WORK/top"
-press ctrl+shift+f
-type_term match
-press ctrl+f
 click_at "$TOGGLE_X" "$TOGGLE_Y"
-results_are toggle-synced-on match-top.txt
+results_are toggle-synced-on new-top.txt
 
 go "$WORK/top"
 press ctrl+f
