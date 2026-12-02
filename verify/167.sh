@@ -133,3 +133,21 @@ pair unselect "Pressed Esc with no search open and apple2.txt selected" "With no
 xdotool key ctrl+c
 sleep 0.5
 pasted_is unselected apple1.txt
+
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/Thunar"
+printf '(gtk_accel_path "<Actions>/ThunarStandardView/unselect-all-files" "<Primary><Alt>u")\n' \
+  > "${XDG_CONFIG_HOME:-$HOME/.config}/Thunar/accels.scm"
+kill "$THUNAR_PID"
+for ((i = 0; i < 50; i++)); do kill -0 "$THUNAR_PID" 2>/dev/null || break; sleep 0.2; done
+unset THUNAR_PID
+open_thunar "$DIR"
+xdotool windowsize --sync "$WID" "$W" "$H"
+wait_title "$WID" files
+focus "$WID"
+
+search apple
+click_view
+xdotool key Down
+sleep 0.5
+esc
+listing_is remapped apple1.txt apple2.txt banana.txt
