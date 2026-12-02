@@ -3355,6 +3355,9 @@ thunar_standard_view_unselect_all_files (ThunarView *view)
 
   _thunar_return_val_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view), FALSE);
 
+  if (standard_view->priv->search_query != NULL && standard_view->priv->selected_files == NULL)
+    return FALSE;
+
   /* grab the focus to the view */
   gtk_widget_grab_focus (GTK_WIDGET (standard_view));
 
