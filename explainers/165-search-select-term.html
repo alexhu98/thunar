@@ -114,7 +114,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">One branch of <code>thunar_window_search_in_scope</code> in <code>thunar/thunar-window.c</code> changes, the standard view now records the scope each search starts with, and the location bar and the location entry get a small new function that selects the search term, and <code>thunar_file_set_search_subfolders</code> in <code>thunar/thunar-file.c</code> skips a write that changes nothing. <code>verify/165.sh</code> tests it, and one check in <code>verify/149.sh</code> is rewritten for the new behaviour.</p>
+  <p class="intro" data-k="intro">One branch of <code>thunar_window_search_in_scope</code> in <code>thunar/thunar-window.c</code> changes, the standard view now records the scope each search starts with, and the location bar and the location entry get a small new function that selects the search term, and <code>thunar_file_set_search_subfolders</code> in <code>thunar/thunar-file.c</code> skips a write that changes nothing. <code>verify/165.sh</code> tests it. In <code>verify/149.sh</code> one check is rewritten for the new behaviour, and three checks that Esc and the toolbar Search button still end a search moved there from <code>verify/165.sh</code>.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="During a search, Ctrl+F or Ctrl+Shift+F, or their Go menu items, save the folder's subfolder choice only when it changes, restart the search once only when the scope the view's search started with differs from the saved one, then sync the Include subfolders toggle and select the term after the Search prefix. Typing then replaces the term and the search runs again; Esc or the toolbar Search button still end the search.">
@@ -292,8 +292,10 @@
 └── thunar-location-entry.c, .h           # new thunar_location_entry_select_search_term: sync
                                           # the toggle, focus, select after "Search: "
 verify/
-├── 149.sh                                # Ctrl+F during a Ctrl+Shift+F search now keeps it
-└── 165.sh                                # new test: select and folder pairs, 4 shots, 9 checks;
+├── 149.sh                                # Ctrl+F during a Ctrl+Shift+F search now keeps it;
+│                                         # 3 checks moved from 165: Esc in the entry, Esc in
+│                                         # the file list and the toolbar button end a search
+└── 165.sh                                # new test: select and folder pairs, 4 shots, 7 checks;
                                           # 2 click the toggle, 1 changes the scope in a 2nd tab
 explainers/
 ├── 165-search-select-term.html           # this page
@@ -306,13 +308,13 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session's cloud container built, installed and ran every test on <code>2e4edac</code>, and audited the screenshots, before any fix. A local code review led to the fixes in <code>55b86cc</code>, and CI built and tested the head with them, <code>96d2d44</code>. CI's five reviews led to the fixes in <code>be06c19</code>, <code>115a00d</code>, <code>a58c9d7</code>, <code>43fde31</code>, <code>f2692af</code> and <code>f78c81a</code>, and to a new two-tab check in <code>verify/165.sh</code>, which <code>9bf761a</code> keeps under its time limit. CI ran all 40 tests on <code>7b960f7</code>, and the cloud container on <code>a58c9d7</code>; this page has no test results for anything after <code>43fde31</code> yet.</p>
+  <p class="intro" data-k="intro">The building session's cloud container built, installed and ran every test on <code>2e4edac</code>, and audited the screenshots, before any fix. A local code review led to the fixes in <code>55b86cc</code>, and CI built and tested the head with them, <code>96d2d44</code>. CI's seven reviews led to the fixes in <code>be06c19</code>, <code>115a00d</code>, <code>a58c9d7</code>, <code>43fde31</code>, <code>f2692af</code>, <code>f78c81a</code> and <code>6e57e02</code>, and to a new two-tab check in <code>verify/165.sh</code>; <code>6e57e02</code> keeps that test under its time limit by moving three checks to <code>verify/149.sh</code>. CI ran all 40 tests on <code>7b960f7</code>, and the cloud container on <code>a58c9d7</code>; on <code>6e57e02</code>, CI ran 149, 165 and the smoke test, not the full suite.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 references</h3>
   <div class="grid">
     <div class="card" data-k="r1"><h3>The Include subfolders toggle</h3><p><code>thunar_location_entry_subfolders_toggled</code> already saves the folder's choice and restarts the search when the toggle is clicked; the keys now save it and restart too, but only when the running search's scope differs. <code>sync_subfolders_button</code> sets the toggle without re-firing it.</p></div>
-    <div class="card" data-k="r2"><h3>verify/149.sh</h3><p>The test of #149, which split Ctrl+F and Ctrl+Shift+F by scope. Its check that Ctrl+F during a search ends it asserted the old behaviour; it now checks the search is kept with both matches.</p></div>
+    <div class="card" data-k="r2"><h3>verify/149.sh</h3><p>The test of #149, which split Ctrl+F and Ctrl+Shift+F by scope. Its check that Ctrl+F during a search ends it asserted the old behaviour; it now checks the search is kept with both matches. It also holds the three checks that Esc and the toolbar Search button still end a search.</p></div>
     <div class="card" data-k="r3"><h3>The search prefix</h3><p><code>thunar_util_get_search_prefix</code> returns the translated <code>Search: </code>, so the selection starts at its length in characters, counted with <code>g_utf8_strlen</code>.</p></div>
   </div>
   </section>
@@ -338,15 +340,16 @@ explainers/
     <tr data-k="c17"><td>CI explainer, again</td><td>CI's explainer job on <code>7b960f7</code>, the explainer commit on top of <code>115a00d</code></td><td class="ok">rendered; narration current</td></tr>
     <tr data-k="c14"><td>CI, every test on <code>7b960f7</code>, with the fixes for R1 to R3</td><td>CI's verify job, full suite; 149 took 68 s, 165 107 s, smoke 18 s</td><td class="ok">40 of 40 pass</td></tr>
     <tr data-k="c20"><td>CI on <code>43fde31</code>, with the fixes for R7 and R8</td><td>CI's build, verify (partial: 149 took 69 s, 165 108 s, smoke 13 s) and explainer jobs</td><td class="ok">built; 3 of 3 pass; narration current</td></tr>
-    <tr data-k="c22"><td>A scope changed in another tab (R9)</td><td>Added in <code>0fb57a7</code>. <code>verify/165.sh</code> check other-tab: tab 1 searches with Ctrl+Shift+F; a new tab (Ctrl+T) runs a Ctrl+F search in the same folder, saving subfolders on; back in tab 1 (Ctrl+Page Up), Ctrl+F must restart the resumed search and list <code>match-top.txt</code> and <code>deep/match-deep.txt</code></td><td class="no">not run yet</td></tr>
-    <tr data-k="c23"><td>165 within its 120 s limit</td><td><code>9bf761a</code> folds the standalone replace check into toggle-synced-on (Ctrl+Shift+F search for <code>match</code>, Ctrl+F, type <code>new</code>, click the toggle: only <code>new-top.txt</code>, which proves both the replaced term and the synced toggle) and shortens the wait after each key press from 1.5 s to 1 s; 165 took 107 to 108 s on CI before the two-tab check</td><td class="no">not run yet</td></tr>
-    <tr data-k="c21"><td>CI on the latest head, with <code>f78c81a</code>, <code>9bf761a</code> and <code>4b75622</code></td><td>CI's build, verify and explainer jobs on the next push</td><td class="no">not run yet</td></tr>
+    <tr data-k="c22"><td>A scope changed in another tab (R9)</td><td>Added in <code>0fb57a7</code>. <code>verify/165.sh</code> check other-tab: tab 1 searches with Ctrl+Shift+F; a new tab (Ctrl+T) runs a Ctrl+F search in the same folder, saving subfolders on; back in tab 1 (Ctrl+Page Up), Ctrl+F must restart the resumed search and list <code>match-top.txt</code> and <code>deep/match-deep.txt</code></td><td class="ok">pass on CI on <code>6e57e02</code>; on <code>0fb57a7</code>, 165 hit the 120 s timeout</td></tr>
+    <tr data-k="c23"><td>165 within its 120 s limit</td><td>CI on <code>0fb57a7</code> failed: <code>verify/165.sh</code> hit the 120 s timeout once the two-tab check was in. <code>9bf761a</code> folded the replace check into toggle-synced-on and cut the wait after each key press to 1 s; <code>6e57e02</code> supersedes it: the wait is back to 1.5 s (R16), the separate replace check is back (R17: Ctrl+F, then typing <code>new</code> over the selected term, lists <code>new-top.txt</code> and <code>deep/new-deep.txt</code>), and the three end-search checks moved to <code>verify/149.sh</code>; 165 now has 7 checks</td><td class="ok">on CI on <code>6e57e02</code>: 165 took 101 s, 149 98 s</td></tr>
+    <tr data-k="c24"><td>Esc and the toolbar button still end it, now in 149</td><td><code>verify/149.sh</code> checks esc-entry, esc-view and toolbar-ends, added in <code>6e57e02</code>: Esc in the search box, Esc in the file list and the toolbar Search button must each bring back the folder listing, <code>match-top.txt</code> and <code>sub</code></td><td class="ok">pass on CI on <code>6e57e02</code></td></tr>
+    <tr data-k="c21"><td>CI on <code>6e57e02</code>, with <code>f78c81a</code>, <code>4b75622</code> and the moved checks</td><td>CI's build, verify (partial: 149 took 98 s, 165 101 s, smoke 16 s), review and explainer jobs, <a href="https://github.com/alexhu98/thunar/actions/runs/46818821162">run 46818821162</a></td><td class="ok">built; 3 of 3 pass; review passed; narration current</td></tr>
     <tr data-k="c13"><td>CI's screenshots</td><td><code>/visual-verify pr:166</code> on CI's shots</td><td class="no">not run yet</td></tr>
     <tr data-k="c15"><td>All 40 tests on CI on the final head, <code>Verify: full</code></td><td>The trailer goes on once review is clean</td><td class="no">not run yet</td></tr>
     <tr data-k="c16"><td>Split view and a translated prefix</td><td>No test runs a split-view search or a non-English locale</td><td class="no">not run</td></tr>
   </table>
   </div>
-  <div class="note" data-k="local">The first 9 rows ran locally on <code>2e4edac</code>, before every fix, so they don't cover the toggle checks R3 added. The local run on <code>a58c9d7</code> and CI's runs on <code>96d2d44</code>, <code>7b960f7</code> and <code>43fde31</code> all came before <code>f2692af</code>, the two-tab check and the commits after them.</div>
+  <div class="note" data-k="local">The first 9 rows ran locally on <code>2e4edac</code>, before every fix, so they don't cover the toggle checks R3 added. The local run on <code>a58c9d7</code> and CI's runs on <code>96d2d44</code>, <code>7b960f7</code> and <code>43fde31</code> all came before <code>f2692af</code>, the two-tab check and the commits after them. Only CI's run on <code>6e57e02</code> covers those, with 149, 165 and the smoke test.</div>
   </section>
 
   <section class="sub" id="review">
@@ -390,6 +393,19 @@ explainers/
     <li data-k="r15"><b>R15; fixed by CI in <code>f78c81a</code>:</b> with no search open, every scoped Ctrl+F or Ctrl+Shift+F wrote the metadata with a blocking call even when unchanged, as on <code>main</code>. <code>thunar_file_set_search_subfolders</code> now reads the saved value and skips the write when it is unchanged, which also meets R12's goal on both paths.</li>
     <li data-k="r13b"><b>R13, again:</b> CI also made <code>thunar_window_resume_search</code> restart a resumed tab's search when its scope differs. <code>4b75622</code> reverts that part, since it is outside #165; R13 stays accepted.</li>
   </ul>
+  <p data-k="ci6">CI's sixth review, of <code>4b75622</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/46818019012">run 46818019012</a>), found 4 more.</p>
+  <ul class="tight">
+    <li data-k="r16"><b>R16, low, confirmed; fixed in <code>6e57e02</code>:</b> <code>9bf761a</code> cut the wait after each key press in <code>verify/165.sh</code> to 1 s, so a check could copy a restarted search before it listed every file. The wait is back to 1.5 s.</li>
+    <li data-k="r17"><b>R17, low, confirmed; fixed in <code>6e57e02</code>:</b> <code>9bf761a</code> dropped the separate replace check. It is back: Ctrl+F, then typing <code>new</code> over the selected term, lists <code>new-top.txt</code> and <code>deep/new-deep.txt</code>.</li>
+    <li data-k="r18"><b>R18, low, confirmed; accepted by the owner:</b> the new early return in <code>thunar_file_set_search_subfolders</code> compares with the cached file info's metadata, so a stale cache, after another program edits the setting, could skip a write. The owner accepted it, since a stale copy needs another program to edit the setting.</li>
+    <li data-k="r19"><b>R19, low, confirmed; fixed by the final commit:</b> the head lacked the <code>Verify: full</code> trailer; the final commit carries it.</li>
+  </ul>
+  <p data-k="ci7">CI's seventh review, of <code>6e57e02</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/46818821162">run 46818821162</a>), passed, with no confirmed medium or high finding unresolved, and found 2 more.</p>
+  <ul class="tight">
+    <li data-k="r20"><b>R20, medium, plausible; accepted by the owner:</b> moving the end-search checks brings <code>verify/149.sh</code> close to its 120 s limit. It took 98 s on CI, a 22 s margin.</li>
+    <li data-k="r21"><b>R21, low, plausible; accepted:</b> the header comment of <code>verify/149.sh</code> doesn't mention the new checks. A low finding from a later review that isn't confirmed is accepted rather than fixed.</li>
+  </ul>
+  <p data-k="accept">The <code>Review-accept: R18, R20, R21</code> trailer on the final commit closes R18, R20 and R21.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -397,8 +413,6 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI's build, verify (165, 149 and the smoke test) and explainer on the latest head, with the two-tab check and the shortened waits</td><td>They haven't run yet</td><td class="open">on the next CI run for PR #166</td></tr>
-    <tr data-k="a2"><td>CI's code review of <code>9bf761a</code> and <code>4b75622</code> at <code>high</code></td><td>The reviews of <code>96d2d44</code>, <code>115a00d</code>, <code>a58c9d7</code>, <code>43fde31</code> and <code>0fb57a7</code> have run; <code>f2692af</code> and <code>f78c81a</code> are CI's own fixes</td><td class="open">on that run</td></tr>
     <tr data-k="a3"><td>The audit of CI's own screenshots, <code>/visual-verify pr:166</code></td><td>Not run yet for any of CI's shots</td><td class="open">after each CI verify run</td></tr>
     <tr data-k="a4"><td>All 40 tests on the final head, with <code>Verify: full</code></td><td>The trailer goes on once review is clean</td><td class="open">before the merge</td></tr>
     <tr data-k="a5"><td>Your own searches on Zorin OS</td><td>The tests drive Thunar with <code>xdotool</code> under Xvfb</td><td class="open">when you install the next build</td></tr>
@@ -411,7 +425,7 @@ explainers/
   <ul class="tight">
     <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/166">PR #166</a> → “Files changed”, or <a href="https://github.com/alexhu98/thunar/compare/main...165-search-select-term">main…165-search-select-term</a></li>
     <li data-k="l2">The issue: <a href="https://github.com/alexhu98/thunar/issues/165">#165</a></li>
-    <li data-k="l3">CI's <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444481">code review comment</a>, its review runs <a href="https://github.com/alexhu98/thunar/actions/runs/46813555509">46813555509</a>, <a href="https://github.com/alexhu98/thunar/actions/runs/46814607818">46814607818</a>, <a href="https://github.com/alexhu98/thunar/actions/runs/46815345539">46815345539</a> and <a href="https://github.com/alexhu98/thunar/actions/runs/46816090515">46816090515</a>, and its <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444708">verify comment</a> with the screenshots: 149's #1 to #4, 165's select pair #5 and folder pair #6, the smoke test #7</li>
+    <li data-k="l3">CI's <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444481">code review comment</a>, its review runs <a href="https://github.com/alexhu98/thunar/actions/runs/46813555509">46813555509</a>, <a href="https://github.com/alexhu98/thunar/actions/runs/46814607818">46814607818</a>, <a href="https://github.com/alexhu98/thunar/actions/runs/46815345539">46815345539</a>, <a href="https://github.com/alexhu98/thunar/actions/runs/46816090515">46816090515</a>, <a href="https://github.com/alexhu98/thunar/actions/runs/46818019012">46818019012</a> and <a href="https://github.com/alexhu98/thunar/actions/runs/46818821162">46818821162</a>, and its <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444708">verify comment</a> with the screenshots: 149's #1 to #4, 165's select pair #5 and folder pair #6, the smoke test #7</li>
   </ul>
   </section>
   </section>
@@ -490,7 +504,7 @@ explainers/
     <div data-k="verify"><dt>verify/149.sh, 165.sh</dt><dd>Test scripts CI runs: they drive Thunar with xdotool, check the files it lists and take screenshots.</dd></div>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
     <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
-    <div data-k="rfind"><dt>R1 to R15</dt><dd>Findings of CI's code review, numbered across the PR.</dd></div>
+    <div data-k="rfind"><dt>R1 to R21</dt><dd>Findings of CI's code review, numbered across the PR.</dd></div>
     <div data-k="accept"><dt>Review-accept</dt><dd>A commit trailer that closes a CI review finding as accepted, kept on purpose.</dd></div>
     <div data-k="sfind"><dt>S1</dt><dd>A local code review finding the review agent left for the session, fixed here by hand.</dd></div>
     <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
