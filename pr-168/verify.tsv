@@ -1,0 +1,6 @@
+sha	num	test	result	shot	file	proves
+e94081a407898980b4ba690c97fe74f7764953bd	1	167	pass	before-end	verify-167-before-end.png	Searching files for apple lists apple1.txt and apple2.txt, the focus is in the file list and apple1.txt is selected
+e94081a407898980b4ba690c97fe74f7764953bd	1	167	pass	after-end	verify-167-after-end.png	One Esc in the file list ended the search: the search box is gone, the Search button is released and files lists apple1.txt, apple2.txt and banana.txt
+e94081a407898980b4ba690c97fe74f7764953bd	2	167	pass	before-unselect	verify-167-before-unselect.png	No search open: files lists all three files and apple2.txt is selected (status bar: "apple2.txt" selected)
+e94081a407898980b4ba690c97fe74f7764953bd	2	167	pass	after-unselect	verify-167-after-unselect.png	Esc with no search open cleared the selection: no row is highlighted and the status bar shows the folder's 3 items
+e94081a407898980b4ba690c97fe74f7764953bd	3	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
