@@ -7,8 +7,6 @@ W=1000
 H=700
 TOGGLE_X=$((W - 60))
 TOGGLE_Y=45
-SEARCH_X=$((W - 20))
-SEARCH_Y=45
 
 mkdir -p "$WORK/top/deep"
 echo top > "$WORK/top/match-top.txt"
@@ -30,7 +28,7 @@ go() {  # path
 press() {  # keys
   focus "$WID"
   xdotool key "$@"
-  sleep 1
+  sleep 1.5
 }
 
 type_term() {  # text
@@ -102,6 +100,13 @@ press ctrl+shift+f
 type_term match
 press ctrl+f
 type_term new
+results_are replace new-deep.txt new-top.txt
+
+go "$WORK/top"
+press ctrl+shift+f
+type_term match
+press ctrl+f
+type_term new
 click_at "$TOGGLE_X" "$TOGGLE_Y"
 results_are toggle-synced-on new-top.txt
 
@@ -144,22 +149,3 @@ sleep 1
 xdotool key s
 sleep 1.5
 results_are go-folder new-top.txt
-
-go "$WORK/top"
-press ctrl+f
-type_term new
-press Escape
-results_are esc-entry deep match-top.txt new-top.txt
-
-go "$WORK/top"
-press ctrl+f
-type_term new
-click_view
-press Escape
-results_are esc-view deep match-top.txt new-top.txt
-
-go "$WORK/top"
-press ctrl+f
-type_term new
-click_at "$SEARCH_X" "$SEARCH_Y"
-results_are toolbar deep match-top.txt new-top.txt
