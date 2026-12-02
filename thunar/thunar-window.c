@@ -337,6 +337,8 @@ thunar_window_action_search_folder (ThunarWindow *window);
 static gboolean
 thunar_window_action_search_subfolders (ThunarWindow *window);
 static gboolean
+thunar_window_action_cancel_search_key (ThunarWindow *window);
+static gboolean
 thunar_window_switch_tab (ThunarWindow *window,
                           gint          direction);
 static gboolean
@@ -830,7 +832,7 @@ static XfceGtkActionEntry thunar_window_action_entries[] =
     { THUNAR_WINDOW_ACTION_SEARCH,                         "<Actions>/ThunarWindow/search",                          "<Primary><Shift>f",    XFCE_GTK_IMAGE_MENU_ITEM, N_ ("_Search for Files..."),   N_ ("Search for a specific file in the current folder and Recent"),                  "system-search",           G_CALLBACK (thunar_window_action_search_folder),       },
     { THUNAR_WINDOW_ACTION_SEARCH_SUBFOLDERS,              "<Actions>/ThunarWindow/search-subfolders",               "<Primary>f",           XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Search in S_ubfolders..."), N_ ("Search for a specific file in the current folder, its subfolders and Recent"), "system-search",           G_CALLBACK (thunar_window_action_search_subfolders),   },
     { THUNAR_WINDOW_ACTION_SEARCH_ALT,                     "<Actions>/ThunarWindow/search-alt",                      "Search",               XFCE_GTK_IMAGE_MENU_ITEM, NULL,                          NULL,                                                                                NULL,                      G_CALLBACK (thunar_window_action_search),              },
-    { THUNAR_WINDOW_ACTION_CANCEL_SEARCH,                  "<Actions>/ThunarWindow/cancel-search",                   "Escape",               XFCE_GTK_MENU_ITEM,       N_ ("Cancel search for files"),NULL,                                                                                "",                        G_CALLBACK (thunar_window_action_cancel_search),       },
+    { THUNAR_WINDOW_ACTION_CANCEL_SEARCH,                  "<Actions>/ThunarWindow/cancel-search",                   "Escape",               XFCE_GTK_MENU_ITEM,       N_ ("Cancel search for files"),NULL,                                                                                "",                        G_CALLBACK (thunar_window_action_cancel_search_key),   },
 
     { THUNAR_WINDOW_ACTION_MENU,                           "<Actions>/Thunarwindow/menu",                            "",                     XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Menu"),                   N_ ("Show the menu"),                                                                "open-menu",               G_CALLBACK (thunar_window_action_menu),                },
     { 0,                                                   "<Actions>/ThunarWindow/open-file-menu",                  "F10",                  0,                        NULL,                          NULL,                                                                                NULL,                      G_CALLBACK (thunar_window_action_open_file_menu),      },
@@ -4306,6 +4308,19 @@ thunar_window_is_searching (ThunarWindow *window)
   _thunar_return_val_if_fail (THUNAR_IS_WINDOW (window), FALSE);
 
   return window->is_searching;
+}
+
+
+
+static gboolean
+thunar_window_action_cancel_search_key (ThunarWindow *window)
+{
+  _thunar_return_val_if_fail (THUNAR_IS_WINDOW (window), FALSE);
+
+  if (window->view != NULL && thunar_component_get_selected_files (THUNAR_COMPONENT (window->view)) != NULL)
+    return FALSE;
+
+  return thunar_window_action_cancel_search (window);
 }
 
 
