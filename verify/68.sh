@@ -155,6 +155,8 @@ xdotool key ctrl+c
 sleep 0.5
 focus "$WID"
 xdotool key Escape
+sleep 0.5
+xdotool key Escape
 sleep 1
 capture "$WORK/cancelled.png"
 no_toggle "$WORK/cancelled.png" "menu bar shown, search cancelled"
