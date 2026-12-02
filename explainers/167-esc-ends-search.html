@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issue #167 Esc ends search</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">Esc in the file list ends the search</h1>
+  <p class="lead" data-k="lead">Branch <code>167-esc-ends-search</code> → <code>main</code>, closes #167. With a search open and the focus in the file list, one Esc now ends the search; with no search open, Esc still clears the selection.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing depends on #167</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">The file list's “Unselect all Files” handler now lets the Cancel search key, Esc unless remapped, through while a search is open, so the window's “Cancel search” handler ends the search. One function in <code>thunar/thunar-standard-view.c</code> changes, and the new test <code>verify/167.sh</code> checks it.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="With a search open, Esc in the file list passes the view's handler and reaches the window's cancel-search, which ends the search; with no search, or from the Edit menu, the view still clears the selection">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① A search is open — Esc ends it</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">You press Esc</text>
+      <text x="36" y="114" class="m">Escape</text>
+      <text x="36" y="134" class="b">search open, focus</text>
+      <text x="36" y="154" class="b">in the file list</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">View steps aside</text>
+      <text x="286" y="114" class="m">unselect-all-files</text>
+      <text x="286" y="134" class="b">search, Cancel search</text>
+      <text x="286" y="154" class="b">key: returns FALSE</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Search ends</text>
+      <text x="536" y="114" class="m">cancel-search</text>
+      <text x="536" y="134" class="b">next Esc handler</text>
+      <text x="536" y="154" class="b">ends it: TRUE</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Folder is back</text>
+      <text x="786" y="114" class="b">all its files listed;</text>
+      <text x="786" y="134" class="b">the next Esc has no</text>
+      <text x="786" y="154" class="b">search: lane ②</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② The view keeps it — the selection is cleared</text>
+    <g data-k="5">
+      <rect class="box-merge" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">No search open</text>
+      <text x="36" y="314" class="b">Esc in the file list</text>
+      <text x="36" y="334" class="b">reaches the view's</text>
+      <text x="36" y="354" class="b">handler, as before</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Selection cleared</text>
+      <text x="286" y="314" class="b">returns TRUE, so</text>
+      <text x="286" y="334" class="b">nothing else runs</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <g data-k="7">
+      <rect class="box-pr" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Edit menu click</text>
+      <text x="536" y="314" class="b">Unselect all Files</text>
+      <text x="536" y="334" class="b">in a search: not a</text>
+      <text x="536" y="354" class="b">key press, so it runs</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M520,320 H484" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>changed by this PR</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>Thunar, unchanged</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Thunar searches from its location bar: while a search is open, the file list shows the matches. Two actions use the Escape key in the window's one shortcut table: the file list's “Unselect all Files” and the window's “Cancel search”. GTK runs the actions bound to a key one after another until one of them says it handled the key.</p>
+  <p data-k="bug">“Unselect all Files” always said it handled Esc. So with a search open and the focus in the file list, the first Esc cleared the selection, a second Esc did nothing, and the search stayed open.</p>
+  <div class="note" data-k="note">The fix is choice A from the issue: during a search, the file list's handler says “not mine” for Cancel search's own key, Esc by default, so “Cancel search” gets it. Why the file list's handler ran first was not found out; the fix works whichever handler GTK tries first.</div>
+  <p data-k="same">Unchanged: a focused text box, such as the search box or the rename box, still gets Esc first, and with no search open Esc still clears the selection.</p>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① A search is open — Esc ends it</div>
+  <ol class="steps">
+    <li data-k="1"><b>You press Esc.</b> A search is open and the focus is in the file list, for example after clicking a match, with or without files selected. No text box has the focus, so the key goes to the window's shortcuts.</li>
+    <li data-k="2"><b>View steps aside.</b> <code>thunar_standard_view_unselect_all_files</code> sees that the view has a search query and that the current event is a key press in its own window matching Cancel search's shortcut, read from the accel map. So it returns FALSE without touching the selection.</li>
+    <li data-k="3"><b>Search ends.</b> GTK goes on to the next Escape action, <code>cancel-search</code> (<code>thunar_window_action_cancel_search</code>). A search is open, so it closes the search box, releases the Search button and returns TRUE. This code is unchanged.</li>
+    <li data-k="4"><b>Folder is back.</b> The file list shows the folder's own files again. A second Esc finds no search open, so it takes lane ② and clears the selection.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② The view keeps it — the selection is cleared</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>No search open.</b> Esc in the file list reaches the same handler, which skips the new check because the view has no search query.</li>
+    <li data-k="6"><b>Selection cleared.</b> The handler unselects every file and returns TRUE, so Esc stops there, exactly as before this PR.</li>
+    <li data-k="7"><b>Edit menu click.</b> The Edit menu's “Unselect all Files” item calls the same handler. A click is not a key press, so even during a search it still unselects; so does a key remapped to Unselect all Files. Without the key check, both would do nothing during a search.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="parts">
+  <h3 class="sec">A closer look at the change</h3>
+<pre data-k="diff">thunar_standard_view_unselect_all_files (ThunarView *view)
+{
+  ThunarStandardView *standard_view = THUNAR_STANDARD_VIEW (view);
+<span class="add">  GdkEvent           *event;</span>
+<span class="add">  GtkWidget          *event_widget;</span>
+<span class="add">  GtkAccelKey         cancel_key;</span>
+<span class="add">  gboolean            cancels_search;</span>
+  ...
+<span class="add">  if (standard_view-&gt;priv-&gt;search_query != NULL)</span>
+<span class="add">    {</span>
+<span class="add">      event = gtk_get_current_event ();</span>
+<span class="add">      event_widget = (event != NULL) ? gtk_get_event_widget (event) : NULL;</span>
+<span class="add">      cancels_search = (event != NULL &amp;&amp; event-&gt;type == GDK_KEY_PRESS</span>
+<span class="add">                        &amp;&amp; event_widget != NULL</span>
+<span class="add">                        &amp;&amp; gtk_widget_get_toplevel (event_widget)</span>
+<span class="add">                           == gtk_widget_get_toplevel (GTK_WIDGET (standard_view))</span>
+<span class="add">                        &amp;&amp; gtk_accel_map_lookup_entry ("&lt;Actions&gt;/ThunarWindow/cancel-search", &amp;cancel_key)</span>
+<span class="add">                        &amp;&amp; cancel_key.accel_key != 0</span>
+<span class="add">                        &amp;&amp; gdk_keyval_to_lower (event-&gt;key.keyval)</span>
+<span class="add">                           == gdk_keyval_to_lower (cancel_key.accel_key)</span>
+<span class="add">                        &amp;&amp; (event-&gt;key.state &amp; gtk_accelerator_get_default_mod_mask ())</span>
+<span class="add">                           == cancel_key.accel_mods);</span>
+<span class="add">      if (event != NULL)</span>
+<span class="add">        gdk_event_free (event);</span>
+<span class="add">      if (cancels_search)</span>
+<span class="add">        return FALSE;</span>
+<span class="add">    }</span>
+
+  /* grab the focus to the view */
+  gtk_widget_grab_focus (GTK_WIDGET (standard_view));</pre>
+  <div class="grid" style="margin-top:14px">
+    <div class="card" data-k="c1"><h3>Why only Cancel search's key</h3><p>The issue's plain choice A returns FALSE whenever a search is open, so the Edit menu item would do nothing then. Checking for Cancel search's own key keeps that item, and both shortcuts, working when remapped.</p></div>
+    <div class="card" data-k="c2"><h3>Existing patterns</h3><p>The key-press test copies the window's drop code, <code>thunar_window_drop_on_view</code>. The shortcut lookup follows <code>thunar/thunar-tree-view.c</code>, which reads move-to-trash's key from the accel map.</p></div>
+    <div class="card" data-k="c3"><h3>An empty search counts</h3><p>From reading the code: an open search with nothing typed stores an empty query, not none, so Esc ends it too. No test opens an empty search.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-standard-view.c   # unselect_all_files returns FALSE for Cancel
+                             #   search's key while a search is open
+verify/
+└── 167.sh                   # new test: Esc ends a search from the file list,
+                             #   in the search box, and clears a selection
+explainers/
+├── 167-esc-ends-search.html            # this page
+└── 167-esc-ends-search.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's commit on <code>main</code>: it changes one function and adds no settings.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built the first commit in its cloud container and ran all 41 verify tests on it. The review fix after it was compiled but not run; CI's verify on the push runs test 167 against the final code.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Issue #167, choice A</h3><p>The owner decided: apply A if the new test passes with A alone, otherwise B, an explicit Escape in the window's key handler. A passed, so B was not needed.</p></div>
+    <div class="card" data-k="r2"><h3>Two existing checks</h3><p><code>thunar_window_drop_on_view</code> already checks for a key press in this window, and <code>thunar-tree-view.c</code> already looks a shortcut up in the accel map; the new check joins the two.</p></div>
+    <div class="card" data-k="r3"><h3>Tests that press Esc</h3><p>Tests 135, 149 and 165 already press Escape, in the search box and the file list, so they show the change keeps their cases working.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The first commit builds</td><td><code>dpkg-buildpackage</code> in the building session's cloud container (<code>build-verify</code> agent), first commit, before the review fix</td><td class="ok">built, no warnings in changed files</td></tr>
+    <tr data-k="c2"><td>Every test still passes</td><td><code>.github/scripts/verify-proof.sh run</code> against the first commit's debs, same container</td><td class="ok">41 of 41 passed</td></tr>
+    <tr data-k="c15"><td>The review fix compiles</td><td>The local reviewer compiled the changed file (the object only), at the final commit</td><td class="ok">compiled</td></tr>
+    <tr data-k="c16"><td>The review fix under test</td><td>Not run locally; CI's verify runs test 167 against the final code on the push</td><td class="no">not run</td></tr>
+    <tr data-k="c3"><td>Thunar starts and keeps running</td><td>The smoke test, in that run</td><td class="ok">passed, 12 s</td></tr>
+    <tr data-k="c4"><td>Esc in the file list ends a search, with one file selected</td><td><code>verify/167.sh</code> pair “end”: search apple, click the list, Down selects apple1.txt, Esc; then Ctrl+A, Ctrl+C and paste into a fresh folder</td><td class="ok">search ended, 3 files</td></tr>
+    <tr data-k="c5"><td>Esc ends a search with all matches selected</td><td>Same test: search apple, click the list, Ctrl+A, Esc, then the same paste check</td><td class="ok">search ended, 3 files</td></tr>
+    <tr data-k="c6"><td>Esc in the search box still ends a search</td><td>Same test: search apple, Esc with the focus in the search box, then the paste check</td><td class="ok">search ended, 3 files</td></tr>
+    <tr data-k="c7"><td>With no search, Esc still clears the selection</td><td>Same test, pair “unselect”: apple1.txt copied, apple2.txt selected, Esc, Ctrl+C, paste: the clipboard still holds apple1.txt</td><td class="ok">selection cleared</td></tr>
+    <tr data-k="c8"><td>Test 167 as a whole</td><td>The same run</td><td class="ok">passed, 36 s</td></tr>
+    <tr data-k="c9"><td>Older tests that press Escape</td><td>Tests 149, 165 and 135 in the same run</td><td class="ok">passed, 94 s, 97 s, 66 s</td></tr>
+    <tr data-k="c10"><td>Split view: Esc ends the search in the active pane only</td><td>No test opens a search in split view. Reasoned only: only the active pane's view has the shortcut table, and Cancel search acts on the active view</td><td class="no">not run</td></tr>
+    <tr data-k="c17"><td>Remapped shortcuts: Unselect all or Cancel search on another key</td><td>No script remaps keys</td><td class="no">not run</td></tr>
+    <tr data-k="c11"><td>Esc in the rename box</td><td>Text boxes get keys first, through <code>thunar_window_propagate_key_event</code>, which this PR doesn't change; no test renames during a search</td><td class="no">not run</td></tr>
+    <tr data-k="c12"><td>Edit menu “Unselect all Files” during a search</td><td>No test clicks the menu item; the key-press check is meant to keep it unselecting</td><td class="no">not run</td></tr>
+    <tr data-k="c13"><td>Why the file list's handler ran before Cancel search</td><td>The issue asked about GTK's order; it wasn't investigated by running GTK, and the fix doesn't depend on it</td><td class="no">not run</td></tr>
+    <tr data-k="c14"><td>Screenshot audit</td><td><code>/visual-verify</code> on CI's shots, once the PR is pushed</td><td class="no">not run</td></tr>
+  </table>
+  </div>
+  <div class="note warn" data-k="first">Every passed result above ran on the first commit, before the review fix. The fix only narrows which key steps aside; CI's verify on the push is the first run of test 167 against the final code.</div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">The local review before the first push, <code>/code-review high --fix</code> on <code>origin/main...HEAD</code>, found 4 things: it fixed 1, and skipped 3 that needed no change.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Fixed:</b> during a search, any key press stepped aside. So a remapped Unselect all key did nothing in a search, and moving Cancel search off Esc stopped Esc clearing the selection. Now only Cancel search's own key steps aside.</li>
+    <li data-k="b2"><b>Skipped:</b> an empty search might leave the view's query unset; it can't, as the location bar returns empty text for an empty term.</li>
+    <li data-k="b3"><b>Skipped:</b> the test's Down after clicking empty space might land on row 2; test 167 passed under Xvfb with it, and test 135 does the same.</li>
+    <li data-k="b4"><b>Skipped:</b> the explainer was missing at review time; it is this page.</li>
+    <li data-k="ci"><b>CI's review:</b> CI reviews every code push to the PR at high, and lists its findings in the code review PR comment.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>CI's build, tests, review and screenshots</td><td>There is no PR yet</td><td class="open">first push to the PR</td></tr>
+    <tr data-k="a2"><td>The audit of CI's screenshots</td><td>It reads the shots CI takes</td><td class="open">after CI's first verify run</td></tr>
+    <tr data-k="a3"><td>Your own searches on Zorin OS</td><td>Needs the next build installed</td><td class="open">after the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The issue and the owner's decision: <a href="https://github.com/alexhu98/thunar/issues/167">issue #167</a></li>
+    <li data-k="l2">The PR, once opened from <code>167-esc-ends-search</code>: its “Files changed”, and CI's summary, code review, verify and explainer comments</li>
+    <li data-k="l3">Try it: open a search, click a match, press Esc once</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing depends on #167</h2>
+  <p class="intro" data-k="intro">No open issue says “Depends on #167”, so nothing builds on it yet. What follows is CI keeping watch.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR makes Esc in the file list end a search; CI then runs test 167 on every push to main, and no issue builds on it yet">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">#167 Esc ends the search</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">Esc in the file list</text>
+      <text x="36" y="134" class="b">ends an open search</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">CI keeps watch</text>
+      <text x="286" y="114" class="b">test 167 runs on</text>
+      <text x="286" y="134" class="b">every push to main</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Nothing yet</text>
+      <text x="536" y="114" class="b">no open issue</text>
+      <text x="536" y="134" class="b">depends on #167</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-none">
+  <h3 class="sec">Nothing waits on #167</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>No follow-up issue.</b> Merging this PR unblocks nothing else.</li>
+    <li data-k="2"><b>CI keeps watch.</b> Every push to <code>main</code> runs all tests, 167 included, so a change that lets the file list swallow Esc during a search again shows up there.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="search"><dt>Search</dt><dd>Thunar's file search, typed in the location bar; the file list shows the matches while it is open.</dd></div>
+    <div data-k="list"><dt>File list</dt><dd>The main pane that lists a folder's files, or a search's matches.</dd></div>
+    <div data-k="accel"><dt>Shortcut table</dt><dd>GTK's accel group: the window's one table mapping keys like Escape to actions.</dd></div>
+    <div data-k="accelmap"><dt>Accel map</dt><dd>GTK's record of each action's current shortcut, including ones the user remapped.</dd></div>
+    <div data-k="true"><dt>TRUE / FALSE</dt><dd>What an action returns: TRUE means “handled, stop here”, FALSE lets GTK try the next action for the key.</dd></div>
+    <div data-k="unsel"><dt>unselect-all-files</dt><dd>The file list's action “Unselect all Files”, on Escape and in the Edit menu.</dd></div>
+    <div data-k="cancel"><dt>cancel-search</dt><dd>The window's action “Cancel search”, on Escape; it ends an open search.</dd></div>
+    <div data-k="event"><dt>Current event</dt><dd>The key press or click GTK is handling right now; <code>gtk_get_current_event</code> returns it.</dd></div>
+    <div data-k="split"><dt>Split view</dt><dd>Two file panes side by side in one window; only the active one gets the shortcuts.</dd></div>
+    <div data-k="verify"><dt>verify/167.sh</dt><dd>The test script CI runs: it drives Thunar with xdotool, checks the files it lists and takes screenshots.</dd></div>
+    <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The basic test: Thunar is still running 10 s after it starts.</dd></div>
+    <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
