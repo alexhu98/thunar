@@ -77,7 +77,7 @@ sleep 0.5
 
 G='Esc in the file list'
 
-select_second() {  # clicks the file list, copies the first row and selects the second
+select_second() {
   click_view
   xdotool key Down
   sleep 0.5
