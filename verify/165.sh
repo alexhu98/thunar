@@ -5,6 +5,8 @@ set -euo pipefail
 
 W=1000
 H=700
+TOGGLE_X=$((W - 60))
+TOGGLE_Y=45
 SEARCH_X=$((W - 20))
 SEARCH_Y=45
 
@@ -34,6 +36,15 @@ press() {  # keys
 type_term() {  # text
   xdotool type --delay 20 "$1"
   sleep 2
+}
+
+click_at() {  # x y
+  focus "$WID"
+  xdotool mousemove --window "$WID" "$1" "$2"
+  sleep 0.5
+  xdotool click 1
+  xdotool mousemove --window "$WID" $((W / 2)) $((H - 40))
+  sleep 1.5
 }
 
 click_view() {
@@ -96,6 +107,20 @@ results_are replace new-deep.txt new-top.txt
 go "$WORK/top"
 press ctrl+shift+f
 type_term match
+press ctrl+f
+click_at "$TOGGLE_X" "$TOGGLE_Y"
+results_are toggle-synced-on match-top.txt
+
+go "$WORK/top"
+press ctrl+f
+type_term match
+press ctrl+shift+f
+click_at "$TOGGLE_X" "$TOGGLE_Y"
+results_are toggle-synced-off match-deep.txt match-top.txt
+
+go "$WORK/top"
+press ctrl+shift+f
+type_term match
 focus "$WID"
 xdotool key alt+g
 sleep 1
@@ -130,10 +155,5 @@ results_are esc-view deep match-top.txt new-top.txt
 go "$WORK/top"
 press ctrl+f
 type_term new
-focus "$WID"
-xdotool mousemove --window "$WID" "$SEARCH_X" "$SEARCH_Y"
-sleep 0.5
-xdotool click 1
-xdotool mousemove --window "$WID" $((W / 2)) $((H - 40))
-sleep 1
+click_at "$SEARCH_X" "$SEARCH_Y"
 results_are toolbar deep match-top.txt new-top.txt

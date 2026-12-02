@@ -5771,7 +5771,7 @@ thunar_window_search_in_scope (ThunarWindow           *window,
     {
       gboolean subfolders = scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS;
 
-      if (window->current_directory != NULL)
+      if (window->current_directory != NULL && thunar_file_check_loaded (window->current_directory))
         {
           thunar_file_set_search_subfolders (window->current_directory, subfolders);
           thunar_window_restart_search (window);
