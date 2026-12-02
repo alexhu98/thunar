@@ -42,6 +42,8 @@ thunar_location_entry_accept_focus (ThunarLocationEntry *entry,
                                     const gchar         *initial_text);
 void
 thunar_location_entry_cancel_search (ThunarLocationEntry *entry);
+void
+thunar_location_entry_select_search_term (ThunarLocationEntry *entry);
 gchar *
 thunar_location_entry_get_search_query (ThunarLocationEntry *entry);
 void

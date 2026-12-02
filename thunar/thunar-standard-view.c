@@ -525,6 +525,8 @@ struct _ThunarStandardViewPrivate
   /* current search query, used to allow switching between views with different (or NULL) search queries */
   gchar *search_query;
 
+  gint search_subfolders;
+
   /* if you are wondering why we don't check if search_query is NULL instead of adding a new variable,
    * we don't want to show the spinner when the search query is empty (i.e. "") */
   gboolean active_search;
@@ -1794,6 +1796,8 @@ thunar_standard_view_set_current_directory (ThunarNavigator *navigator,
   /* get the current directory */
   if (standard_view->priv->current_directory == current_directory)
     return;
+
+  standard_view->priv->search_subfolders = -1;
 
   /* store the current scroll position */
   if (current_directory != NULL)
@@ -5225,6 +5229,7 @@ thunar_standard_view_set_searching (ThunarStandardView *standard_view,
 {
   GtkTreeView  *tree_view = NULL;
   ThunarFolder *model_folder;
+  ThunarFile   *current_directory;
 
   /* can be called from a change in the path entry when the tab switches and a new directory is set
    * which in turn sets a new location (see thunar_window_notebook_switch_page) */
@@ -5237,6 +5242,10 @@ thunar_standard_view_set_searching (ThunarStandardView *standard_view,
   /* save the new query (used for switching between views) */
   g_free (standard_view->priv->search_query);
   standard_view->priv->search_query = g_strdup (search_query);
+
+  current_directory = thunar_navigator_get_current_directory (THUNAR_NAVIGATOR (standard_view));
+  if (search_query != NULL && current_directory != NULL)
+    standard_view->priv->search_subfolders = thunar_file_search_includes_subfolders (current_directory, thunar_file_get_recursive_search_mode (current_directory));
 
   /* initiate the search */
   /* set_folder() can emit a large number of row-deleted signals for large folders,
@@ -5294,6 +5303,14 @@ gchar *
 thunar_standard_view_get_search_query (ThunarStandardView *standard_view)
 {
   return standard_view->priv->search_query;
+}
+
+
+
+gint
+thunar_standard_view_get_search_subfolders (ThunarStandardView *standard_view)
+{
+  return standard_view->priv->search_subfolders;
 }
 
 

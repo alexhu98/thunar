@@ -5765,8 +5765,21 @@ thunar_window_search_in_scope (ThunarWindow           *window,
       gtk_toggle_tool_button_set_active (GTK_TOGGLE_TOOL_BUTTON (window->location_toolbar_item_search), TRUE);
       g_signal_handlers_unblock_by_func (G_OBJECT (window->location_toolbar_item_search), thunar_window_action_search, window);
     }
-  else
+  else if (scope == THUNAR_WINDOW_SEARCH_SAVED)
     thunar_window_action_cancel_search (window);
+  else
+    {
+      if (window->current_directory != NULL)
+        {
+          thunar_file_set_search_subfolders (window->current_directory, scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS);
+          if (thunar_standard_view_get_search_subfolders (THUNAR_STANDARD_VIEW (window->view))
+              != thunar_file_search_includes_subfolders (window->current_directory, thunar_file_get_recursive_search_mode (window->current_directory)))
+            thunar_window_restart_search (window);
+        }
+
+      gtk_widget_show (window->location_toolbar);
+      thunar_location_bar_select_search_term (THUNAR_LOCATION_BAR (window->location_bar));
+    }
 
   /* required in case of shortcut activation, in order to signal that the accel key got handled */
   return TRUE;

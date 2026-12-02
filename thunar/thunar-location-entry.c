@@ -607,6 +607,16 @@ thunar_location_entry_cancel_search (ThunarLocationEntry *entry)
 
 
 
+void
+thunar_location_entry_select_search_term (ThunarLocationEntry *entry)
+{
+  thunar_location_entry_sync_subfolders_button (entry);
+  gtk_widget_grab_focus (entry->path_entry);
+  gtk_editable_select_region (GTK_EDITABLE (entry->path_entry), g_utf8_strlen (thunar_util_get_search_prefix (), -1), -1);
+}
+
+
+
 /**
  * thunar_location_entry_get_search_query:
  * @entry        : a #ThunarLocationEntry.

@@ -222,6 +222,8 @@ thunar_standard_view_set_searching (ThunarStandardView *standard_view,
                                     gchar              *search_query);
 gchar *
 thunar_standard_view_get_search_query (ThunarStandardView *standard_view);
+gint
+thunar_standard_view_get_search_subfolders (ThunarStandardView *standard_view);
 
 void
 thunar_standard_view_update_statusbar_text (ThunarStandardView *standard_view);

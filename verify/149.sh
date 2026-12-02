@@ -136,7 +136,8 @@ search ctrl+shift+f match
 focus "$WID"
 xdotool key ctrl+f
 sleep 1.5
-results_are ends match-top.txt sub
+saved_is true
+results_are keeps match-sub.txt match-top.txt
 
 go "$WORK/top"
 focus "$WID"
@@ -158,5 +159,27 @@ sleep 0.5
 xdotool type --delay 20 match
 sleep 2
 results_are go-folder match-top.txt
+
+go "$WORK/top"
+search ctrl+f match
+focus "$WID"
+xdotool key Escape
+sleep 1
+results_are esc-entry match-top.txt sub
+
+go "$WORK/top"
+search ctrl+f match
+focus "$WID"
+xdotool mousemove --window "$WID" $((W / 2)) $((H - 100)) click 1
+sleep 0.5
+xdotool key Escape
+sleep 1
+results_are esc-view match-top.txt sub
+
+go "$WORK/top"
+search ctrl+f match
+click_at "$SEARCH_X" "$SEARCH_Y"
+sleep 1
+results_are toolbar-ends match-top.txt sub
 
 (( ON_DISK )) || echo "note: $SKIPPED, so the on-disk checks were skipped" >&2
