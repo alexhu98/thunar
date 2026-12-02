@@ -5106,9 +5106,18 @@ void
 thunar_file_set_search_subfolders (ThunarFile *file,
                                    gboolean    search_subfolders)
 {
+  gchar   *saved;
+  gboolean unchanged;
+
   _thunar_return_if_fail (THUNAR_IS_FILE (file));
 
   if (file->info == NULL)
+    return;
+
+  saved = thunar_file_get_metadata_setting (file, "thunar-search-subfolders");
+  unchanged = g_strcmp0 (saved, search_subfolders ? "true" : "false") == 0;
+  g_free (saved);
+  if (unchanged)
     return;
 
   thunar_file_set_metadata_setting (file, "thunar-search-subfolders", search_subfolders ? "true" : "false", FALSE);
