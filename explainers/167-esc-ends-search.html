@@ -278,8 +278,10 @@
 └── thunar-window.c          # cancel-search's shortcut calls a new callback
                              #   that steps aside while files are selected
 verify/
-└── 167.sh                   # new test: Esc clears, then ends a search;
-                             #   search box; no search; Unselect all remapped
+├── 167.sh                   # new test: Esc clears, then ends a search;
+│                            #   search box; no search; Unselect all remapped
+└── 68.sh                    # presses Esc twice to end a search with all
+                             #   matches selected: clear, then end
 explainers/
 ├── 167-esc-ends-search.html            # this page
 └── 167-esc-ends-search.narration.json  # its narration</pre>
@@ -318,7 +320,8 @@ explainers/
     <tr data-k="c18"><td>With Unselect all moved off Esc, one Esc with a file selected ends the search</td><td>New last case “remapped”: an <code>accels.scm</code> binds Unselect all Files to Ctrl+Alt+U, Thunar restarts, then in one search: apple1.txt selected, Ctrl+C, Esc, Ctrl+V in the folder; the pasted “apple1 (copy 1).txt” proves apple1.txt was selected, and the listing must show it with apple1.txt, apple2.txt and banana.txt; added for R16, R17 and R21</td><td class="no">pending on CI</td></tr>
     <tr data-k="c9"><td>Only the view half, on CI</td><td>CI's verify of cec7184: the first Esc ended the search with apple2.txt still selected, so Cancel search ran first; the screenshot audit confirmed it</td><td class="no">failed</td></tr>
     <tr data-k="c10"><td>The final commit, with the shared-key check and the R15 to R24 fixes</td><td>CI's build, verify and review on PR #168</td><td class="no">pending when this page was written</td></tr>
-    <tr data-k="c11"><td>Every test, 135, 149 and 165 included</td><td>A <code>Verify: full</code> run on the final commit</td><td class="no">pending</td></tr>
+    <tr data-k="c19"><td>Every test, on 31dfcd6</td><td>A <code>Verify: full</code> run on CI. Test 68 selects all matches, copies them and presses Esc once, expecting the search to end; under the new order that Esc only clears the selection. The PR now has 68 press Esc twice; its copy still feeds the later paste check</td><td class="no">40 of 41: 68 failed</td></tr>
+    <tr data-k="c11"><td>Every test, 135, 149 and 165 included</td><td>A <code>Verify: full</code> run on the new head, with test 68's second Esc</td><td class="no">pending</td></tr>
     <tr data-k="c12"><td>Screenshot audit of the final shots</td><td><code>/visual-verify</code> on CI's shots of the final commit</td><td class="no">pending</td></tr>
     <tr data-k="c13"><td>First design only: build and every test</td><td>The building session's cloud container, on e769dc5, before the redesign; not this code</td><td class="ok">41 of 41 passed</td></tr>
     <tr data-k="c14"><td>Split view: Esc acts in the active pane only</td><td>No test opens a search in split view</td><td class="no">not run</td></tr>
@@ -327,7 +330,7 @@ explainers/
     <tr data-k="c17"><td>GTK's handler order on the owner's machine</td><td>Why it differs from CI's is not confirmed; the fix works in either order</td><td class="no">not run</td></tr>
   </table>
   </div>
-  <div class="note warn" data-k="first">Every passed test result here ran on d536e0a, before CI's shared-key fix in 850b9b2 and the R15 to R24 fixes. CI on the final commit, every test and the screenshot audit come before the merge.</div>
+  <div class="note warn" data-k="first">Test 167's passed results here ran on d536e0a, before CI's shared-key fix in 850b9b2 and the R15 to R24 fixes; the full run on 31dfcd6 came after them. CI on the final commit, every test and the screenshot audit come before the merge.</div>
   </section>
 
   <section class="sub" id="review">
