@@ -4324,6 +4324,8 @@ thunar_window_action_cancel_search_key (ThunarWindow *window)
       && gtk_accel_map_lookup_entry ("<Actions>/ThunarWindow/cancel-search", &cancel_key)
       && gtk_accel_map_lookup_entry ("<Actions>/ThunarStandardView/unselect-all-files", &unselect_key)
       && cancel_key.accel_key != 0
+      && cancel_key.accel_key != GDK_KEY_Tab
+      && cancel_key.accel_key != GDK_KEY_ISO_Left_Tab
       && cancel_key.accel_key == unselect_key.accel_key
       && cancel_key.accel_mods == unselect_key.accel_mods)
     return FALSE;
