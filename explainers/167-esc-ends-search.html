@@ -291,7 +291,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">CI ran test 167 and the smoke test on this design's first commit, d536e0a, and both passed. CI on the later commits, through the R15 and R16 fixes, was pending when this page was written.</p>
+  <p class="intro" data-k="intro">CI ran test 167 and the smoke test on this design's first commit, d536e0a, and both passed. CI on the later commits, through the R15 to R17 fixes, was pending when this page was written.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -315,9 +315,9 @@ explainers/
     <tr data-k="c6"><td>With nothing selected, one Esc ends the search</td><td>“one-esc”: search apple, click the list, Esc</td><td class="ok">search ended, 3 files</td></tr>
     <tr data-k="c7"><td>Esc in the search box still ends a search</td><td>“search-box”: search apple, Esc in the search box</td><td class="ok">search ended, 3 files</td></tr>
     <tr data-k="c8"><td>With no search, Esc still clears the selection</td><td>Pair “unselect”: apple2.txt selected, Esc, Ctrl+C, paste</td><td class="ok">selection cleared</td></tr>
-    <tr data-k="c18"><td>With Unselect all moved off Esc, one Esc with a file selected ends the search</td><td>New last case “remapped”: an <code>accels.scm</code> binds Unselect all Files to Ctrl+Alt+U, Thunar restarts, search apple, apple1.txt selected, Esc, copy the listing; added for R16, not yet run</td><td class="no">pending on CI</td></tr>
+    <tr data-k="c18"><td>With Unselect all moved off Esc, one Esc with a file selected ends the search</td><td>New last case “remapped”: an <code>accels.scm</code> binds Unselect all Files to Ctrl+Alt+U, Thunar restarts, search apple, apple1.txt selected and checked as selected, Esc, copy the listing; added for R16 and R17</td><td class="no">pending on CI</td></tr>
     <tr data-k="c9"><td>Only the view half, on CI</td><td>CI's verify of cec7184: the first Esc ended the search with apple2.txt still selected, so Cancel search ran first; the screenshot audit confirmed it</td><td class="no">failed</td></tr>
-    <tr data-k="c10"><td>The final commit, with the shared-key check and the R15 and R16 fixes</td><td>CI's build, verify and review on PR #168</td><td class="no">pending when this page was written</td></tr>
+    <tr data-k="c10"><td>The final commit, with the shared-key check and the R15 to R17 fixes</td><td>CI's build, verify and review on PR #168</td><td class="no">pending when this page was written</td></tr>
     <tr data-k="c11"><td>Every test, 135, 149 and 165 included</td><td>A <code>Verify: full</code> run on the final commit</td><td class="no">pending</td></tr>
     <tr data-k="c12"><td>Screenshot audit of the final shots</td><td><code>/visual-verify</code> on CI's shots of the final commit</td><td class="no">pending</td></tr>
     <tr data-k="c13"><td>First design only: build and every test</td><td>The building session's cloud container, on e769dc5, before the redesign; not this code</td><td class="ok">41 of 41 passed</td></tr>
@@ -327,13 +327,13 @@ explainers/
     <tr data-k="c17"><td>GTK's handler order on the owner's machine</td><td>Why it differs from CI's is not confirmed; the fix works in either order</td><td class="no">not run</td></tr>
   </table>
   </div>
-  <div class="note warn" data-k="first">Every passed test result here ran on d536e0a, before CI's shared-key fix in 850b9b2 and the R15 and R16 fixes. CI on the final commit, every test and the screenshot audit come before the merge.</div>
+  <div class="note warn" data-k="first">Every passed test result here ran on d536e0a, before CI's shared-key fix in 850b9b2 and the R15 to R17 fixes. CI on the final commit, every test and the screenshot audit come before the merge.</div>
   </section>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
   <p data-k="summary">The local review before the first push, <code>/code-review high --fix</code> on the first design, found 4 things: it fixed 1 and skipped 3 that needed no change. Its fix, matching Cancel search's key, was later removed with the redesign.</p>
-  <p data-k="ci">CI's reviews found R1 to R16:</p>
+  <p data-k="ci">CI's reviews found R1 to R20:</p>
   <ul class="tight">
     <li data-k="r1"><b>R1, R2, R3:</b> fixed by CI in 6398b60, R2 by putting the selection back after a search ended; all three went with the redesign.</li>
     <li data-k="r4"><b>R4:</b> a test assertion, fixed by CI.</li>
@@ -343,7 +343,11 @@ explainers/
     <li data-k="r11"><b>R11, R12 (low, unconfirmed):</b> accepted: one has no visible effect, the other needs a 10 ms window.</li>
     <li data-k="r13"><b>R13, R14:</b> fixed by CI in 850b9b2 with the shared-key check, so a remapped shortcut on either side still works.</li>
     <li data-k="r15"><b>R15 (low):</b> fixed by CI in f04866b: no stepping aside when the shared key is Tab or Shift+Tab, which Thunar handles itself, so the key would do nothing.</li>
-    <li data-k="r16"><b>R16 (low):</b> no test covered remapped shortcuts; fixed in the next commit by the test's new “remapped” case.</li>
+    <li data-k="r16"><b>R16 (low):</b> no test covered remapped shortcuts; resolved by the test's new “remapped” case.</li>
+    <li data-k="r17"><b>R17 (low):</b> fixed by CI in b419d61: the remapped case now checks a file is selected before its Esc, so it can't pass without the shared-key check.</li>
+    <li data-k="r18"><b>R18 (low), accepted:</b> if both shortcuts share a Tab-based key, that key ends the search outright. That's the same as on <code>main</code>, since Thunar's Tab handler runs only the first matching entry; the setup is obscure, and #167 is about Esc.</li>
+    <li data-k="r19"><b>R19 (low), accepted:</b> the test's wait for Thunar to exit gives up silently after 10 s. Thunar exits right away on SIGTERM, a slow exit would still fail the test, not pass it, and <code>verify/17.sh</code> does the same.</li>
+    <li data-k="r20"><b>R20 (low), accepted:</b> the Tab exclusion leaves out keypad Tab. Thunar's Tab handler ignores keypad Tab, so it takes GTK's normal path, where Unselect all runs after Cancel search steps aside. Nothing breaks.</li>
   </ul>
   </section>
 
@@ -435,7 +439,7 @@ explainers/
     <div data-k="unsel"><dt>unselect-all-files</dt><dd>The file list's action “Unselect all Files”, on Escape and in the Edit menu.</dd></div>
     <div data-k="cancel"><dt>cancel-search</dt><dd>The window's action “Cancel search”, on Escape; it ends an open search.</dd></div>
     <div data-k="split"><dt>Split view</dt><dd>Two file panes side by side in one window; only the active one gets the shortcuts.</dd></div>
-    <div data-k="rfind"><dt>R1 to R16</dt><dd>Findings of CI's code review, numbered across the PR.</dd></div>
+    <div data-k="rfind"><dt>R1 to R20</dt><dd>Findings of CI's code review, numbered across the PR.</dd></div>
     <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
     <div data-k="verify"><dt>verify/167.sh</dt><dd>The test script CI runs: it drives Thunar with xdotool, checks the files it lists and takes screenshots.</dd></div>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
