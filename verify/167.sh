@@ -1,5 +1,5 @@
 #!/bin/bash
-# Issue #167: Esc in the file list ends an open search before it clears the selection.
+# Issue #167: with a search open, Esc in the file list clears the selection first, then ends the search.
 set -euo pipefail
 . .github/scripts/verify-lib.sh
 
@@ -77,44 +77,55 @@ sleep 0.5
 
 G='Esc in the file list'
 
+select_second() {  # clicks the file list, copies the first row and selects the second
+  click_view
+  xdotool key Down
+  sleep 0.5
+  xdotool key ctrl+c
+  sleep 0.5
+  xdotool key Down
+  sleep 0.5
+}
+
+search apple
+select_second
+shot "$WID" before-unselect-search "Searching files for apple lists apple1.txt and apple2.txt, the focus is in the file list and apple2.txt is selected"
+esc
+shot "$WID" after-unselect-search "The first Esc cleared the selection and kept the search: the search box still reads Search: apple, only apple1.txt and apple2.txt are listed and no row is highlighted"
+pair unselect-search "Pressed Esc with a search open, the focus in the file list and apple2.txt selected" "With a search open and files selected, the first Esc clears the selection and keeps the search" "Search for apple, apple2.txt selected" "still searching, nothing selected" "$G"
+xdotool key ctrl+c
+sleep 0.5
+pasted_is cleared apple1.txt
+go "$DIR"
+
 search apple
 click_view
 xdotool key Down
 sleep 0.5
-shot "$WID" before-end "Searching files for apple lists apple1.txt and apple2.txt, the focus is in the file list and apple1.txt is selected"
 esc
-shot "$WID" after-end "One Esc in the file list ended the search: the search box is gone, the Search button is released and files lists apple1.txt, apple2.txt and banana.txt"
-pair end "Pressed Esc with the focus in the file list and apple1.txt selected" "Esc in the file list ends an open search, even with a file selected" "Search for apple, apple1.txt selected" "search ended, all three files listed" "$G"
+listing_is still-open apple1.txt apple2.txt
+
+search apple
+click_view
+xdotool key Down
+sleep 0.5
+esc
+shot "$WID" before-end "After the first Esc the search for apple is still open with apple1.txt and apple2.txt listed, the focus in the file list and nothing selected"
+esc
+shot "$WID" after-end "The second Esc ended the search: the search box is gone, the Search button is released and files lists apple1.txt, apple2.txt and banana.txt"
+pair end "Pressed Esc again with the search open, the focus in the file list and nothing selected" "With nothing selected, Esc in the file list ends the search" "Search for apple, nothing selected" "search ended, all three files listed" "$G"
 listing_is ended apple1.txt apple2.txt banana.txt
 
 search apple
 click_view
-xdotool key ctrl+a
-sleep 0.5
 esc
-listing_is ended-all-selected apple1.txt apple2.txt banana.txt
-
-search apple
-click_view
-xdotool key ctrl+a
-sleep 0.5
-esc
-xdotool key ctrl+c
-sleep 0.5
-pasted_is kept apple1.txt apple2.txt
-go "$DIR"
+listing_is one-esc apple1.txt apple2.txt banana.txt
 
 search apple
 esc
 listing_is search-box apple1.txt apple2.txt banana.txt
 
-click_view
-xdotool key Down
-sleep 0.5
-xdotool key ctrl+c
-sleep 0.5
-xdotool key Down
-sleep 0.5
+select_second
 shot "$WID" before-unselect "No search open: files lists all three files and apple2.txt is selected (status bar: \"apple2.txt\" selected)"
 esc
 shot "$WID" after-unselect "Esc with no search open cleared the selection: no row is highlighted and the status bar shows the folder's 3 items"

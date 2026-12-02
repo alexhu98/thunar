@@ -4314,7 +4314,6 @@ gboolean
 thunar_window_action_cancel_search (ThunarWindow *window)
 {
   ThunarApplication *application;
-  GList             *selected_files = NULL;
 
   _thunar_return_val_if_fail (THUNAR_IS_LOCATION_BAR (window->location_bar), FALSE);
   _thunar_return_val_if_fail (THUNAR_IS_WINDOW (window), FALSE);
@@ -4322,16 +4321,8 @@ thunar_window_action_cancel_search (ThunarWindow *window)
   if (window->is_searching == FALSE)
     return FALSE;
 
-  if (window->view != NULL)
-    selected_files = thunar_g_list_copy_deep (thunar_component_get_selected_files (THUNAR_COMPONENT (window->view)));
-
   thunar_location_bar_cancel_search (THUNAR_LOCATION_BAR (window->location_bar));
   thunar_standard_view_set_searching (THUNAR_STANDARD_VIEW (window->view), NULL);
-  if (selected_files != NULL)
-    {
-      thunar_view_set_selected_files (THUNAR_VIEW (window->view), selected_files);
-      thunar_g_list_free_full (selected_files);
-    }
   thunar_action_manager_set_searching (window->action_mgr, FALSE);
   if (window->catfish_search_button != NULL)
     gtk_widget_hide (window->catfish_search_button);
