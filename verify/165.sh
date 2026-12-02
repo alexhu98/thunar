@@ -121,6 +121,18 @@ results_are toggle-synced-off match-deep.txt match-top.txt
 go "$WORK/top"
 press ctrl+shift+f
 type_term match
+press ctrl+t
+go "$WORK/top"
+press ctrl+f
+type_term match
+press ctrl+Page_Up
+press ctrl+f
+results_are other-tab match-deep.txt match-top.txt
+press ctrl+w
+
+go "$WORK/top"
+press ctrl+shift+f
+type_term match
 focus "$WID"
 xdotool key alt+g
 sleep 1
