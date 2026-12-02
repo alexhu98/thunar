@@ -3352,8 +3352,23 @@ static gboolean
 thunar_standard_view_unselect_all_files (ThunarView *view)
 {
   ThunarStandardView *standard_view = THUNAR_STANDARD_VIEW (view);
+  GdkEvent           *event;
+  GtkWidget          *event_widget;
+  gboolean            from_key;
 
   _thunar_return_val_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view), FALSE);
+
+  if (standard_view->priv->search_query != NULL)
+    {
+      event = gtk_get_current_event ();
+      event_widget = (event != NULL) ? gtk_get_event_widget (event) : NULL;
+      from_key = (event != NULL && event->type == GDK_KEY_PRESS
+                  && event_widget != NULL && gtk_widget_get_toplevel (event_widget) == gtk_widget_get_toplevel (GTK_WIDGET (standard_view)));
+      if (event != NULL)
+        gdk_event_free (event);
+      if (from_key)
+        return FALSE;
+    }
 
   /* grab the focus to the view */
   gtk_widget_grab_focus (GTK_WIDGET (standard_view));
