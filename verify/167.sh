@@ -149,5 +149,14 @@ search apple
 click_view
 xdotool key Down
 sleep 0.5
+xdotool key ctrl+c
+sleep 0.5
+pasted_is remapped-selected apple1.txt
+go "$DIR"
+
+search apple
+click_view
+xdotool key Down
+sleep 0.5
 esc
 listing_is remapped apple1.txt apple2.txt banana.txt
