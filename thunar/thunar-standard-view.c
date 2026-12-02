@@ -3355,11 +3355,17 @@ thunar_standard_view_unselect_all_files (ThunarView *view)
   GdkEvent           *event;
   GtkWidget          *event_widget;
   GtkAccelKey         cancel_key;
+  GdkKeymapKey       *keys = NULL;
+  gint                n_keys = 0;
+  gint                n;
   gboolean            cancels_search;
+  gboolean            key_matches = FALSE;
 
   _thunar_return_val_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view), FALSE);
 
-  if (standard_view->priv->search_query != NULL)
+  if (standard_view->priv->search_query != NULL
+      && THUNAR_IS_WINDOW (gtk_widget_get_toplevel (GTK_WIDGET (standard_view)))
+      && thunar_window_is_searching (THUNAR_WINDOW (gtk_widget_get_toplevel (GTK_WIDGET (standard_view)))))
     {
       event = gtk_get_current_event ();
       event_widget = (event != NULL) ? gtk_get_event_widget (event) : NULL;
@@ -3367,8 +3373,20 @@ thunar_standard_view_unselect_all_files (ThunarView *view)
                         && event_widget != NULL && gtk_widget_get_toplevel (event_widget) == gtk_widget_get_toplevel (GTK_WIDGET (standard_view))
                         && gtk_accel_map_lookup_entry ("<Actions>/ThunarWindow/cancel-search", &cancel_key)
                         && cancel_key.accel_key != 0
-                        && gdk_keyval_to_lower (event->key.keyval) == gdk_keyval_to_lower (cancel_key.accel_key)
                         && (event->key.state & gtk_accelerator_get_default_mod_mask ()) == cancel_key.accel_mods);
+      if (cancels_search)
+        {
+          key_matches = gdk_keyval_to_lower (event->key.keyval) == gdk_keyval_to_lower (cancel_key.accel_key);
+          if (!key_matches
+              && gdk_keymap_get_entries_for_keyval (gdk_keymap_get_for_display (gdk_window_get_display (event->key.window)),
+                                                    cancel_key.accel_key, &keys, &n_keys))
+            {
+              for (n = 0; n < n_keys && !key_matches; ++n)
+                key_matches = (keys[n].keycode == event->key.hardware_keycode);
+              g_free (keys);
+            }
+          cancels_search = key_matches;
+        }
       if (event != NULL)
         gdk_event_free (event);
       if (cancels_search)
