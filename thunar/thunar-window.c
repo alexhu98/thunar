@@ -5769,8 +5769,13 @@ thunar_window_search_in_scope (ThunarWindow           *window,
     thunar_window_action_cancel_search (window);
   else
     {
-      if (window->current_directory != NULL && thunar_file_get_info (window->current_directory) != NULL)
-        thunar_file_set_search_subfolders (window->current_directory, scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS);
+      if (window->current_directory != NULL)
+        {
+          thunar_file_set_search_subfolders (window->current_directory, scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS);
+          if (thunar_standard_view_get_search_subfolders (THUNAR_STANDARD_VIEW (window->view))
+              != thunar_file_search_includes_subfolders (window->current_directory, thunar_file_get_recursive_search_mode (window->current_directory)))
+            thunar_window_restart_search (window);
+        }
 
       gtk_widget_show (window->location_toolbar);
       thunar_location_bar_select_search_term (THUNAR_LOCATION_BAR (window->location_bar));

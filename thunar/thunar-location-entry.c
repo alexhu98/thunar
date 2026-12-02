@@ -610,15 +610,7 @@ thunar_location_entry_cancel_search (ThunarLocationEntry *entry)
 void
 thunar_location_entry_select_search_term (ThunarLocationEntry *entry)
 {
-  gboolean   was_active = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (entry->subfolders_button));
-  GtkWidget *window;
-
   thunar_location_entry_sync_subfolders_button (entry);
-
-  window = gtk_widget_get_toplevel (GTK_WIDGET (entry));
-  if (was_active != gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (entry->subfolders_button)) && THUNAR_IS_WINDOW (window))
-    thunar_window_restart_search (THUNAR_WINDOW (window));
-
   gtk_widget_grab_focus (entry->path_entry);
   gtk_editable_select_region (GTK_EDITABLE (entry->path_entry), g_utf8_strlen (thunar_util_get_search_prefix (), -1), -1);
 }
