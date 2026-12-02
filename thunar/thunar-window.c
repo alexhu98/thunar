@@ -4315,9 +4315,17 @@ thunar_window_is_searching (ThunarWindow *window)
 static gboolean
 thunar_window_action_cancel_search_key (ThunarWindow *window)
 {
+  GtkAccelKey cancel_key;
+  GtkAccelKey unselect_key;
+
   _thunar_return_val_if_fail (THUNAR_IS_WINDOW (window), FALSE);
 
-  if (window->view != NULL && thunar_component_get_selected_files (THUNAR_COMPONENT (window->view)) != NULL)
+  if (window->view != NULL && thunar_component_get_selected_files (THUNAR_COMPONENT (window->view)) != NULL
+      && gtk_accel_map_lookup_entry ("<Actions>/ThunarWindow/cancel-search", &cancel_key)
+      && gtk_accel_map_lookup_entry ("<Actions>/ThunarStandardView/unselect-all-files", &unselect_key)
+      && cancel_key.accel_key != 0
+      && cancel_key.accel_key == unselect_key.accel_key
+      && cancel_key.accel_mods == unselect_key.accel_mods)
     return FALSE;
 
   return thunar_window_action_cancel_search (window);
