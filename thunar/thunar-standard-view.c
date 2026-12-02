@@ -525,7 +525,7 @@ struct _ThunarStandardViewPrivate
   /* current search query, used to allow switching between views with different (or NULL) search queries */
   gchar *search_query;
 
-  gboolean search_subfolders;
+  gint search_subfolders;
 
   /* if you are wondering why we don't check if search_query is NULL instead of adding a new variable,
    * we don't want to show the spinner when the search query is empty (i.e. "") */
@@ -1796,6 +1796,8 @@ thunar_standard_view_set_current_directory (ThunarNavigator *navigator,
   /* get the current directory */
   if (standard_view->priv->current_directory == current_directory)
     return;
+
+  standard_view->priv->search_subfolders = -1;
 
   /* store the current scroll position */
   if (current_directory != NULL)
@@ -5305,7 +5307,7 @@ thunar_standard_view_get_search_query (ThunarStandardView *standard_view)
 
 
 
-gboolean
+gint
 thunar_standard_view_get_search_subfolders (ThunarStandardView *standard_view)
 {
   return standard_view->priv->search_subfolders;
