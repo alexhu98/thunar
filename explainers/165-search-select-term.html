@@ -117,7 +117,7 @@
   <p class="intro" data-k="intro">One branch of <code>thunar_window_search_in_scope</code> in <code>thunar/thunar-window.c</code> changes, plus a small new function in the location bar and the location entry that selects the search term. <code>verify/165.sh</code> tests it, and one check in <code>verify/149.sh</code> is rewritten for the new behaviour.</p>
 
   <section class="sub" id="flow">
-  <div class="diagram" role="img" aria-label="During a search, Ctrl+F or Ctrl+Shift+F, or their Go menu items, save the folder's subfolder choice and restart the search once per press when the folder is loaded, and select the term after the Search prefix. Typing then replaces the term and the search runs again; Esc or the toolbar Search button still end the search.">
+  <div class="diagram" role="img" aria-label="During a search, Ctrl+F or Ctrl+Shift+F, or their Go menu items, save the folder's subfolder choice when its info is loaded, sync the Include subfolders toggle and restart the search once only when the toggle flipped, and select the term after the Search prefix. Typing then replaces the term and the search runs again; Esc or the toolbar Search button still end the search.">
   <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -139,23 +139,23 @@
       <text x="286" y="90" class="t">Scope saved</text>
       <text x="286" y="114" class="b">subfolders on or off,</text>
       <text x="286" y="134" class="b">on every press, if</text>
-      <text x="286" y="154" class="b">the folder is loaded</text>
+      <text x="286" y="154" class="b">its info is loaded</text>
       <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
     </g>
     <g data-k="3">
       <rect class="box-pr" x="520" y="60" width="210" height="120" rx="10"/>
-      <text x="536" y="90" class="t">Restart once</text>
-      <text x="536" y="114" class="b">with each save, in</text>
-      <text x="536" y="134" class="b">the new scope; the</text>
-      <text x="536" y="154" class="b">term stays as it was</text>
+      <text x="536" y="90" class="t">Restart on flip</text>
+      <text x="536" y="114" class="b">toggle synced; only</text>
+      <text x="536" y="134" class="b">if it flipped, the</text>
+      <text x="536" y="154" class="b">search restarts once</text>
       <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
     </g>
     <g data-k="4">
       <rect class="box-pr" x="770" y="60" width="210" height="120" rx="10"/>
       <text x="786" y="90" class="t">Term selected</text>
-      <text x="786" y="114" class="b">toggle synced, entry</text>
-      <text x="786" y="134" class="b">shown and focused,</text>
-      <text x="786" y="154" class="b">text after Search:</text>
+      <text x="786" y="114" class="b">entry shown and</text>
+      <text x="786" y="134" class="b">focused, the text</text>
+      <text x="786" y="154" class="b">after Search:</text>
       <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
     </g>
     <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
@@ -211,10 +211,11 @@
   <div class="lane-h" style="color:var(--accent)">① Ctrl+F or Ctrl+Shift+F during a search</div>
   <ol class="steps">
     <li data-k="1"><b>You press a key.</b> Ctrl+F, or Go &gt; Search in Subfolders..., asks for the search with subfolders. Ctrl+Shift+F, or Go &gt; Search for Files..., asks for the current folder only. All four go through <code>thunar_window_search_in_scope</code>, whose “a search is already open” branch used to call <code>thunar_window_action_cancel_search</code>. That call is kept only for the toolbar button.</li>
-    <li data-k="2"><b>Scope saved.</b> If the folder's file info is loaded (<code>thunar_file_check_loaded</code>), <code>thunar_file_set_search_subfolders</code> saves its subfolder choice, on for Ctrl+F and off for Ctrl+Shift+F, the same way it does with no search open. It is saved on every press, even when the choice didn't change. For a folder that isn't loaded, nothing is saved and the search isn't restarted.</li>
-    <li data-k="3"><b>Restart once.</b> Right after the save, <code>thunar_window_restart_search</code> runs the same term again in the chosen scope, once per press, even when the scope didn't change. An earlier version restarted only when the scope differed from the folder's saved choice, which could skip a needed restart (CI's review finding R1).</li>
-    <li data-k="4"><b>Term selected.</b> The location toolbar is shown if it was hidden, as the other search paths do. The new <code>thunar_location_bar_select_search_term</code> calls the new <code>thunar_location_entry_select_search_term</code>, which sets the Include subfolders toggle to match without firing its handler, focuses the path entry and selects from the end of <code>Search: </code> to the end of the text.</li>
+    <li data-k="2"><b>Scope saved.</b> If the folder's file info is already loaded (<code>thunar_file_get_info</code> returns it, without reading anything from disk), <code>thunar_file_set_search_subfolders</code> saves its subfolder choice, on for Ctrl+F and off for Ctrl+Shift+F, the same way it does with no search open. It is saved on every press, even when the choice didn't change. For a folder without its info, nothing is saved. An earlier version checked with <code>thunar_file_check_loaded</code>, which could load the info from disk while you wait (CI's review finding R5).</li>
+    <li data-k="3"><b>Restart on flip.</b> The window then calls the new <code>thunar_location_bar_select_search_term</code>, which calls the new <code>thunar_location_entry_select_search_term</code>. It remembers whether the Include subfolders toggle was pressed, sets the toggle from the folder's saved choice without firing its handler, and calls <code>thunar_window_restart_search</code> only when the toggle flipped. The toggle shows the scope the running search uses, so the search restarts once, in the new scope, when the scope changes, and not at all when it doesn't; the term stays as it was. That is how <code>thunar_location_entry_subfolders_toggled</code> already restarts the search from the entry when the toggle is clicked.</li>
+    <li data-k="4"><b>Term selected.</b> The location toolbar is shown if it was hidden, as the other search paths do. <code>thunar_location_entry_select_search_term</code> then focuses the path entry and selects from the end of <code>Search: </code> to the end of the text.</li>
   </ol>
+  <div class="note" data-k="why3"><b>Why the toggle decides:</b> The first version compared the requested scope with the folder's saved choice, a shared setting that can change elsewhere, so a needed restart could be skipped (CI's review finding R1). CI's fix then restarted on every press, rerunning the whole search even when the scope didn't change (R4). Comparing with the toggle answers both.</div>
   <div class="lane-h" style="color:var(--merge)">② Then, as before</div>
   <ol class="steps" start="5" style="counter-reset: s 4">
     <li data-k="5"><b>You type.</b> The typed text replaces the selected term; the <code>Search: </code> prefix isn't selected, so it stays. Typing <code>new</code> over <code>match</code> gives <code>Search: new</code>, not <code>Search: matchnew</code>.</li>
@@ -226,24 +227,38 @@
 
   <section class="sub" id="parts">
   <h3 class="sec">A closer look at the change</h3>
+<p data-k="diffwin" style="margin:0 0 8px">In <code>thunar_window_search_in_scope</code>, <code>thunar/thunar-window.c</code>, during a search:</p>
 <pre data-k="diff"><span class="add">  else if (scope == THUNAR_WINDOW_SEARCH_SAVED)</span>
     thunar_window_action_cancel_search (window);
 <span class="add">  else</span>
 <span class="add">    {</span>
-<span class="add">      gboolean subfolders = scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS;</span>
-<span class="add">      if (window-&gt;current_directory != NULL &amp;&amp; thunar_file_check_loaded (window-&gt;current_directory))</span>
-<span class="add">        {</span>
-<span class="add">          thunar_file_set_search_subfolders (window-&gt;current_directory, subfolders);</span>
-<span class="add">          thunar_window_restart_search (window);</span>
-<span class="add">        }</span>
+<span class="add">      if (window-&gt;current_directory != NULL &amp;&amp; thunar_file_get_info (window-&gt;current_directory) != NULL)</span>
+<span class="add">        thunar_file_set_search_subfolders (window-&gt;current_directory, scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS);</span>
+<span class="add"></span>
 <span class="add">      gtk_widget_show (window-&gt;location_toolbar);</span>
 <span class="add">      thunar_location_bar_select_search_term (THUNAR_LOCATION_BAR (window-&gt;location_bar));</span>
 <span class="add">    }</span></pre>
+<p data-k="diffentry" style="margin:14px 0 8px">The new function in <code>thunar/thunar-location-entry.c</code>:</p>
+<pre data-k="diff2"><span class="add">void</span>
+<span class="add">thunar_location_entry_select_search_term (ThunarLocationEntry *entry)</span>
+<span class="add">{</span>
+<span class="add">  gboolean   was_active = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (entry-&gt;subfolders_button));</span>
+<span class="add">  GtkWidget *window;</span>
+<span class="add"></span>
+<span class="add">  thunar_location_entry_sync_subfolders_button (entry);</span>
+<span class="add"></span>
+<span class="add">  window = gtk_widget_get_toplevel (GTK_WIDGET (entry));</span>
+<span class="add">  if (was_active != gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (entry-&gt;subfolders_button)) &amp;&amp; THUNAR_IS_WINDOW (window))</span>
+<span class="add">    thunar_window_restart_search (THUNAR_WINDOW (window));</span>
+<span class="add"></span>
+<span class="add">  gtk_widget_grab_focus (entry-&gt;path_entry);</span>
+<span class="add">  gtk_editable_select_region (GTK_EDITABLE (entry-&gt;path_entry), g_utf8_strlen (thunar_util_get_search_prefix (), -1), -1);</span>
+<span class="add">}</span></pre>
   <div class="table-wrap" style="margin-top:14px">
   <table>
     <tr><th>You press</th><th>No search open</th><th>During a search, before</th><th>During a search, after</th></tr>
-    <tr data-k="k1"><td>Ctrl+F, or Go &gt; Search in Subfolders...</td><td>New empty search with subfolders (unchanged)</td><td>Search closed</td><td>Search kept, subfolders on, term selected</td></tr>
-    <tr data-k="k2"><td>Ctrl+Shift+F, or Go &gt; Search for Files...</td><td>New empty search of this folder (unchanged)</td><td>Search closed</td><td>Search kept, this folder only, term selected</td></tr>
+    <tr data-k="k1"><td>Ctrl+F, or Go &gt; Search in Subfolders...</td><td>New empty search with subfolders (unchanged)</td><td>Search closed</td><td>Search kept, subfolders on, restarted only if that changed the scope, term selected</td></tr>
+    <tr data-k="k2"><td>Ctrl+Shift+F, or Go &gt; Search for Files...</td><td>New empty search of this folder (unchanged)</td><td>Search closed</td><td>Search kept, this folder only, restarted only if that changed the scope, term selected</td></tr>
     <tr data-k="k3"><td>Esc in the entry or the file list</td><td>—</td><td>Search closed</td><td>Search closed (unchanged)</td></tr>
     <tr data-k="k4"><td>Toolbar Search button</td><td>Search opens with the folder's saved choice (unchanged)</td><td>Search closed</td><td>Search closed (unchanged)</td></tr>
   </table>
@@ -253,11 +268,12 @@
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
-├── thunar-window.c                       # search_in_scope: during a search, save the scope and
-│                                         # restart once (loaded folder), select the term
+├── thunar-window.c                       # search_in_scope: during a search, save the scope
+│                                         # (folder info loaded, no disk reads), select the term
 ├── thunar-location-bar.c, .h             # new thunar_location_bar_select_search_term
-└── thunar-location-entry.c, .h           # new thunar_location_entry_select_search_term:
-                                          # sync the toggle, focus, select after "Search: "
+└── thunar-location-entry.c, .h           # new thunar_location_entry_select_search_term: sync the
+                                          # toggle, restart once only if it flipped, focus,
+                                          # select after "Search: "
 verify/
 ├── 149.sh                                # Ctrl+F during a Ctrl+Shift+F search now keeps it
 └── 165.sh                                # new test: select and folder pairs, 4 shots, 9 checks,
@@ -273,12 +289,12 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session's cloud container built, installed and ran every test on <code>2e4edac</code>, and audited the screenshots, before any fix. A local code review led to the fixes in <code>55b86cc</code>, and CI built and tested the head with them, <code>96d2d44</code>. CI's review of it led to the fixes in <code>be06c19</code> and <code>115a00d</code>, which haven't been through CI yet.</p>
+  <p class="intro" data-k="intro">The building session's cloud container built, installed and ran every test on <code>2e4edac</code>, and audited the screenshots, before any fix. A local code review led to the fixes in <code>55b86cc</code>, and CI built and tested the head with them, <code>96d2d44</code>. CI's first review of it led to the fixes in <code>be06c19</code> and <code>115a00d</code>; CI's second review, of <code>115a00d</code>, led to the fixes in <code>a58c9d7</code>. CI's build and verify of those fixes haven't reported yet.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 references</h3>
   <div class="grid">
-    <div class="card" data-k="r1"><h3>The Include subfolders toggle</h3><p><code>thunar_location_entry_subfolders_toggled</code> already saves the folder's choice and restarts the search when the toggle is clicked; this PR does the same from the keys. <code>sync_subfolders_button</code> sets the toggle without re-firing it.</p></div>
+    <div class="card" data-k="r1"><h3>The Include subfolders toggle</h3><p><code>thunar_location_entry_subfolders_toggled</code> already saves the folder's choice and restarts the search from the entry when the toggle is clicked; the keys now restart it from the entry too, only when they flip the toggle. <code>sync_subfolders_button</code> sets the toggle without re-firing it.</p></div>
     <div class="card" data-k="r2"><h3>verify/149.sh</h3><p>The test of #149, which split Ctrl+F and Ctrl+Shift+F by scope. Its check that Ctrl+F during a search ends it asserted the old behaviour; it now checks the search is kept with both matches.</p></div>
     <div class="card" data-k="r3"><h3>The search prefix</h3><p><code>thunar_util_get_search_prefix</code> returns the translated <code>Search: </code>, so the selection starts at its length in characters, counted with <code>g_utf8_strlen</code>.</p></div>
   </div>
@@ -301,13 +317,15 @@ explainers/
     <tr data-k="c10"><td>CI build</td><td>CI's build job on <code>96d2d44</code>, with the local review fixes</td><td class="ok">passed</td></tr>
     <tr data-k="c11"><td>CI verify</td><td>CI's verify job on <code>96d2d44</code>: <code>verify/149.sh</code>, <code>verify/165.sh</code> and the smoke test, partial: 3 of 40 tests; 149 took 74 s, 165 88 s, smoke 18 s; <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444708">verify comment</a></td><td class="ok">3 of 3 pass</td></tr>
     <tr data-k="c12"><td>CI explainer</td><td>CI's explainer job on <code>96d2d44</code>: rendered this page and ran <code>make-video.py status</code></td><td class="ok">rendered; narration current</td></tr>
+    <tr data-k="c17"><td>CI explainer, again</td><td>CI's explainer job on <code>7b960f7</code>, the explainer commit on top of <code>115a00d</code></td><td class="ok">rendered; narration current</td></tr>
     <tr data-k="c13"><td>CI's screenshots, #1 to #7</td><td><code>/visual-verify pr:166</code> on CI's shots from <code>96d2d44</code></td><td class="no">not run yet</td></tr>
-    <tr data-k="c14"><td>The fixes for R1, R2 and R3, <code>be06c19</code> and <code>115a00d</code></td><td>Not built or tested here; CI builds, tests and reviews them on their push</td><td class="no">not run yet</td></tr>
+    <tr data-k="c14"><td>CI build and verify of the fixes for R1 to R5, <code>be06c19</code>, <code>115a00d</code> and <code>a58c9d7</code></td><td>CI's build and verify of <code>7b960f7</code> and of the head, <code>a58c9d7</code></td><td class="no">not in yet</td></tr>
+    <tr data-k="c18"><td>Local build and verify of the head, <code>a58c9d7</code></td><td><code>dpkg-buildpackage</code> and <code>verify-proof.sh</code> in the cloud container</td><td class="no">running; no result yet</td></tr>
     <tr data-k="c15"><td>All 40 tests on CI, <code>Verify: full</code></td><td>The trailer goes on once review is clean</td><td class="no">not run yet</td></tr>
     <tr data-k="c16"><td>Split view and a translated prefix</td><td>No test runs a split-view search or a non-English locale</td><td class="no">not run</td></tr>
   </table>
   </div>
-  <div class="note" data-k="local">Rows 1 to 9 ran locally on <code>2e4edac</code>, before every fix, so they don't cover the toggle checks R3 added. Rows 10 to 12 are CI's, on <code>96d2d44</code>, before the fixes for R1, R2 and R3.</div>
+  <div class="note" data-k="local">Rows 1 to 9 ran locally on <code>2e4edac</code>, before every fix, so they don't cover the toggle checks R3 added. Rows 10 to 12 are CI's, on <code>96d2d44</code>, before the fixes for R1 to R5. Row 13 checked only this page and its narration.</div>
   </section>
 
   <section class="sub" id="review">
@@ -322,9 +340,15 @@ explainers/
   </ul>
   <p data-k="ci">CI's first review, of <code>96d2d44</code> at <code>high</code> (Opus 5.5, 6 minutes, <a href="https://github.com/alexhu98/thunar/actions/runs/46813555509">run 46813555509</a>), found 3 things, all fixed; see its <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444481">code review comment</a>.</p>
   <ul class="tight">
-    <li data-k="r1"><b>R1, medium, confirmed; fixed by CI in <code>be06c19</code>:</b> whether to restart was decided by comparing the requested scope with the folder's shared saved choice, not the running search's scope, so a needed restart could be skipped while the toggle showed the new scope. Ctrl+F and Ctrl+Shift+F during a search now always save the scope and restart the search, once per press.</li>
-    <li data-k="r2"><b>R2, low, plausible; fixed in <code>115a00d</code>:</b> for a folder whose file info isn't loaded, the save did nothing, yet the search restarted. The save and the restart now run only when <code>thunar_file_check_loaded</code> says the folder is loaded.</li>
-    <li data-k="r3"><b>R3, low, confirmed; fixed in <code>115a00d</code>:</b> <code>verify/165.sh</code> never checked the Include subfolders toggle. <code>xdotool</code> can't read it, so the test clicks it: after Ctrl+F (toggle on) a click lists only <code>match-top.txt</code>; after Ctrl+Shift+F (toggle off) it lists <code>match-top.txt</code> and <code>deep/match-deep.txt</code>. A toggle out of sync would list the opposite.</li>
+    <li data-k="r1"><b>R1, medium, confirmed; fixed by CI in <code>be06c19</code>, reworked in <code>a58c9d7</code>:</b> whether to restart was decided by comparing the requested scope with the folder's shared saved choice, not the running search's scope, so a needed restart could be skipped while the toggle showed the new scope. CI's fix restarted on every press; the search now restarts when the toggle, the running search's scope, flips.</li>
+    <li data-k="r2"><b>R2, low; fixed in <code>115a00d</code>:</b> for a folder whose file info isn't loaded, the save did nothing, yet the search restarted. The save now runs only for a folder whose info is loaded, and the restart only when the toggle flips. CI's second review marked R2 unconfirmed.</li>
+    <li data-k="r3"><b>R3, low, confirmed; fixed in <code>115a00d</code>, resolved by CI's second review:</b> <code>verify/165.sh</code> never checked the Include subfolders toggle. <code>xdotool</code> can't read it, so the test clicks it: after Ctrl+F (toggle on) a click lists only <code>match-top.txt</code>; after Ctrl+Shift+F (toggle off) it lists <code>match-top.txt</code> and <code>deep/match-deep.txt</code>. A toggle out of sync would list the opposite.</li>
+  </ul>
+  <p data-k="ci2">CI's second review, of <code>115a00d</code> and the commits since <code>96d2d44</code>, at <code>high</code> (Opus 5.5, 5 minutes, <a href="https://github.com/alexhu98/thunar/actions/runs/46814607818">run 46814607818</a>), found 3 more: two fixed in <code>a58c9d7</code>, one accepted. The same <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444481">code review comment</a> lists them.</p>
+  <ul class="tight">
+    <li data-k="r4"><b>R4, medium, confirmed; fixed in <code>a58c9d7</code>:</b> CI's R1 fix made Ctrl+F and Ctrl+Shift+F during a search rerun the whole search on every press, even when the scope didn't change. The window now only saves the folder's choice; the entry restarts the search only when syncing the toggle flips it.</li>
+    <li data-k="r5"><b>R5, low, plausible; fixed in <code>a58c9d7</code>:</b> the <code>thunar_file_check_loaded</code> check could load the folder's info from disk while you wait. It now checks <code>thunar_file_get_info</code>, which reads nothing.</li>
+    <li data-k="r6"><b>R6, low, plausible; accepted, not changed:</b> <code>verify/165.sh</code> clicks the toggle at a fixed spot, 60 pixels from the right edge and 45 from the top. <code>verify/149.sh</code> and <code>verify/21.sh</code> already click it there, in CI's fixed Xvfb screen. A <code>Review-accept</code> trailer will close it.</li>
   </ul>
   </section>
 
@@ -333,8 +357,8 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI's build, verify (165, 149 and the smoke test) and explainer on the head with <code>115a00d</code></td><td>That commit hasn't been through CI yet</td><td class="open">on its push to PR #166</td></tr>
-    <tr data-k="a2"><td>CI's code review of that push at <code>high</code></td><td>Only the review of <code>96d2d44</code> has run</td><td class="open">on that push</td></tr>
+    <tr data-k="a1"><td>CI's build, verify (165, 149 and the smoke test) and explainer on the head, <code>a58c9d7</code></td><td>Its results aren't in yet</td><td class="open">on its CI run for PR #166</td></tr>
+    <tr data-k="a2"><td>CI's code review of <code>a58c9d7</code> at <code>high</code></td><td>The reviews of <code>96d2d44</code> and <code>115a00d</code> have run</td><td class="open">on that run</td></tr>
     <tr data-k="a3"><td>The audit of CI's own screenshots, <code>/visual-verify pr:166</code></td><td>Not run yet for the 7 shots from <code>96d2d44</code></td><td class="open">after each CI verify run</td></tr>
     <tr data-k="a4"><td>All 40 tests on the final head, with <code>Verify: full</code></td><td>The trailer goes on once review is clean</td><td class="open">before the merge</td></tr>
     <tr data-k="a5"><td>Your own searches on Zorin OS</td><td>The tests drive Thunar with <code>xdotool</code> under Xvfb</td><td class="open">when you install the next build</td></tr>
@@ -347,7 +371,7 @@ explainers/
   <ul class="tight">
     <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/166">PR #166</a> → “Files changed”, or <a href="https://github.com/alexhu98/thunar/compare/main...165-search-select-term">main…165-search-select-term</a></li>
     <li data-k="l2">The issue: <a href="https://github.com/alexhu98/thunar/issues/165">#165</a></li>
-    <li data-k="l3">CI's <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444481">code review comment</a>, its review <a href="https://github.com/alexhu98/thunar/actions/runs/46813555509">run 46813555509</a>, and its <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444708">verify comment</a> with the screenshots: 149's #1 to #4, 165's select pair #5 and folder pair #6, the smoke test #7</li>
+    <li data-k="l3">CI's <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444481">code review comment</a>, its review runs <a href="https://github.com/alexhu98/thunar/actions/runs/46813555509">46813555509</a> and <a href="https://github.com/alexhu98/thunar/actions/runs/46814607818">46814607818</a>, and its <a href="https://github.com/alexhu98/thunar/pull/166#issuecomment-7335444708">verify comment</a> with the screenshots: 149's #1 to #4, 165's select pair #5 and folder pair #6, the smoke test #7</li>
   </ul>
   </section>
   </section>
@@ -423,7 +447,8 @@ explainers/
     <div data-k="verify"><dt>verify/149.sh, 165.sh</dt><dd>Test scripts CI runs: they drive Thunar with xdotool, check the files it lists and take screenshots.</dd></div>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen, so Thunar's windows can run and be photographed without a monitor.</dd></div>
     <div data-k="full"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every verify test, not only the PR's own.</dd></div>
-    <div data-k="rfind"><dt>R1, R2, R3</dt><dd>Findings of CI's code review, numbered across the PR.</dd></div>
+    <div data-k="rfind"><dt>R1 to R6</dt><dd>Findings of CI's code review, numbered across the PR.</dd></div>
+    <div data-k="accept"><dt>Review-accept</dt><dd>A commit trailer that closes a CI review finding as accepted, kept on purpose.</dd></div>
     <div data-k="sfind"><dt>S1</dt><dd>A local code review finding the review agent left for the session, fixed here by hand.</dd></div>
     <div data-k="vv"><dt>/visual-verify</dt><dd>A check that each screenshot shows what the test says it proves.</dd></div>
   </dl>
