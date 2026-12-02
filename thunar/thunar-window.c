@@ -5771,14 +5771,16 @@ thunar_window_search_in_scope (ThunarWindow           *window,
     {
       gboolean subfolders = scope == THUNAR_WINDOW_SEARCH_SUBFOLDERS;
 
-      if (window->current_directory != NULL
-          && subfolders != thunar_file_search_includes_subfolders (window->current_directory,
-                                                                   thunar_file_get_recursive_search_mode (window->current_directory)))
+      if (window->current_directory != NULL)
         {
+          gboolean changed = subfolders != thunar_file_search_includes_subfolders (window->current_directory, thunar_file_get_recursive_search_mode (window->current_directory));
+
           thunar_file_set_search_subfolders (window->current_directory, subfolders);
-          thunar_window_restart_search (window);
+          if (changed)
+            thunar_window_restart_search (window);
         }
 
+      gtk_widget_show (window->location_toolbar);
       thunar_location_bar_select_search_term (THUNAR_LOCATION_BAR (window->location_bar));
     }
 

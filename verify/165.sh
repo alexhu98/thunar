@@ -96,16 +96,22 @@ results_are replace new-deep.txt new-top.txt
 go "$WORK/top"
 press ctrl+shift+f
 type_term match
-press alt+g
-press u
+focus "$WID"
+xdotool key alt+g
+sleep 1
+xdotool key u
+sleep 1.5
 type_term new
 results_are go-subfolders new-deep.txt new-top.txt
 
 go "$WORK/top"
 press ctrl+f
 type_term new
-press alt+g
-press s
+focus "$WID"
+xdotool key alt+g
+sleep 1
+xdotool key s
+sleep 1.5
 results_are go-folder new-top.txt
 
 go "$WORK/top"
