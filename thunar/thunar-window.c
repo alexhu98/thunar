@@ -4230,11 +4230,6 @@ thunar_window_resume_search (ThunarWindow *window,
     gtk_widget_show (window->catfish_search_button);
   thunar_action_manager_set_searching (window->action_mgr, TRUE);
 
-  if (window->current_directory != NULL
-      && thunar_standard_view_get_search_subfolders (THUNAR_STANDARD_VIEW (window->view))
-         != thunar_file_search_includes_subfolders (window->current_directory, thunar_file_get_recursive_search_mode (window->current_directory)))
-    thunar_window_restart_search (window);
-
   /* the check is useless as long as the workaround is in place */
   if (THUNAR_IS_DETAILS_VIEW (window->view))
     thunar_details_view_set_location_column_visible (THUNAR_DETAILS_VIEW (window->view), TRUE);
