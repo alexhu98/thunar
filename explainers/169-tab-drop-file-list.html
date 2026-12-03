@@ -293,7 +293,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the debs, ran every verify test once and test 169 again after fixing the test itself. CI then built and tested each push, and its review fixed 2 findings in its own commit. The crash was not reproduced here; its cause comes from the issue's reading of the owner's crash.</p>
+  <p class="intro" data-k="intro">The building session built the debs, ran every verify test once and test 169 again after fixing the test itself. CI then built and tested each push, and its two reviews fixed 3 findings in its own commits. The crash was not reproduced here; its cause comes from the issue's reading of the owner's crash.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -313,13 +313,13 @@ explainers/
     <tr data-k="c2"><td>Every verify test, first run</td><td>The building session: <code>verify-proof.sh run</code> against that build, with the first draft of test 169</td><td class="no">41 of 42 pass</td></tr>
     <tr data-k="c3"><td>Why 169 failed</td><td>"could not find the tab bar": the draft typed into the left pane. The test now makes the right pane active first, and counts only windows titled "… - Thunar", since GTK leaves 1×1 drag helper windows</td><td class="ok">test fixed, no C change</td></tr>
     <tr data-k="c4"><td>Smoke test and 169, after that fix</td><td>The building session: <code>verify-proof.sh run 169</code>, same build, with always split view, per-folder settings and always show tabs on</td><td class="ok">2 of 2 pass (12 s, 61 s)</td></tr>
-    <tr data-k="c14"><td>CI on the PR's head</td><td>CI run 47019122597 on <code>6de3aba</code>, which includes CI's fix commit: build, then verify ran the smoke test and 169; explainer, review and summary also passed</td><td class="ok">2 of 2 pass (16 s, 64 s)</td></tr>
+    <tr data-k="c14"><td>CI on the PR's head</td><td>CI on <code>266a173</code>, CI's second fix commit (R7): build, verify, explainer, review and summary passed; review-report skipped, as it does on CI's own fix commit</td><td class="ok">5 of 5 checks pass</td></tr>
     <tr data-k="c5"><td>A file dropped on the other pane's file list</td><td>Test 169 drags f.txt from bravo, in the right pane, onto the left pane's alpha</td><td class="ok">in alpha, gone from bravo</td></tr>
     <tr data-k="c6"><td>A tab dropped on the other pane's file list</td><td>Test 169 drags the right pane's charlie tab onto the left file list</td><td class="ok">1 window; left: charlie, right: bravo</td></tr>
     <tr data-k="c7"><td>A pane's last tab</td><td>Test 169 drags bravo, the right pane's only tab, onto the left file list, then clicks across the tab bar</td><td class="ok">1 window, tabs alpha, charlie, bravo</td></tr>
     <tr data-k="c8"><td>A tab on its own pane's file list</td><td>Test 169 drags bravo onto its own file list, then clicks each tab</td><td class="ok">1 window, same tab order</td></tr>
     <tr data-k="c9"><td>A tab dropped outside the window</td><td>Test 169 drags bravo past the window's right edge</td><td class="ok">new window on bravo, Thunar running</td></tr>
-    <tr data-k="c10"><td>The new window is a single pane</td><td>Test 169, since CI's fix R2: Ctrl+W in the new window must close it; with split view it would close a pane instead. CI run 47019122597 on <code>6de3aba</code></td><td class="ok">window closed, passed</td></tr>
+    <tr data-k="c10"><td>The new window is a single pane</td><td>Test 169, since CI's fix R2: Ctrl+W in the new window must close it; with split view it would close a pane instead. CI's fix R7 closed a way this check could pass wrongly; CI's verify on <code>266a173</code></td><td class="ok">window closed, passed</td></tr>
     <tr data-k="c11"><td>The other 40 tests after the test fix</td><td>Only the smoke test and 169 re-ran; the build was the same, so the other results above still apply to this code</td><td class="no">not re-run</td></tr>
     <tr data-k="c12"><td>The crash on the unfixed build</td><td>Test 169 was not run against <code>main</code>'s build, so the crash was not reproduced here</td><td class="no">not run</td></tr>
     <tr data-k="c13"><td>The screenshots</td><td><code>/visual-verify</code> audits CI's shots after the push</td><td class="no">not run</td></tr>
@@ -334,10 +334,24 @@ explainers/
     <li data-k="b1"><b>S1, outside this diff:</b> a pane's only tab dropped on its own pane's scrollbar or frame, rather than its file list, still goes through GTK's own notebook move, which can close the split or the window. That is upstream GTK and Thunar behaviour, and you chose to leave it, with no follow-up issue.</li>
     <li data-k="b2"><b>S2, the explainer:</b> the PR had no explainer yet. This page fixes that.</li>
   </ul>
-  <p data-k="ci">CI's review of <code>fbd391a</code>, at high, found 2 findings, and CI fixed both in its own commit <code>6de3aba</code>, now part of the PR. The code review comment on <a href="https://github.com/alexhu98/thunar/pull/170">PR #170</a> lists them.</p>
+  <p data-k="ci">CI reviewed the code twice, at high: <code>fbd391a</code> gave R1 to R6, and <code>104ee4e</code> gave R7 to R10. CI fixed R1, R2 and R7 in its own commits <code>6de3aba</code> and <code>266a173</code>, now part of the PR. The rest are accepted, closed by this page's commit's <code>Review-accept</code> trailer. The code review comment on <a href="https://github.com/alexhu98/thunar/pull/170">PR #170</a> lists them all.</p>
   <ul class="tight">
     <li data-k="r1"><b>R1, the window:</b> the page-added handler switched panes before GTK made the moved tab current, so the window briefly showed the target pane's old tab. Now it only marks that pane as selected (step 4).</li>
     <li data-k="r2"><b>R2, the test:</b> the claim that the new window is a single pane wasn't asserted. Test 169 now presses Ctrl+W there and checks that the window closes.</li>
+    <li data-k="r7"><b>R7, the test:</b> under <code>set -o pipefail</code>, piping the window list into <code>grep -q</code> could fail with SIGPIPE (exit 141) and make the Ctrl+W check pass wrongly. CI's fix hands <code>grep</code> the list as a string instead.</li>
+  </ul>
+  <p data-k="owner">You accepted the first review's 4 unconfirmed low findings as intended:</p>
+  <ul class="tight">
+    <li data-k="r3"><b>R3, another window:</b> a tab dropped on another Thunar window's file list moves into that window, as a drop on that window's tab bar already does.</li>
+    <li data-k="r4"><b>R4, the cursor:</b> a move cursor shows over the tab's own file list while the drop does nothing. Accepting the drag is what stops GTK opening a new window.</li>
+    <li data-k="r5"><b>R5, the new window:</b> a window opened for a dragged-out tab is not split, as you decided in the issue.</li>
+    <li data-k="r6"><b>R6, the last tab:</b> in split view, a pane's only tab dragged outside the window does nothing. That is existing behaviour the issue keeps.</li>
+  </ul>
+  <p data-k="low">The second review's 3 low, plausible findings are accepted, not fixed:</p>
+  <ul class="tight">
+    <li data-k="r8"><b>R8, the highlight:</b> the page-added handler highlights the pane without a split-view guard. That can't happen: a tab is only added to the pane that isn't selected when both panes exist.</li>
+    <li data-k="r9"><b>R9, the view:</b> the window's view stays on the source pane until a later page switch. GTK always makes the moved tab current right after inserting it, so that switch always follows.</li>
+    <li data-k="r10"><b>R10, the message:</b> the Ctrl+W failure message names forced split view as the cause. The rest of the test rules out the other causes.</li>
   </ul>
   </section>
 
@@ -346,7 +360,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>Every test on the final head, and the screenshot audit</td><td>CI runs all tests only on the head marked <code>Verify: full</code>, pushed once the PR is otherwise ready; the audit follows CI's shots</td><td class="open">before the merge</td></tr>
+    <tr data-k="a1"><td>Every test on the final head, and the screenshot audit</td><td>CI runs all tests only on a head marked <code>Verify: full</code>; this page's commit carries it, and the audit follows CI's shots</td><td class="open">before the merge</td></tr>
     <tr data-k="a2"><td>Your own tab drags on Zorin OS, with your settings</td><td>Needs the next build installed on your machine</td><td class="open">after the merge</td></tr>
   </table>
   </div>
