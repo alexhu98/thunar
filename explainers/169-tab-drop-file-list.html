@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #170 Tab drop</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #170: A tab dropped on the other pane's file list moves there, without the crash</h1>
+  <p class="lead" data-k="lead">Branch <code>169-tab-drop-file-list</code> → <code>main</code>, closes #169. In split view, dropping a tab on the other pane's file list now moves the tab into that pane, the same as dropping it on that pane's tab bar, and a tab dropped outside the window opens a new window without crashing Thunar.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing depends on #169</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">The file list now lets a tab drag from the other pane pass through to that pane's tab notebook, swallows a tab dropped on its own pane, and a window opened for a detached tab is no longer forced into split view. Three C files change, and the new test 169 checks each case.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="A tab dropped on the other pane's file list passes through the view to that pane's notebook, which moves it and makes its pane active; dropped on its own pane's file list nothing moves; dropped outside the window it opens a new window that is no longer forced into split view">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Dropped on the other pane's file list</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Drag a tab</text>
+      <text x="36" y="114" class="b">from the right pane</text>
+      <text x="36" y="134" class="b">onto the left</text>
+      <text x="36" y="154" class="b">pane's file list</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">View steps aside</text>
+      <text x="286" y="114" class="m">drag_motion/drop</text>
+      <text x="286" y="134" class="b">a tab from another</text>
+      <text x="286" y="154" class="b">pane: return FALSE</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Notebook takes it</text>
+      <text x="536" y="114" class="b">same tab group, so</text>
+      <text x="536" y="134" class="b">GTK moves the tab</text>
+      <text x="536" y="154" class="b">as on the tab bar</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Pane turns active</text>
+      <text x="786" y="114" class="m">page_added</text>
+      <text x="786" y="134" class="b">selects that pane;</text>
+      <text x="786" y="154" class="b">GTK shows the tab</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+
+    <path d="M500,226 V390" style="stroke:var(--line);stroke-width:2;stroke-dasharray:4 5;fill:none"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--accent)">② On its own pane's file list</text>
+    <g data-k="5">
+      <rect class="box-pr" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">View keeps it</text>
+      <text x="36" y="314" class="b">a tab from its own</text>
+      <text x="36" y="334" class="b">pane is accepted</text>
+      <text x="36" y="354" class="b">as a move</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-pr" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Nothing moves</text>
+      <text x="286" y="314" class="b">drop finished as</text>
+      <text x="286" y="334" class="b">failed: no move,</text>
+      <text x="286" y="354" class="b">no new window</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="520" y="244" style="fill:var(--accent)">③ Outside the window</text>
+    <g data-k="7">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">New window</text>
+      <text x="536" y="314" class="b">GTK asks for one;</text>
+      <text x="536" y="334" class="b">Thunar opens it</text>
+      <text x="536" y="354" class="b">with no folder yet</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <g data-k="8">
+      <rect class="box-pr" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">No forced split</text>
+      <text x="786" y="314" class="b">split view skipped</text>
+      <text x="786" y="334" class="b">with no folder, so</text>
+      <text x="786" y="354" class="b">no NULL, no crash</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">8</text>
+    </g>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>changed by this PR</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>GTK or Thunar, unchanged</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">In split view, Thunar shows two panes side by side. Each pane is a GTK notebook: a row of tabs over the folder of the current tab. Both notebooks are in one tab group, <code>thunar-tabs</code>, so you could already drag a tab onto the other pane's tab bar to move it there. The file list below the tabs, though, only knew file drops. It refused a tab, and GTK treats a refused tab drop as "dropped nowhere": it asks Thunar for a new window to hold the tab.</p>
+  <p data-k="crash">That new window crashed Thunar for the owner, who has "always enable split view" and per-folder view settings on. The window opens with no folder yet, split view was forced on anyway, and the per-folder settings then read the view type of a missing (NULL) folder. The issue traced the crash address in the owner's build to exactly that read.</p>
+  <div class="note" data-k="note">The crash was never in the drop itself. Any tab that nobody accepts opens a new window, and that window crashed while turning on split view with no folder. So the fix has two halves: the file lists now handle tab drops, and the new window no longer forces split view.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Dropped on the other pane's file list</div>
+  <ol class="steps">
+    <li data-k="1"><b>Drag a tab.</b> You press on a tab in the right pane and drag it over the left pane's file list. GTK offers the drag as a notebook tab (<code>GTK_NOTEBOOK_TAB</code>), not as files.</li>
+    <li data-k="2"><b>View steps aside.</b> In <code>thunar-standard-view.c</code>, <code>drag_motion</code> and <code>drag_drop</code> now first ask a new helper whether the drag is a tab from a notebook. If it comes from another pane's notebook, they return FALSE, so GTK passes the drag up to the notebook around the file list.</li>
+    <li data-k="3"><b>Notebook takes it.</b> The left pane's notebook accepts tabs of its own group, so GTK moves the tab with its own code, exactly as for a drop on the tab bar. This was read from GTK 3.24.41's source. If it was the right pane's last tab, Thunar closes the split, as the owner decided, and one pane keeps all the tabs.</li>
+    <li data-k="4"><b>Pane turns active.</b> In <code>thunar-window.c</code>, <code>thunar_window_notebook_page_added</code> used to assume a tab is only ever added to the active pane. Now, when it lands in the other one, it marks that pane as the selected one and highlights it, without switching the view yet. GTK then makes the moved tab current, which switches the view to it, so the window title and location bar show the moved tab's folder. The first version switched panes at once, which briefly showed that pane's old tab; CI's review (R1) fixed that.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--accent)">② On its own pane's file list</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>View keeps it.</b> If the tab comes from the view's own notebook, the view accepts the drag as a move instead of refusing it, so GTK never sees a refused drop.</li>
+    <li data-k="6"><b>Nothing moves.</b> On the drop, the view finishes the drag as failed. The tab stays where it was and no new window opens; before, this case opened a new window through the same path as the crash.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--accent)">③ Outside the window</div>
+  <ol class="steps" start="7" style="counter-reset: s 6">
+    <li data-k="7"><b>New window.</b> Dropped where no Thunar window takes it, the tab still makes GTK ask for a new window, and Thunar opens one with no folder, then moves the tab into it. This part is unchanged.</li>
+    <li data-k="8"><b>No forced split.</b> In <code>thunar-application.c</code>, <code>thunar_application_open_window_full</code> now forces split view only when it opens a folder. And the split view toggle does nothing while the window has no folder, so no path can read the view type of a missing folder.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">Where the tab lands</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Drop</th><th>Before (from the issue, not re-run)</th><th>Now (test 169)</th></tr>
+    <tr data-k="k1"><td>On the other pane's tab bar</td><td>Moves into that pane</td><td>Unchanged; not in test 169</td></tr>
+    <tr data-k="k2"><td>On the other pane's file list</td><td>New window; with both settings on, the crash</td><td>Moves into that pane, which becomes active</td></tr>
+    <tr data-k="k3"><td>A pane's last tab, on the other pane's file list</td><td>Nothing; the new window request returns none</td><td>Moves there and the split closes</td></tr>
+    <tr data-k="k4"><td>On its own pane's file list</td><td>New window, through the same path</td><td>Nothing changes</td></tr>
+    <tr data-k="k5"><td>Outside the window</td><td>New window; with both settings on, the crash (upstream too)</td><td>New window with just that tab</td></tr>
+    <tr data-k="k6"><td>A file, on the other pane's file list</td><td>Moved there</td><td>Unchanged: still moved</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="code">
+  <h3 class="sec">The key change in the file list</h3>
+<pre data-k="diff">thunar_standard_view_drag_motion (...)
+{
+<span class="add">  tab_source = thunar_standard_view_tab_drag_source (context);</span>
+<span class="add">  if (G_UNLIKELY (tab_source != NULL))</span>
+<span class="add">    {</span>
+<span class="add">      if (tab_source != gtk_widget_get_ancestor (view, GTK_TYPE_NOTEBOOK))</span>
+<span class="add">        return FALSE;</span>
+<span class="add"> </span>
+<span class="add">      gdk_drag_status (context, GDK_ACTION_MOVE, timestamp);</span>
+<span class="add">      return TRUE;</span>
+<span class="add">    }</span>
+  ...</pre>
+  <p data-k="drop"><code>drag_drop</code> has the same check, and for its own pane's tab it calls <code>gtk_drag_finish</code> with "failed" instead. A file drag never matches the check, so it takes the old path unchanged.</p>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+├── thunar-application.c     # no forced split view for a window opened with no folder
+├── thunar-standard-view.c   # tab drags: pass another pane's tab on, swallow its own pane's tab
+└── thunar-window.c          # a tab added to the other pane makes it active;
+                             # the split view toggle needs a folder
+verify/
+└── 169.sh                   # new test: file drop, tab move, last tab, own pane,
+                             # outside (a new window with one pane)
+explainers/
+├── 169-tab-drop-file-list.html             # this page
+└── 169-tab-drop-file-list.narration.json   # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert this PR's commit on <code>main</code>. It adds no settings and changes no saved state.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built the debs, ran every verify test once and test 169 again after fixing the test itself. CI then built and tested each push, and its two reviews fixed 3 findings in its own commits. The crash was not reproduced here; its cause comes from the issue's reading of the owner's crash.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>The owner's crash</h3><p>The issue disassembled the crash address in the owner's build: a read of the view type for a NULL folder, reached only through the forced split view.</p></div>
+    <div class="card" data-k="r2"><h3>GTK 3.24.41's source</h3><p>Read from <code>gtknotebook.c</code> and <code>gtkdnd.c</code>: a notebook takes tabs of its group, and a refused tab drop asks for a new window.</p></div>
+    <div class="card" data-k="r3"><h3>The tab bar drop</h3><p>Dropping a tab on the other pane's tab bar already moved it. The fix hands the file list's drop to that same notebook code instead of writing a new move.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>It builds</td><td>The building session: <code>dpkg-buildpackage -b -us -uc</code>, a git build in maintainer mode, in the cloud container; then <code>verify-proof.sh install</code></td><td class="ok">built, debs installed</td></tr>
+    <tr data-k="c2"><td>Every verify test, first run</td><td>The building session: <code>verify-proof.sh run</code> against that build, with the first draft of test 169</td><td class="no">41 of 42 pass</td></tr>
+    <tr data-k="c3"><td>Why 169 failed</td><td>"could not find the tab bar": the draft typed into the left pane. The test now makes the right pane active first, and counts only windows titled "… - Thunar", since GTK leaves 1×1 drag helper windows</td><td class="ok">test fixed, no C change</td></tr>
+    <tr data-k="c4"><td>Smoke test and 169, after that fix</td><td>The building session: <code>verify-proof.sh run 169</code>, same build, with always split view, per-folder settings and always show tabs on</td><td class="ok">2 of 2 pass (12 s, 61 s)</td></tr>
+    <tr data-k="c14"><td>CI on the PR's head</td><td>CI on <code>266a173</code>, CI's second fix commit (R7): build, verify, explainer, review and summary passed; review-report skipped, as it does on CI's own fix commit</td><td class="ok">5 of 5 checks pass</td></tr>
+    <tr data-k="c5"><td>A file dropped on the other pane's file list</td><td>Test 169 drags f.txt from bravo, in the right pane, onto the left pane's alpha</td><td class="ok">in alpha, gone from bravo</td></tr>
+    <tr data-k="c6"><td>A tab dropped on the other pane's file list</td><td>Test 169 drags the right pane's charlie tab onto the left file list</td><td class="ok">1 window; left: charlie, right: bravo</td></tr>
+    <tr data-k="c7"><td>A pane's last tab</td><td>Test 169 drags bravo, the right pane's only tab, onto the left file list, then clicks across the tab bar</td><td class="ok">1 window, tabs alpha, charlie, bravo</td></tr>
+    <tr data-k="c8"><td>A tab on its own pane's file list</td><td>Test 169 drags bravo onto its own file list, then clicks each tab</td><td class="ok">1 window, same tab order</td></tr>
+    <tr data-k="c9"><td>A tab dropped outside the window</td><td>Test 169 drags bravo past the window's right edge</td><td class="ok">new window on bravo, Thunar running</td></tr>
+    <tr data-k="c10"><td>The new window is a single pane</td><td>Test 169, since CI's fix R2: Ctrl+W in the new window must close it; with split view it would close a pane instead. CI's fix R7 closed a way this check could pass wrongly; CI's verify on <code>266a173</code></td><td class="ok">window closed, passed</td></tr>
+    <tr data-k="c11"><td>The other 40 tests after the test fix</td><td>Only the smoke test and 169 re-ran; the build was the same, so the other results above still apply to this code</td><td class="no">not re-run</td></tr>
+    <tr data-k="c12"><td>The crash on the unfixed build</td><td>Test 169 was not run against <code>main</code>'s build, so the crash was not reproduced here</td><td class="no">not run</td></tr>
+    <tr data-k="c13"><td>The screenshots</td><td><code>/visual-verify</code> audits CI's shots after the push</td><td class="no">not run</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">The building session's local review, <code>/code-review high --fix origin/main...HEAD</code> before the first push, found 2 findings, fixed none and skipped both.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>S1, outside this diff:</b> a pane's only tab dropped on its own pane's scrollbar or frame, rather than its file list, still goes through GTK's own notebook move, which can close the split or the window. That is upstream GTK and Thunar behaviour, and you chose to leave it, with no follow-up issue.</li>
+    <li data-k="b2"><b>S2, the explainer:</b> the PR had no explainer yet. This page fixes that.</li>
+  </ul>
+  <p data-k="ci">CI reviewed the code twice, at high: <code>fbd391a</code> gave R1 to R6, and <code>104ee4e</code> gave R7 to R10. CI fixed R1, R2 and R7 in its own commits <code>6de3aba</code> and <code>266a173</code>, now part of the PR. The rest are accepted, closed by this page's commit's <code>Review-accept</code> trailer. The code review comment on <a href="https://github.com/alexhu98/thunar/pull/170">PR #170</a> lists them all.</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, the window:</b> the page-added handler switched panes before GTK made the moved tab current, so the window briefly showed the target pane's old tab. Now it only marks that pane as selected (step 4).</li>
+    <li data-k="r2"><b>R2, the test:</b> the claim that the new window is a single pane wasn't asserted. Test 169 now presses Ctrl+W there and checks that the window closes.</li>
+    <li data-k="r7"><b>R7, the test:</b> under <code>set -o pipefail</code>, piping the window list into <code>grep -q</code> could fail with SIGPIPE (exit 141) and make the Ctrl+W check pass wrongly. CI's fix hands <code>grep</code> the list as a string instead.</li>
+  </ul>
+  <p data-k="owner">You accepted the first review's 4 unconfirmed low findings as intended:</p>
+  <ul class="tight">
+    <li data-k="r3"><b>R3, another window:</b> a tab dropped on another Thunar window's file list moves into that window, as a drop on that window's tab bar already does.</li>
+    <li data-k="r4"><b>R4, the cursor:</b> a move cursor shows over the tab's own file list while the drop does nothing. Accepting the drag is what stops GTK opening a new window.</li>
+    <li data-k="r5"><b>R5, the new window:</b> a window opened for a dragged-out tab is not split, as you decided in the issue.</li>
+    <li data-k="r6"><b>R6, the last tab:</b> in split view, a pane's only tab dragged outside the window does nothing. That is existing behaviour the issue keeps.</li>
+  </ul>
+  <p data-k="low">The second review's 3 low, plausible findings are accepted, not fixed:</p>
+  <ul class="tight">
+    <li data-k="r8"><b>R8, the highlight:</b> the page-added handler highlights the pane without a split-view guard. That can't happen: a tab is only added to the pane that isn't selected when both panes exist.</li>
+    <li data-k="r9"><b>R9, the view:</b> the window's view stays on the source pane until a later page switch. GTK always makes the moved tab current right after inserting it, so that switch always follows.</li>
+    <li data-k="r10"><b>R10, the message:</b> the Ctrl+W failure message names forced split view as the cause. The rest of the test rules out the other causes.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on the final head, and the screenshot audit</td><td>CI runs all tests only on a head marked <code>Verify: full</code>; this page's commit carries it, and the audit follows CI's shots</td><td class="open">before the merge</td></tr>
+    <tr data-k="a2"><td>Your own tab drags on Zorin OS, with your settings</td><td>Needs the next build installed on your machine</td><td class="open">after the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR: <a href="https://github.com/alexhu98/thunar/pull/170">PR #170</a>, with CI's summary, code review, verify and explainer comments</li>
+    <li data-k="l2">The issue, with the crash's root cause and your decisions: <a href="https://github.com/alexhu98/thunar/issues/169">issue #169</a></li>
+    <li data-k="l3">Try it: turn on split view, open two tabs in the right pane, and drag one onto the left pane's file list</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing depends on #169</h2>
+  <p class="intro" data-k="intro">No open issue says "Depends on #169", and you chose not to open one for the local review's S1.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR moves a tab dropped on the other pane's file list, and CI runs test 169 on every push to main">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">#169 Tab drop on a file list</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">a tab dropped on a</text>
+      <text x="36" y="134" class="b">file list moves, and</text>
+      <text x="36" y="154" class="b">no crash</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">CI keeps watch</text>
+      <text x="286" y="114" class="b">test 169 runs on</text>
+      <text x="286" y="134" class="b">every push to main</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet, or still to come</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-none">
+  <h3 class="sec">Nothing waits on #169</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>No dependent issue.</b> Merging this PR unblocks nothing else.</li>
+    <li data-k="2"><b>CI keeps watch.</b> Every push to <code>main</code> runs all tests, 169 included, so a change that brings back the crash or breaks a tab move shows up there.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="split"><dt>Split view</dt><dd>Two panes side by side in one Thunar window, each with its own tabs.</dd></div>
+    <div data-k="notebook"><dt>Notebook</dt><dd>GTK's tabbed container (<code>GtkNotebook</code>): a row of tabs over the current tab's page.</dd></div>
+    <div data-k="group"><dt>Tab group</dt><dd>A name notebooks share (<code>thunar-tabs</code>) so a tab can be dragged from one to another.</dd></div>
+    <div data-k="tabtarget"><dt><code>GTK_NOTEBOOK_TAB</code></dt><dd>The drag type GTK uses for a tab being dragged, as opposed to files.</dd></div>
+    <div data-k="motion"><dt><code>drag_motion</code> / <code>drag_drop</code></dt><dd>The file list's handlers for a drag passing over it and for the drop itself.</dd></div>
+    <div data-k="createwin"><dt><code>create-window</code></dt><dd>The notebook's request for a new window when a tab is dropped where nobody takes it.</dd></div>
+    <div data-k="null"><dt>NULL</dt><dd>"No object": here, a window that has no folder yet.</dd></div>
+    <div data-k="segfault"><dt>Segfault</dt><dd>A crash from reading memory the program doesn't own, such as through NULL.</dd></div>
+    <div data-k="always"><dt>Always enable split view</dt><dd>The setting <code>/misc-always-enable-split-view</code>: every new window opens split.</dd></div>
+    <div data-k="perfolder"><dt>Per-folder settings</dt><dd>The setting <code>/misc-directory-specific-settings</code>: each folder remembers its own view type.</dd></div>
+    <div data-k="verify"><dt><code>verify-proof.sh</code></dt><dd>The script that installs the built debs and runs the verify tests the way CI does.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The basic check that Thunar is still running 10 s after launch.</dd></div>
+    <div data-k="xdotool"><dt>xdotool</dt><dd>A tool that moves the mouse and presses keys, so a test can drag tabs.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>

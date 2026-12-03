@@ -2171,8 +2171,8 @@ thunar_application_open_window_full (ThunarApplication              *application
                 "misc-always-enable-split-view", &misc_always_enable_split_view,
                 "last-restore-tabs", &restore_tabs, NULL);
 
-  /* Dont force split view for the first window if tabs restore is active */
-  if (misc_always_enable_split_view && (window_list != NULL || !restore_tabs))
+  /* Dont force split view for the first window if tabs restore is active, nor for a window opened for a detached tab */
+  if (misc_always_enable_split_view && directory != NULL && (window_list != NULL || !restore_tabs))
     thunar_window_notebook_toggle_split_view (THUNAR_WINDOW (window));
 
   g_list_free (window_list);
