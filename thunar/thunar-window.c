@@ -2792,7 +2792,10 @@ thunar_window_notebook_page_added (GtkWidget    *notebook,
   _thunar_return_if_fail (THUNAR_IS_VIEW (page));
 
   if (window->notebook_selected != notebook)
-    thunar_window_paned_notebooks_switch (window);
+    {
+      thunar_window_paned_notebooks_indicate_focus (window, notebook);
+      window->notebook_selected = notebook;
+    }
 
   /* connect signals */
   g_signal_connect (G_OBJECT (page), "notify::loading", G_CALLBACK (thunar_window_notify_loading), window);

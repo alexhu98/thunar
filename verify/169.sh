@@ -190,3 +190,11 @@ alive "the new window opened"
 ! starts bravo || fail "the first window still shows bravo after it moved to the new window"
 shot "$NEW" after-outside "A new window with just the bravo tab, in one pane (not split); Thunar is still running and the first window no longer shows bravo (the script asserts both)"
 pair outside "Dragged the bravo tab out of the window and dropped it on the desktop" "A tab dropped outside opens in a new window without the crash, not forced into split view" "bravo in the first window" "bravo alone in a new window" "$G"
+focus "$NEW"
+xdotool key ctrl+w
+for ((i = 0; i < 25; i++)); do
+  windows | grep -qx "$NEW" || break
+  sleep 0.2
+done
+! windows | grep -qx "$NEW" || fail "Ctrl+W left the new window open, so it has more than one pane: it was forced into split view"
+alive "closing the new window"
