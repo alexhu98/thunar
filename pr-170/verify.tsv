@@ -1,0 +1,12 @@
+sha	num	test	result	shot	file	proves
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	1	169	pass	before-file-drop	verify-169-before-file-drop.png	Split view: the right pane is active on bravo, which holds f.txt; the left pane shows alpha, empty
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	1	169	pass	after-file-drop	verify-169-after-file-drop.png	f.txt is now in the left pane's alpha and gone from bravo (the script asserts both on disk)
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	2	169	pass	before-move-tab	verify-169-before-move-tab.png	Split view: the left pane has one tab, alpha; the right pane has bravo and charlie, and is active on charlie
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	2	169	pass	after-move-tab	verify-169-after-move-tab.png	The charlie tab is now the left pane's second tab and current, the left pane is active, and the right pane keeps only bravo
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	3	169	pass	before-last-tab	verify-169-before-last-tab.png	Split view: the left pane is active on charlie, its second tab after alpha; the right pane has one tab, bravo
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	3	169	pass	after-last-tab	verify-169-after-last-tab.png	Split view closed: one pane with the tabs alpha, charlie and bravo, bravo current
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	4	169	pass	before-own-pane	verify-169-before-own-pane.png	One pane with three tabs, alpha, charlie and bravo, bravo current
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	4	169	pass	after-own-pane	verify-169-after-own-pane.png	Nothing changed: still one window with alpha, charlie and bravo, bravo current (the script asserts the tab order)
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	5	169	pass	before-outside	verify-169-before-outside.png	The window before the drag: alpha, charlie and bravo, bravo current, split view forced on by the settings
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	5	169	pass	after-outside	verify-169-after-outside.png	A new window with just the bravo tab, in one pane (not split); Thunar is still running and the first window no longer shows bravo (the script asserts both)
+fbd391a1b2118fd46c2b0ab24a788ef449a8af46	6	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
