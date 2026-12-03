@@ -193,8 +193,8 @@ pair outside "Dragged the bravo tab out of the window and dropped it on the desk
 focus "$NEW"
 xdotool key ctrl+w
 for ((i = 0; i < 25; i++)); do
-  windows | grep -qx "$NEW" || break
+  grep -qx "$NEW" <<<"$(windows)" || break
   sleep 0.2
 done
-! windows | grep -qx "$NEW" || fail "Ctrl+W left the new window open, so it has more than one pane: it was forced into split view"
+! grep -qx "$NEW" <<<"$(windows)" || fail "Ctrl+W left the new window open, so it has more than one pane: it was forced into split view"
 alive "closing the new window"
