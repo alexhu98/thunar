@@ -2790,7 +2790,9 @@ thunar_window_notebook_page_added (GtkWidget    *notebook,
   _thunar_return_if_fail (THUNAR_IS_WINDOW (window));
   _thunar_return_if_fail (GTK_IS_NOTEBOOK (notebook));
   _thunar_return_if_fail (THUNAR_IS_VIEW (page));
-  _thunar_return_if_fail (window->notebook_selected == notebook);
+
+  if (window->notebook_selected != notebook)
+    thunar_window_paned_notebooks_switch (window);
 
   /* connect signals */
   g_signal_connect (G_OBJECT (page), "notify::loading", G_CALLBACK (thunar_window_notify_loading), window);
@@ -4680,7 +4682,7 @@ thunar_window_action_toggle_split_view (ThunarWindow *window)
       g_signal_handlers_disconnect_by_func (window->paned_notebooks, thunar_window_paned_notebooks_button_release_event, window);
       g_signal_handlers_disconnect_by_func (window->paned_notebooks, thunar_window_paned_notebooks_button_press_event, NULL);
     }
-  else
+  else if (thunar_window_get_current_directory (window) != NULL)
     {
       thunar_window_split_view_add (window, thunar_window_get_current_directory (window));
     }

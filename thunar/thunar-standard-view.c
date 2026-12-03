@@ -3639,6 +3639,20 @@ thunar_standard_view_key_press_event (GtkWidget          *view,
 
 
 
+static GtkWidget *
+thunar_standard_view_tab_drag_source (GdkDragContext *context)
+{
+  GtkWidget *source = gtk_drag_get_source_widget (context);
+
+  if (!GTK_IS_NOTEBOOK (source)
+      || g_list_find (gdk_drag_context_list_targets (context), GDK_ATOM_TO_POINTER (gdk_atom_intern_static_string ("GTK_NOTEBOOK_TAB"))) == NULL)
+    return NULL;
+
+  return source;
+}
+
+
+
 static gboolean
 thunar_standard_view_drag_drop (GtkWidget          *view,
                                 GdkDragContext     *context,
@@ -3647,12 +3661,23 @@ thunar_standard_view_drag_drop (GtkWidget          *view,
                                 guint               timestamp,
                                 ThunarStandardView *standard_view)
 {
+  GtkWidget  *tab_source;
   ThunarFile *file = NULL;
   GdkAtom     target;
   guchar     *prop_text;
   GFile      *path;
   gchar      *uri = NULL;
   gint        prop_len;
+
+  tab_source = thunar_standard_view_tab_drag_source (context);
+  if (G_UNLIKELY (tab_source != NULL))
+    {
+      if (tab_source != gtk_widget_get_ancestor (view, GTK_TYPE_NOTEBOOK))
+        return FALSE;
+
+      gtk_drag_finish (context, FALSE, FALSE, timestamp);
+      return TRUE;
+    }
 
   target = gtk_drag_dest_find_target (view, context, NULL);
   if (G_UNLIKELY (target == GDK_NONE))
@@ -4159,6 +4184,17 @@ thunar_standard_view_drag_motion (GtkWidget          *view,
   GtkTreePath  *path;
   ThunarFile   *file = NULL;
   GdkAtom       target;
+  GtkWidget    *tab_source;
+
+  tab_source = thunar_standard_view_tab_drag_source (context);
+  if (G_UNLIKELY (tab_source != NULL))
+    {
+      if (tab_source != gtk_widget_get_ancestor (view, GTK_TYPE_NOTEBOOK))
+        return FALSE;
+
+      gdk_drag_status (context, GDK_ACTION_MOVE, timestamp);
+      return TRUE;
+    }
 
   /* request the drop data on-demand (if we don't have it already) */
   if (G_UNLIKELY (!standard_view->priv->drop_data_ready))
