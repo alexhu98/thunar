@@ -154,8 +154,8 @@
       <rect class="box-pr" x="770" y="60" width="210" height="120" rx="10"/>
       <text x="786" y="90" class="t">Pane turns active</text>
       <text x="786" y="114" class="m">page_added</text>
-      <text x="786" y="134" class="b">switches panes, so</text>
-      <text x="786" y="154" class="b">the title follows</text>
+      <text x="786" y="134" class="b">selects that pane;</text>
+      <text x="786" y="154" class="b">GTK shows the tab</text>
       <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
     </g>
     <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
@@ -225,7 +225,7 @@
     <li data-k="1"><b>Drag a tab.</b> You press on a tab in the right pane and drag it over the left pane's file list. GTK offers the drag as a notebook tab (<code>GTK_NOTEBOOK_TAB</code>), not as files.</li>
     <li data-k="2"><b>View steps aside.</b> In <code>thunar-standard-view.c</code>, <code>drag_motion</code> and <code>drag_drop</code> now first ask a new helper whether the drag is a tab from a notebook. If it comes from another pane's notebook, they return FALSE, so GTK passes the drag up to the notebook around the file list.</li>
     <li data-k="3"><b>Notebook takes it.</b> The left pane's notebook accepts tabs of its own group, so GTK moves the tab with its own code, exactly as for a drop on the tab bar. This was read from GTK 3.24.41's source. If it was the right pane's last tab, Thunar closes the split, as the owner decided, and one pane keeps all the tabs.</li>
-    <li data-k="4"><b>Pane turns active.</b> In <code>thunar-window.c</code>, <code>thunar_window_notebook_page_added</code> used to assume a tab is only ever added to the active pane. Now, when it lands in the other one, that pane becomes active, so the window title and location bar show the moved tab's folder.</li>
+    <li data-k="4"><b>Pane turns active.</b> In <code>thunar-window.c</code>, <code>thunar_window_notebook_page_added</code> used to assume a tab is only ever added to the active pane. Now, when it lands in the other one, it marks that pane as the selected one and highlights it, without switching the view yet. GTK then makes the moved tab current, which switches the view to it, so the window title and location bar show the moved tab's folder. The first version switched panes at once, which briefly showed that pane's old tab; CI's review (R1) fixed that.</li>
   </ol>
   <div class="lane-h" style="color:var(--accent)">② On its own pane's file list</div>
   <ol class="steps" start="5" style="counter-reset: s 4">
@@ -280,7 +280,8 @@
 └── thunar-window.c          # a tab added to the other pane makes it active;
                              # the split view toggle needs a folder
 verify/
-└── 169.sh                   # new test: file drop, tab move, last tab, own pane, outside
+└── 169.sh                   # new test: file drop, tab move, last tab, own pane,
+                             # outside (a new window with one pane)
 explainers/
 ├── 169-tab-drop-file-list.html             # this page
 └── 169-tab-drop-file-list.narration.json   # its narration</pre>
@@ -292,7 +293,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the debs, ran every verify test once and test 169 again after fixing the test itself. The crash was not reproduced here; its cause comes from the issue's reading of the owner's crash.</p>
+  <p class="intro" data-k="intro">The building session built the debs, ran every verify test once and test 169 again after fixing the test itself. CI then built and tested each push, and its review fixed 2 findings in its own commit. The crash was not reproduced here; its cause comes from the issue's reading of the owner's crash.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -312,12 +313,13 @@ explainers/
     <tr data-k="c2"><td>Every verify test, first run</td><td>The building session: <code>verify-proof.sh run</code> against that build, with the first draft of test 169</td><td class="no">41 of 42 pass</td></tr>
     <tr data-k="c3"><td>Why 169 failed</td><td>"could not find the tab bar": the draft typed into the left pane. The test now makes the right pane active first, and counts only windows titled "… - Thunar", since GTK leaves 1×1 drag helper windows</td><td class="ok">test fixed, no C change</td></tr>
     <tr data-k="c4"><td>Smoke test and 169, after that fix</td><td>The building session: <code>verify-proof.sh run 169</code>, same build, with always split view, per-folder settings and always show tabs on</td><td class="ok">2 of 2 pass (12 s, 61 s)</td></tr>
+    <tr data-k="c14"><td>CI on the PR's head</td><td>CI run 47019122597 on <code>6de3aba</code>, which includes CI's fix commit: build, then verify ran the smoke test and 169; explainer, review and summary also passed</td><td class="ok">2 of 2 pass (16 s, 64 s)</td></tr>
     <tr data-k="c5"><td>A file dropped on the other pane's file list</td><td>Test 169 drags f.txt from bravo, in the right pane, onto the left pane's alpha</td><td class="ok">in alpha, gone from bravo</td></tr>
     <tr data-k="c6"><td>A tab dropped on the other pane's file list</td><td>Test 169 drags the right pane's charlie tab onto the left file list</td><td class="ok">1 window; left: charlie, right: bravo</td></tr>
     <tr data-k="c7"><td>A pane's last tab</td><td>Test 169 drags bravo, the right pane's only tab, onto the left file list, then clicks across the tab bar</td><td class="ok">1 window, tabs alpha, charlie, bravo</td></tr>
     <tr data-k="c8"><td>A tab on its own pane's file list</td><td>Test 169 drags bravo onto its own file list, then clicks each tab</td><td class="ok">1 window, same tab order</td></tr>
     <tr data-k="c9"><td>A tab dropped outside the window</td><td>Test 169 drags bravo past the window's right edge</td><td class="ok">new window on bravo, Thunar running</td></tr>
-    <tr data-k="c10"><td>The new window is a single pane</td><td>Only shown in its screenshot; the test doesn't assert it</td><td class="no">not asserted</td></tr>
+    <tr data-k="c10"><td>The new window is a single pane</td><td>Test 169, since CI's fix R2: Ctrl+W in the new window must close it; with split view it would close a pane instead. CI run 47019122597 on <code>6de3aba</code></td><td class="ok">window closed, passed</td></tr>
     <tr data-k="c11"><td>The other 40 tests after the test fix</td><td>Only the smoke test and 169 re-ran; the build was the same, so the other results above still apply to this code</td><td class="no">not re-run</td></tr>
     <tr data-k="c12"><td>The crash on the unfixed build</td><td>Test 169 was not run against <code>main</code>'s build, so the crash was not reproduced here</td><td class="no">not run</td></tr>
     <tr data-k="c13"><td>The screenshots</td><td><code>/visual-verify</code> audits CI's shots after the push</td><td class="no">not run</td></tr>
@@ -329,10 +331,14 @@ explainers/
   <h3 class="sec">Code review</h3>
   <p data-k="summary">The building session's local review, <code>/code-review high --fix origin/main...HEAD</code> before the first push, found 2 findings, fixed none and skipped both.</p>
   <ul class="tight">
-    <li data-k="b1"><b>S1, outside this diff:</b> a pane's only tab dropped on its own pane's scrollbar or frame, rather than its file list, still goes through GTK's own notebook move, which can close the split or the window. That is upstream GTK and Thunar behaviour, so it's proposed as a follow-up issue (Part 3).</li>
+    <li data-k="b1"><b>S1, outside this diff:</b> a pane's only tab dropped on its own pane's scrollbar or frame, rather than its file list, still goes through GTK's own notebook move, which can close the split or the window. That is upstream GTK and Thunar behaviour, and you chose to leave it, with no follow-up issue.</li>
     <li data-k="b2"><b>S2, the explainer:</b> the PR had no explainer yet. This page fixes that.</li>
   </ul>
-  <p data-k="ci">CI reviews every code push and reports in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/170">PR #170</a>; its findings were not known when this page was written.</p>
+  <p data-k="ci">CI's review of <code>fbd391a</code>, at high, found 2 findings, and CI fixed both in its own commit <code>6de3aba</code>, now part of the PR. The code review comment on <a href="https://github.com/alexhu98/thunar/pull/170">PR #170</a> lists them.</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, the window:</b> the page-added handler switched panes before GTK made the moved tab current, so the window briefly showed the target pane's old tab. Now it only marks that pane as selected (step 4).</li>
+    <li data-k="r2"><b>R2, the test:</b> the claim that the new window is a single pane wasn't asserted. Test 169 now presses Ctrl+W there and checks that the window closes.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -340,7 +346,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI on PR #170, every test, and the screenshot audit</td><td>The PR wasn't pushed when this page was written</td><td class="open">before the merge</td></tr>
+    <tr data-k="a1"><td>Every test on the final head, and the screenshot audit</td><td>CI runs all tests only on the head marked <code>Verify: full</code>, pushed once the PR is otherwise ready; the audit follows CI's shots</td><td class="open">before the merge</td></tr>
     <tr data-k="a2"><td>Your own tab drags on Zorin OS, with your settings</td><td>Needs the next build installed on your machine</td><td class="open">after the merge</td></tr>
   </table>
   </div>
@@ -360,10 +366,10 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: nothing depends on #169</h2>
-  <p class="intro" data-k="intro">No open issue says "Depends on #169". The review's S1 is a possible follow-up that you may open as an issue; it doesn't exist yet.</p>
+  <p class="intro" data-k="intro">No open issue says "Depends on #169", and you chose not to open one for the local review's S1.</p>
 
   <section class="sub" id="next">
-  <div class="diagram" role="img" aria-label="This PR moves a tab dropped on the other pane's file list; a follow-up issue for drops on the scrollbar or frame is only proposed, and CI runs test 169 on every push to main">
+  <div class="diagram" role="img" aria-label="This PR moves a tab dropped on the other pane's file list, and CI runs test 169 on every push to main">
   <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -380,19 +386,11 @@ explainers/
     </g>
     <g data-k="n2">
       <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
-      <text x="286" y="90" class="t">Proposed issue</text>
-      <text x="286" y="114" class="b">a lone tab dropped</text>
-      <text x="286" y="134" class="b">on its own pane's</text>
-      <text x="286" y="154" class="b">scrollbar or frame</text>
-    </g>
-    <g data-k="n3">
-      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
-      <text x="536" y="90" class="t">CI keeps watch</text>
-      <text x="536" y="114" class="b">test 169 runs on</text>
-      <text x="536" y="134" class="b">every push to main</text>
+      <text x="286" y="90" class="t">CI keeps watch</text>
+      <text x="286" y="114" class="b">test 169 runs on</text>
+      <text x="286" y="134" class="b">every push to main</text>
     </g>
     <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
-    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
   </svg>
   </div>
   <div class="legend">
@@ -406,8 +404,7 @@ explainers/
   <div class="panel">
   <ol class="steps">
     <li data-k="1"><b>No dependent issue.</b> Merging this PR unblocks nothing else.</li>
-    <li data-k="2"><b>A possible follow-up (not opened).</b> The review's S1: a pane's only tab dropped on its own pane's scrollbar or frame still goes through GTK's own notebook move, which can close the split or the window. You may open it as an issue; it would need its own fix outside the file list.</li>
-    <li data-k="3"><b>CI keeps watch.</b> Every push to <code>main</code> runs all tests, 169 included, so a change that brings back the crash or breaks a tab move shows up there.</li>
+    <li data-k="2"><b>CI keeps watch.</b> Every push to <code>main</code> runs all tests, 169 included, so a change that brings back the crash or breaks a tab move shows up there.</li>
   </ol>
   </div>
   </section>
