@@ -47,7 +47,13 @@ click_wait() {  # x y expected-title
   sleep 0.3
 }
 
-windows() { { xdotool search --all --onlyvisible --pid "$THUNAR_PID" --class Thunar 2>/dev/null || true; } | sort; }
+windows() {  # the file manager windows, not GTK's 1x1 drag helper windows
+  local w
+  for w in $(xdotool search --all --onlyvisible --pid "$THUNAR_PID" --class Thunar 2>/dev/null || true); do
+    [[ $(xdotool getwindowname "$w" 2>/dev/null) == *" - Thunar" ]] && echo "$w"
+  done
+  true
+}
 
 alive() {  # what
   kill -0 "$THUNAR_PID" 2>/dev/null || fail "Thunar is no longer running after $1"
@@ -97,7 +103,8 @@ wait_start alpha
 focus "$WID"
 sleep 1
 
-# Split view is forced on: the right pane is active. Make it bravo and a second tab charlie.
+# Split view is forced on, both panes on alpha. Make the right pane bravo with a second tab charlie.
+click_wait $((W * 7 / 8)) $((H - 80)) alpha
 goto bravo
 xdotool key ctrl+t
 sleep 0.5
