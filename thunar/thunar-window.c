@@ -4164,7 +4164,16 @@ thunar_window_connect_bookmark_accelerator (ThunarWindow *window,
 static void
 thunar_window_update_bookmarks (ThunarWindow *window)
 {
+  XfceGtkActionEntry entry[1] = { { 0 } };
+
   _thunar_return_if_fail (THUNAR_IS_WINDOW (window));
+
+  for (GList *lp = window->bookmarks; lp != NULL; lp = lp->next)
+    {
+      entry[0].accel_path = thunar_window_bookmark_get_accel_path (((ThunarBookmark *) lp->data)->g_file);
+      xfce_gtk_accel_group_disconnect_action_entries (window->accel_group, entry, G_N_ELEMENTS (entry));
+      g_free ((gchar *) entry[0].accel_path);
+    }
 
   thunar_window_free_bookmarks (window);
 
