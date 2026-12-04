@@ -161,6 +161,7 @@ printf '(gtk_accel_path "<Actions>/ThunarStandardView/unselect-all-files" "<Prim
   > "${XDG_CONFIG_HOME:-$HOME/.config}/Thunar/accels.scm"
 kill "$THUNAR_PID"
 for ((i = 0; i < 50; i++)); do kill -0 "$THUNAR_PID" 2>/dev/null || break; sleep 0.2; done
+kill -0 "$THUNAR_PID" 2>/dev/null && fail "Thunar did not exit within 10 s of SIGTERM"
 unset THUNAR_PID
 start
 

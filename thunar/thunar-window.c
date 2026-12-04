@@ -523,6 +523,9 @@ thunar_window_history_changed (ThunarWindow *window);
 static void
 thunar_window_update_bookmarks (ThunarWindow *window);
 static void
+thunar_window_connect_bookmark_accelerator (ThunarWindow *window,
+                                            GFile        *g_file);
+static void
 thunar_window_free_bookmarks (ThunarWindow *window);
 static void
 thunar_window_menu_add_bookmarks (ThunarWindow *window,
@@ -4117,9 +4120,7 @@ thunar_window_update_bookmark (GFile       *g_file,
                                gint         line_num,
                                gpointer     user_data)
 {
-  ThunarWindow      *window = THUNAR_WINDOW (user_data);
-  gchar             *accel_path;
-  XfceGtkActionEntry entry[1];
+  ThunarWindow *window = THUNAR_WINDOW (user_data);
 
   _thunar_return_if_fail (G_IS_FILE (g_file));
   _thunar_return_if_fail (name == NULL || g_utf8_validate (name, -1, NULL));
@@ -4127,6 +4128,18 @@ thunar_window_update_bookmark (GFile       *g_file,
 
   /* Add the bookmark to our internal list of bookmarks */
   thunar_window_bookmark_add (window, g_file, name);
+
+  thunar_window_connect_bookmark_accelerator (window, g_file);
+}
+
+
+
+static void
+thunar_window_connect_bookmark_accelerator (ThunarWindow *window,
+                                            GFile        *g_file)
+{
+  gchar             *accel_path;
+  XfceGtkActionEntry entry[1];
 
   /* Add ref to window to each g_file, will be needed in callback */
   g_object_set_data_full (G_OBJECT (g_file), I_ ("thunar-window"), window, NULL);
@@ -7124,7 +7137,8 @@ thunar_window_reconnect_accelerators (ThunarWindow *window)
                                                window);
   thunar_action_manager_append_accelerators (window->action_mgr, window->accel_group);
   thunar_statusbar_append_accelerators (THUNAR_STATUSBAR (window->statusbar), window->accel_group);
-  thunar_window_update_bookmarks (window);
+  for (GList *lp = window->bookmarks; lp != NULL; lp = lp->next)
+    thunar_window_connect_bookmark_accelerator (window, ((ThunarBookmark *) lp->data)->g_file);
 
   gtk_window_add_accel_group (GTK_WINDOW (window), window->accel_group);
 
