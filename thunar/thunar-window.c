@@ -523,6 +523,9 @@ thunar_window_history_changed (ThunarWindow *window);
 static void
 thunar_window_update_bookmarks (ThunarWindow *window);
 static void
+thunar_window_connect_bookmark_accelerator (ThunarWindow *window,
+                                            GFile        *g_file);
+static void
 thunar_window_free_bookmarks (ThunarWindow *window);
 static void
 thunar_window_menu_add_bookmarks (ThunarWindow *window,
@@ -1921,6 +1924,9 @@ thunar_window_dispose (GObject *object)
 
   g_signal_handlers_disconnect_by_func (window->preferences, thunar_window_notebook_show_tabs, window);
 
+  if (window->bookmark_monitor != NULL)
+    g_signal_handlers_disconnect_by_func (window->bookmark_monitor, thunar_window_update_bookmarks, window);
+
   /* indicate that history items are out of use */
   window->location_toolbar_item_back = NULL;
   window->location_toolbar_item_forward = NULL;
@@ -2670,9 +2676,9 @@ thunar_window_switch_current_view (ThunarWindow *window,
 
   thunar_window_view_switcher_update (window);
 
-  /* connect accelerators for the view, we need to do this after window->view has been set,
+  /* rebuild the window's accelerators and connect the view's, we need to do this after window->view has been set,
    * see thunar_window_reconnect_accelerators and thunar_standard_view_connect_accelerators */
-  g_object_set (G_OBJECT (window->view), "accel-group", window->accel_group, NULL);
+  thunar_window_reconnect_accelerators (window);
 
   g_signal_connect_swapped (G_OBJECT (window->view), "notify::selected-files",
                             G_CALLBACK (thunar_window_selection_changed), window);
@@ -4025,6 +4031,7 @@ thunar_window_menu_add_bookmarks (ThunarWindow *window,
   gchar          *accel_path;
   gchar          *tooltip;
   gchar          *name;
+  GtkWidget      *item;
   GtkIconTheme   *icon_theme;
   const gchar    *icon_name;
 
@@ -4065,7 +4072,8 @@ thunar_window_menu_add_bookmarks (ThunarWindow *window,
           icon_name = "folder-remote";
         }
 
-      xfce_gtk_image_menu_item_new_from_icon_name (name, tooltip, accel_path, G_CALLBACK (thunar_window_action_open_bookmark), G_OBJECT (bookmark->g_file), icon_name, view_menu);
+      item = xfce_gtk_image_menu_item_new_from_icon_name (name, tooltip, accel_path, G_CALLBACK (thunar_window_action_open_bookmark), G_OBJECT (bookmark->g_file), icon_name, view_menu);
+      g_object_set_data_full (G_OBJECT (item), I_ ("thunar-bookmark-file"), g_object_ref (bookmark->g_file), g_object_unref);
 
       g_free (name);
       g_free (tooltip);
@@ -4117,9 +4125,7 @@ thunar_window_update_bookmark (GFile       *g_file,
                                gint         line_num,
                                gpointer     user_data)
 {
-  ThunarWindow      *window = THUNAR_WINDOW (user_data);
-  gchar             *accel_path;
-  XfceGtkActionEntry entry[1];
+  ThunarWindow *window = THUNAR_WINDOW (user_data);
 
   _thunar_return_if_fail (G_IS_FILE (g_file));
   _thunar_return_if_fail (name == NULL || g_utf8_validate (name, -1, NULL));
@@ -4127,6 +4133,18 @@ thunar_window_update_bookmark (GFile       *g_file,
 
   /* Add the bookmark to our internal list of bookmarks */
   thunar_window_bookmark_add (window, g_file, name);
+
+  thunar_window_connect_bookmark_accelerator (window, g_file);
+}
+
+
+
+static void
+thunar_window_connect_bookmark_accelerator (ThunarWindow *window,
+                                            GFile        *g_file)
+{
+  gchar             *accel_path;
+  XfceGtkActionEntry entry[1];
 
   /* Add ref to window to each g_file, will be needed in callback */
   g_object_set_data_full (G_OBJECT (g_file), I_ ("thunar-window"), window, NULL);
@@ -4151,7 +4169,17 @@ thunar_window_update_bookmark (GFile       *g_file,
 static void
 thunar_window_update_bookmarks (ThunarWindow *window)
 {
+  XfceGtkActionEntry entry[1] = { { 0 } };
+
   _thunar_return_if_fail (THUNAR_IS_WINDOW (window));
+
+  entry[0].callback = G_CALLBACK (thunar_window_action_open_bookmark);
+  for (GList *lp = window->bookmarks; lp != NULL; lp = lp->next)
+    {
+      entry[0].accel_path = thunar_window_bookmark_get_accel_path (((ThunarBookmark *) lp->data)->g_file);
+      xfce_gtk_accel_group_disconnect_action_entries (window->accel_group, entry, G_N_ELEMENTS (entry));
+      g_free ((gchar *) entry[0].accel_path);
+    }
 
   thunar_window_free_bookmarks (window);
 
@@ -7100,8 +7128,8 @@ thunar_window_get_action_entries (void)
  * thunar_window_reconnect_accelerators:
  * @window      : a #ThunarWindow instance.
  *
- * Used to recreate the accelerator group when the accelerator map changes. This way the open windows can use the
- * updated shortcuts.
+ * Used to recreate the accelerator group when the accelerator map changes or the active view is switched. This way
+ * the open windows can use the updated shortcuts.
  **/
 void
 thunar_window_reconnect_accelerators (ThunarWindow *window)
@@ -7124,7 +7152,8 @@ thunar_window_reconnect_accelerators (ThunarWindow *window)
                                                window);
   thunar_action_manager_append_accelerators (window->action_mgr, window->accel_group);
   thunar_statusbar_append_accelerators (THUNAR_STATUSBAR (window->statusbar), window->accel_group);
-  thunar_window_update_bookmarks (window);
+  for (GList *lp = window->bookmarks; lp != NULL; lp = lp->next)
+    thunar_window_connect_bookmark_accelerator (window, ((ThunarBookmark *) lp->data)->g_file);
 
   gtk_window_add_accel_group (GTK_WINDOW (window), window->accel_group);
 
