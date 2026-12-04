@@ -2670,9 +2670,10 @@ thunar_window_switch_current_view (ThunarWindow *window,
 
   thunar_window_view_switcher_update (window);
 
-  /* connect accelerators for the view, we need to do this after window->view has been set,
+  /* rebuild the window's accelerators, since disconnecting the old view's accelerators by key also removed the
+   * window's on the same keys, and connect the view's, after window->view has been set,
    * see thunar_window_reconnect_accelerators and thunar_standard_view_connect_accelerators */
-  g_object_set (G_OBJECT (window->view), "accel-group", window->accel_group, NULL);
+  thunar_window_reconnect_accelerators (window);
 
   g_signal_connect_swapped (G_OBJECT (window->view), "notify::selected-files",
                             G_CALLBACK (thunar_window_selection_changed), window);
