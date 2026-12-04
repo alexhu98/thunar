@@ -2670,8 +2670,7 @@ thunar_window_switch_current_view (ThunarWindow *window,
 
   thunar_window_view_switcher_update (window);
 
-  /* rebuild the window's accelerators, since disconnecting the old view's accelerators by key also removed the
-   * window's on the same keys, and connect the view's, after window->view has been set,
+  /* rebuild the window's accelerators and connect the view's, we need to do this after window->view has been set,
    * see thunar_window_reconnect_accelerators and thunar_standard_view_connect_accelerators */
   thunar_window_reconnect_accelerators (window);
 
@@ -7101,8 +7100,8 @@ thunar_window_get_action_entries (void)
  * thunar_window_reconnect_accelerators:
  * @window      : a #ThunarWindow instance.
  *
- * Used to recreate the accelerator group when the accelerator map changes. This way the open windows can use the
- * updated shortcuts.
+ * Used to recreate the accelerator group when the accelerator map changes or the active view is switched. This way
+ * the open windows can use the updated shortcuts.
  **/
 void
 thunar_window_reconnect_accelerators (ThunarWindow *window)
