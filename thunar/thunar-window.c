@@ -1924,6 +1924,9 @@ thunar_window_dispose (GObject *object)
 
   g_signal_handlers_disconnect_by_func (window->preferences, thunar_window_notebook_show_tabs, window);
 
+  if (window->bookmark_monitor != NULL)
+    g_signal_handlers_disconnect_by_func (window->bookmark_monitor, thunar_window_update_bookmarks, window);
+
   /* indicate that history items are out of use */
   window->location_toolbar_item_back = NULL;
   window->location_toolbar_item_forward = NULL;
@@ -4028,6 +4031,7 @@ thunar_window_menu_add_bookmarks (ThunarWindow *window,
   gchar          *accel_path;
   gchar          *tooltip;
   gchar          *name;
+  GtkWidget      *item;
   GtkIconTheme   *icon_theme;
   const gchar    *icon_name;
 
@@ -4068,7 +4072,8 @@ thunar_window_menu_add_bookmarks (ThunarWindow *window,
           icon_name = "folder-remote";
         }
 
-      xfce_gtk_image_menu_item_new_from_icon_name (name, tooltip, accel_path, G_CALLBACK (thunar_window_action_open_bookmark), G_OBJECT (bookmark->g_file), icon_name, view_menu);
+      item = xfce_gtk_image_menu_item_new_from_icon_name (name, tooltip, accel_path, G_CALLBACK (thunar_window_action_open_bookmark), G_OBJECT (bookmark->g_file), icon_name, view_menu);
+      g_object_set_data_full (G_OBJECT (item), I_ ("thunar-bookmark-file"), g_object_ref (bookmark->g_file), g_object_unref);
 
       g_free (name);
       g_free (tooltip);
@@ -4168,6 +4173,7 @@ thunar_window_update_bookmarks (ThunarWindow *window)
 
   _thunar_return_if_fail (THUNAR_IS_WINDOW (window));
 
+  entry[0].callback = G_CALLBACK (thunar_window_action_open_bookmark);
   for (GList *lp = window->bookmarks; lp != NULL; lp = lp->next)
     {
       entry[0].accel_path = thunar_window_bookmark_get_accel_path (((ThunarBookmark *) lp->data)->g_file);
