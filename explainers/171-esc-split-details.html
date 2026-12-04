@@ -230,18 +230,26 @@
    thunar_statusbar_append_accelerators (...);
 <span class="del">-  thunar_window_update_bookmarks (window);</span>
 <span class="add">+  for (GList *lp = window-&gt;bookmarks; lp != NULL; lp = lp-&gt;next)</span>
-<span class="add">+    thunar_window_connect_bookmark_accelerator (window, ((ThunarBookmark *) lp-&gt;data)-&gt;g_file);</span></pre>
+<span class="add">+    thunar_window_connect_bookmark_accelerator (window, ((ThunarBookmark *) lp-&gt;data)-&gt;g_file);</span>
+
+ <span style="color:var(--muted)">/* in thunar_window_update_bookmarks: old bookmark shortcuts out first (R6, R8) */</span>
+<span class="add">+  entry[0].callback = G_CALLBACK (thunar_window_action_open_bookmark);</span>
+<span class="add">+  for (GList *lp = window-&gt;bookmarks; lp != NULL; lp = lp-&gt;next)</span>
+<span class="add">+    xfce_gtk_accel_group_disconnect_action_entries (window-&gt;accel_group, entry, ...);</span>
+   thunar_window_free_bookmarks (window);</pre>
   <div class="grid" style="margin-top:14px">
     <div class="card" data-k="c1"><h3>Every shared key, not only Esc</h3><p>Any window shortcut that shares a key with a view's shortcut comes back the same way, from the code. Only Esc is tested; CI's run of every test checks that nothing else broke.</p></div>
     <div class="card" data-k="c2"><h3>A rebuild on each switch</h3><p>Each pane or tab switch now rebuilds the table, but no longer re-reads the GTK bookmarks file (CI's review, R1): a new helper reconnects each bookmark's shortcut from the list in memory. The file is still read at startup and when it changes on disk.</p></div>
-    <div class="card" data-k="c3"><h3>A freed-memory bug fixed too</h3><p>Also on main: when the bookmarks file changed, the old bookmarks were freed while their shortcuts still pointed at them. The reload now disconnects those shortcuts first (CI's review, R6).</p></div>
+    <div class="card" data-k="c3"><h3>Bookmark memory bugs fixed too</h3><p>Also on main: when the bookmarks file changed, the old bookmarks were freed while their shortcuts still pointed at them. The reload now disconnects those shortcuts first. That took two of CI's fixes: R6 added the disconnect, and R8 gave it the callback the Xfce library needs before it disconnects anything. Bookmarks menu items now keep their folder alive (R9), and a closing window stops reloading bookmarks (R10).</p></div>
   </div>
   </section>
 
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/thunar-window.c   # the switch calls reconnect_accelerators, which reconnects bookmark
-                         # shortcuts from memory; a bookmarks reload disconnects the old ones first
+                         # shortcuts from memory; a bookmarks reload disconnects the old ones first;
+                         # Bookmarks menu items hold a reference to their folder; a closing
+                         # window stops listening for bookmark changes
 verify/171.sh            # new test: your settings, Esc twice, a pane switch, then all of #167's cases
 explainers/171-esc-split-details.html            # this page
 explainers/171-esc-split-details.narration.json  # its narration</pre>
@@ -253,7 +261,7 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The new test failed on unfixed main and passes with the fix, in the building session's cloud container and in CI. CI's review found 7 findings: 5 fixed, 2 accepted. CI runs every test on the final head before the merge.</p>
+  <p class="intro" data-k="intro">The new test failed on unfixed main and passes with the fix, in the building session's cloud container and in CI. CI's review found 11 findings: 8 fixed, 3 accepted. CI runs every test on the final head before the merge.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -277,12 +285,13 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
     <tr data-k="c5"><td>All of #167 under your settings</td><td>The rest of the same run: Esc clears the selection first, one Esc with nothing selected, Esc in the search box, Esc without a search, and Unselect all remapped to Ctrl+Alt+U after a restart</td><td class="ok">test 171 passed, 82 s</td></tr>
     <tr data-k="c6"><td>Test 167 and the smoke test</td><td><code>verify/167.sh</code> and the smoke test on the fixed build</td><td class="ok">both passed, 167 in 67 s</td></tr>
     <tr data-k="c7"><td>Every test, on the fix</td><td>All <code>verify/*.sh</code> on the fixed build, before the test tweaks below</td><td class="no">42 of 43 passed</td></tr>
-    <tr data-k="c12"><td>Test 171 after R3 and R5</td><td>Final <code>verify/171.sh</code> on the build from before CI's R1 and R6 code changes</td><td class="ok">passed, 85 s</td></tr>
+    <tr data-k="c12"><td>Test 171 after R3 and R5</td><td>Final <code>verify/171.sh</code> on the build from before CI's code fixes (R1, R6, R8, R9, R10)</td><td class="ok">passed, 85 s</td></tr>
     <tr data-k="c9"><td>Freeing the old table during a keypress</td><td>The local reviewer ran valgrind on a switch that frees the table while a shortcut is running</td><td class="ok">no invalid reads</td></tr>
-    <tr data-k="c10"><td>Tab switches, other shared keys, bookmark shortcuts</td><td>No test switches tabs during a search or presses another shared key; tab switches take the same code path as a pane click. Test 171 doesn't use bookmarks: R1 and R6 come from CI's review reading the code</td><td class="no">not run</td></tr>
+    <tr data-k="c10"><td>Tab switches, other shared keys, bookmark shortcuts</td><td>No test switches tabs during a search or presses another shared key; tab switches take the same code path as a pane click. Test 171 doesn't use bookmarks: R1, R6, R8, R9 and R10 come from CI's review reading the code</td><td class="no">not run</td></tr>
     <tr data-k="c11"><td>CI: build, verify, explainer, review, summary</td><td>Head 93535935, with R1 and R6. Verify ran partial: the smoke test and test 171</td><td class="ok">all pass, 171 in 85 s</td></tr>
     <tr data-k="c13"><td>CI: the screenshots</td><td><code>/visual-verify pr:173</code> on head 93535935, posted as a PR comment</td><td class="ok">PASS, 5 of 5 OK</td></tr>
-    <tr data-k="c8"><td>CI: every test, on the final head</td><td>The full run above came before the test tweaks and CI's R1 and R6 fixes. The next push carries <code>Verify: full</code>, so CI runs all 43 tests on it before the merge, and reviews it too</td><td class="open">not run yet</td></tr>
+    <tr data-k="c14"><td>CI: build and verify on c8387d8f</td><td>Explainer and review passed on that head, the review finding R8 to R11. CI's fix commit 9d6a1387 replaced the head before build and verify finished</td><td class="no">not finished</td></tr>
+    <tr data-k="c8"><td>CI: every test, on the final head</td><td>The full run above came before the test tweaks and CI's code fixes (R1, R6, R8, R9, R10). The next push carries <code>Verify: full</code>, so CI runs all 43 tests on it before the merge, and reviews it too, CI's fix commit 9d6a1387 included. Its screenshots get a new audit</td><td class="open">not run yet</td></tr>
   </table>
   </div>
   <div class="note" data-k="tweaks">In the 42 of 43 run, test 171 itself failed at a later step, “check-cleared”: a test problem, not the fix. Two tweaks fixed it: after Ctrl+L the test selects the path text with Home, Shift+End before typing (see the note below), and it presses Home to start from the first row, because clicking the list doesn't reliably put the cursor there. CI's review (R3) found one step that still pressed Down; it now presses Home.</div>
@@ -297,12 +306,14 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
     <li data-k="b2"><b>Skipped S1, speed:</b> each switch re-read the GTK bookmarks file. Kept at first, as the existing rebuild did it; CI's review raised it again as R1 and fixed it (below).</li>
     <li data-k="b3"><b>Skipped S2:</b> the missing explainer, which is this page.</li>
   </ul>
-  <p data-k="ci">CI then reviewed af07f212 and c74a9381 at high, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/173">PR #173</a>: 7 findings, R1 to R7, all but R6 low.</p>
+  <p data-k="ci">CI then reviewed af07f212, c74a9381 and c8387d8f at high, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/173">PR #173</a>: 11 findings, R1 to R11. R8 was high and R6 medium; the rest were low.</p>
   <ul class="tight">
-    <li data-k="f1"><b>Fixed by CI's own commits:</b> R1, bookmark shortcuts reconnected from memory instead of re-reading the file on each switch; R2, the test fails clearly if Thunar doesn't exit within 10 s of SIGTERM; R6 (medium, also on main), a removed bookmark's shortcut used freed memory, now disconnected before the reload.</li>
+    <li data-k="f1"><b>Fixed by CI's own commits:</b> R1, bookmark shortcuts reconnected from memory instead of re-reading the file on each switch; R2, the test fails clearly if Thunar doesn't exit within 10 s of SIGTERM; R6 (medium, also on main), a removed bookmark's shortcut used freed memory, so the reload disconnects it first. That disconnect did nothing until R8 (high): libxfce4ui 4.20 skips entries with no callback, so 93535935 alone left the bug in place, and 9d6a1387 gives the entry the same callback the other bookmark code uses.</li>
+    <li data-k="f5"><b>Fixed by CI's commit 9d6a1387, older bugs on main:</b> R9, Bookmarks menu items used a bookmark's folder without holding a reference, so a reload while the menu was open left them on freed memory; each item now holds one. R10, a closing window dropped its shortcut table but kept reloading bookmarks until it was freed; it now stops listening for bookmark changes first.</li>
     <li data-k="f2"><b>Fixed by the building session:</b> R3, the still-open step presses Home instead of Down; R5, the paste failure message lists the folder's files instead of guessing a cause.</li>
     <li data-k="f3"><b>Accepted, R4:</b> test 171 takes 82 to 85 s against CI's 120 s limit per test. You accepted it: other tests already take longer and pass, and trimming waits risks flaky runs.</li>
     <li data-k="f4"><b>Accepted, R7:</b> since a switch no longer reloads the file, an outside bookmarks edit isn't picked up there without a file monitor. Accepted as a later low finding, since the monitor is effectively always there.</li>
+    <li data-k="f6"><b>Accepted, R11:</b> a reload disconnects a bookmark's shortcut by key, which also drops any other action's shortcut on that key. A later low finding, plausible but not confirmed, so accepted under the repo's rule: such a clash already exists, and the bookmark wins it from the window's start, so this PR makes it only slightly worse.</li>
   </ul>
   </section>
 
@@ -437,6 +448,8 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>An invisible X display, so tests can drive Thunar without a screen.</dd></div>
     <div data-k="vproof"><dt>verify-proof.sh</dt><dd>The script that installs the built packages and runs the tests, in CI and in the cloud container.</dd></div>
     <div data-k="vfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
+    <div data-k="callback"><dt>Callback</dt><dd>The function a shortcut or menu item runs when it's used.</dd></div>
+    <div data-k="ref"><dt>Reference</dt><dd>A claim on an object that keeps it alive; it's freed when the last one is dropped.</dd></div>
     <div data-k="uaf"><dt>Use-after-free</dt><dd>Using memory after it was freed; it can crash or act on garbage.</dd></div>
     <div data-k="monitor"><dt>File monitor</dt><dd>A watch on a file that tells Thunar when it changes on disk.</dd></div>
     <div data-k="raccept"><dt>Review-accept</dt><dd>A commit trailer that closes CI review findings as accepted.</dd></div>
