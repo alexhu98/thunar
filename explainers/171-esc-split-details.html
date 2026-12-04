@@ -116,7 +116,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">Every time the active view changes, the window now rebuilds its whole shortcut table, so the window's own Esc (Cancel search) is never lost. One line in <code>thunar/thunar-window.c</code> changes, and the new test <code>verify/171.sh</code> checks it with your settings.</p>
+  <p class="intro" data-k="intro">Every time the active view changes, the window now rebuilds its whole shortcut table, so the window's own Esc (Cancel search) is never lost. In <code>thunar/thunar-window.c</code> the switch calls the existing rebuild, which now reconnects the bookmark shortcuts from memory instead of re-reading the bookmarks file, and the new test <code>verify/171.sh</code> checks it with your settings.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="A view switch removes the old view's shortcuts by key, which on main also removed the window's Esc; this PR rebuilds the window's shortcut table after the switch, so the second Esc ends the search">
@@ -209,7 +209,7 @@
   </ol>
   <div class="lane-h" style="color:var(--merge)">② This PR: rebuild after the switch</div>
   <ol class="steps" start="4" style="counter-reset: s 3">
-    <li data-k="4"><b>Group rebuilt.</b> The switch now calls <code>thunar_window_reconnect_accelerators</code>, which until now ran only when a shortcut changed. It builds a fresh table with the window's shortcuts, the action manager's, the statusbar's and the bookmarks'.</li>
+    <li data-k="4"><b>Group rebuilt.</b> The switch now calls <code>thunar_window_reconnect_accelerators</code>, which until now ran only when a shortcut changed. It builds a fresh table with the window's shortcuts, the action manager's, the statusbar's and the bookmarks', taken from the bookmark list already in memory.</li>
     <li data-k="5"><b>New view joins.</b> The same function then sets the new view's <code>accel-group</code> to the fresh table, which is what the switch did before, so the view's shortcuts go in after the window's.</li>
     <li data-k="6"><b>Esc ends search.</b> Both Esc actions are in the table again, and #167's rules apply: the first Esc clears the selection, the second ends the search, also after switching panes.</li>
   </ol>
@@ -224,16 +224,24 @@
 <span class="add">+  /* rebuild the window's accelerators and connect the view's, we need to do this after window-&gt;view has been set,</span>
     * see thunar_window_reconnect_accelerators and thunar_standard_view_connect_accelerators */
 <span class="del">-  g_object_set (G_OBJECT (window-&gt;view), "accel-group", window-&gt;accel_group, NULL);</span>
-<span class="add">+  thunar_window_reconnect_accelerators (window);</span></pre>
+<span class="add">+  thunar_window_reconnect_accelerators (window);</span>
+
+ <span style="color:var(--muted)">/* in thunar_window_reconnect_accelerators: bookmarks from memory (R1) */</span>
+   thunar_statusbar_append_accelerators (...);
+<span class="del">-  thunar_window_update_bookmarks (window);</span>
+<span class="add">+  for (GList *lp = window-&gt;bookmarks; lp != NULL; lp = lp-&gt;next)</span>
+<span class="add">+    thunar_window_connect_bookmark_accelerator (window, ((ThunarBookmark *) lp-&gt;data)-&gt;g_file);</span></pre>
   <div class="grid" style="margin-top:14px">
     <div class="card" data-k="c1"><h3>Every shared key, not only Esc</h3><p>Any window shortcut that shares a key with a view's shortcut comes back the same way, from the code. Only Esc is tested; CI's run of every test checks that nothing else broke.</p></div>
-    <div class="card" data-k="c2"><h3>A rebuild on each switch</h3><p>Each pane or tab switch now rebuilds the table and re-reads the GTK bookmarks file. The review kept this, as the existing pattern; it could be split out if switching feels slow.</p></div>
+    <div class="card" data-k="c2"><h3>A rebuild on each switch</h3><p>Each pane or tab switch now rebuilds the table, but no longer re-reads the GTK bookmarks file (CI's review, R1): a new helper reconnects each bookmark's shortcut from the list in memory. The file is still read at startup and when it changes on disk.</p></div>
+    <div class="card" data-k="c3"><h3>A freed-memory bug fixed too</h3><p>Also on main: when the bookmarks file changed, the old bookmarks were freed while their shortcuts still pointed at them. The reload now disconnects those shortcuts first (CI's review, R6).</p></div>
   </div>
   </section>
 
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
-<pre data-k="tree">thunar/thunar-window.c   # the switch calls reconnect_accelerators; its doc comment says so
+<pre data-k="tree">thunar/thunar-window.c   # the switch calls reconnect_accelerators, which reconnects bookmark
+                         # shortcuts from memory; a bookmarks reload disconnects the old ones first
 verify/171.sh            # new test: your settings, Esc twice, a pane switch, then all of #167's cases
 explainers/171-esc-split-details.html            # this page
 explainers/171-esc-split-details.narration.json  # its narration</pre>
@@ -245,7 +253,7 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The new test failed on unfixed main and passes with the fix, all in the building session's cloud container. CI hasn't run yet: the first push comes after this page.</p>
+  <p class="intro" data-k="intro">The new test failed on unfixed main and passes with the fix, in the building session's cloud container and in CI. CI's review found 7 findings: 5 fixed, 2 accepted. CI runs every test on the final head before the merge.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -258,7 +266,7 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
 
   <section class="sub" id="checks">
   <h3 class="sec">What was checked</h3>
-  <p data-k="where">Every run below is from the building session, with <code>.github/scripts/verify-proof.sh</code> under Xvfb in its cloud container. Your settings were set with xfconf: split view always on, new windows in split view, the detailed list, recursive search, expandable folders, directory-specific settings, single-click off.</p>
+  <p data-k="where">Rows starting with CI are from CI on PR #173. Every other run is from the building session, with <code>.github/scripts/verify-proof.sh</code> under Xvfb in its cloud container. Your settings were set with xfconf: split view always on, new windows in split view, the detailed list, recursive search, expandable folders, directory-specific settings, single-click off.</p>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
@@ -269,13 +277,15 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
     <tr data-k="c5"><td>All of #167 under your settings</td><td>The rest of the same run: Esc clears the selection first, one Esc with nothing selected, Esc in the search box, Esc without a search, and Unselect all remapped to Ctrl+Alt+U after a restart</td><td class="ok">test 171 passed, 82 s</td></tr>
     <tr data-k="c6"><td>Test 167 and the smoke test</td><td><code>verify/167.sh</code> and the smoke test on the fixed build</td><td class="ok">both passed, 167 in 67 s</td></tr>
     <tr data-k="c7"><td>Every test, on the fix</td><td>All <code>verify/*.sh</code> on the fixed build, before the test tweaks below</td><td class="no">42 of 43 passed</td></tr>
-    <tr data-k="c8"><td>Every test, after the tweaks</td><td>Not re-run: only <code>verify/171.sh</code> changed. CI runs every test with <code>Verify: full</code> before the merge</td><td class="no">not run</td></tr>
+    <tr data-k="c12"><td>Test 171 after R3 and R5</td><td>Final <code>verify/171.sh</code> on the build from before CI's R1 and R6 code changes</td><td class="ok">passed, 85 s</td></tr>
     <tr data-k="c9"><td>Freeing the old table during a keypress</td><td>The local reviewer ran valgrind on a switch that frees the table while a shortcut is running</td><td class="ok">no invalid reads</td></tr>
-    <tr data-k="c10"><td>Tab switches, and other shared keys</td><td>No test switches tabs during a search or presses another shared key; tab switches take the same code path as a pane click</td><td class="no">not run</td></tr>
-    <tr data-k="c11"><td>CI: build, verify, review, explainer</td><td>The first push comes after this page</td><td class="no">not run yet</td></tr>
+    <tr data-k="c10"><td>Tab switches, other shared keys, bookmark shortcuts</td><td>No test switches tabs during a search or presses another shared key; tab switches take the same code path as a pane click. Test 171 doesn't use bookmarks: R1 and R6 come from CI's review reading the code</td><td class="no">not run</td></tr>
+    <tr data-k="c11"><td>CI: build, verify, explainer, review, summary</td><td>Head 93535935, with R1 and R6. Verify ran partial: the smoke test and test 171</td><td class="ok">all pass, 171 in 85 s</td></tr>
+    <tr data-k="c13"><td>CI: the screenshots</td><td><code>/visual-verify pr:173</code> on head 93535935, posted as a PR comment</td><td class="ok">PASS, 5 of 5 OK</td></tr>
+    <tr data-k="c8"><td>CI: every test, on the final head</td><td>The full run above came before the test tweaks and CI's R1 and R6 fixes. The next push carries <code>Verify: full</code>, so CI runs all 43 tests on it before the merge, and reviews it too</td><td class="open">not run yet</td></tr>
   </table>
   </div>
-  <div class="note" data-k="tweaks">In the 42 of 43 run, test 171 itself failed at a later step, “check-cleared”: a test problem, not the fix. Two tweaks fixed it: after Ctrl+L the test selects the path text with Home, Shift+End before typing (see the note below), and it presses Home before Down, because clicking the list doesn't reliably put the cursor on the first row.</div>
+  <div class="note" data-k="tweaks">In the 42 of 43 run, test 171 itself failed at a later step, “check-cleared”: a test problem, not the fix. Two tweaks fixed it: after Ctrl+L the test selects the path text with Home, Shift+End before typing (see the note below), and it presses Home to start from the first row, because clicking the list doesn't reliably put the cursor there. CI's review (R3) found one step that still pressed Down; it now presses Home.</div>
   <div class="note warn" data-k="found">Found while testing, not fixed here: with the detailed list and directory-specific settings both on, Ctrl+L during a search ends the search but leaves the old path unselected, so a typed path is added to it and doesn't navigate. It happens on main too. Each setting alone, and every pair of the other settings, navigates fine. See Part 3.</div>
   </section>
 
@@ -284,9 +294,15 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
   <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at high, with fixes on. It found no correctness bugs. It fixed 2 findings and skipped 2.</p>
   <ul class="tight">
     <li data-k="b1"><b>Fixed, comments:</b> the comment at the call was trimmed, and <code>thunar_window_reconnect_accelerators</code>' doc comment now says it also runs when the active view is switched.</li>
-    <li data-k="b2"><b>Skipped S1, speed:</b> each switch now re-reads the GTK bookmarks file. Kept, because it follows the existing rebuild; a helper could split it out if pane switching feels slow.</li>
+    <li data-k="b2"><b>Skipped S1, speed:</b> each switch re-read the GTK bookmarks file. Kept at first, as the existing rebuild did it; CI's review raised it again as R1 and fixed it (below).</li>
     <li data-k="b3"><b>Skipped S2:</b> the missing explainer, which is this page.</li>
-    <li data-k="ci">CI's own review of each push will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/173">PR #173</a>; it hasn't run yet.</li>
+  </ul>
+  <p data-k="ci">CI then reviewed af07f212 and c74a9381 at high, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/173">PR #173</a>: 7 findings, R1 to R7, all but R6 low.</p>
+  <ul class="tight">
+    <li data-k="f1"><b>Fixed by CI's own commits:</b> R1, bookmark shortcuts reconnected from memory instead of re-reading the file on each switch; R2, the test fails clearly if Thunar doesn't exit within 10 s of SIGTERM; R6 (medium, also on main), a removed bookmark's shortcut used freed memory, now disconnected before the reload.</li>
+    <li data-k="f2"><b>Fixed by the building session:</b> R3, the still-open step presses Home instead of Down; R5, the paste failure message lists the folder's files instead of guessing a cause.</li>
+    <li data-k="f3"><b>Accepted, R4:</b> test 171 takes 82 to 85 s against CI's 120 s limit per test. You accepted it: other tests already take longer and pass, and trimming waits risks flaky runs.</li>
+    <li data-k="f4"><b>Accepted, R7:</b> since a switch no longer reloads the file, an outside bookmarks edit isn't picked up there without a file monitor. Accepted as a later low finding, since the monitor is effectively always there.</li>
   </ul>
   </section>
 
@@ -421,6 +437,9 @@ explainers/171-esc-split-details.narration.json  # its narration</pre>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>An invisible X display, so tests can drive Thunar without a screen.</dd></div>
     <div data-k="vproof"><dt>verify-proof.sh</dt><dd>The script that installs the built packages and runs the tests, in CI and in the cloud container.</dd></div>
     <div data-k="vfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
+    <div data-k="uaf"><dt>Use-after-free</dt><dd>Using memory after it was freed; it can crash or act on garbage.</dd></div>
+    <div data-k="monitor"><dt>File monitor</dt><dd>A watch on a file that tells Thunar when it changes on disk.</dd></div>
+    <div data-k="raccept"><dt>Review-accept</dt><dd>A commit trailer that closes CI review findings as accepted.</dd></div>
     <div data-k="valgrind"><dt>valgrind</dt><dd>A tool that reports reads of memory that was already freed.</dd></div>
     <div data-k="smoke"><dt>Smoke test</dt><dd>Checks that Thunar is still running 10 s after launch.</dd></div>
   </dl>
