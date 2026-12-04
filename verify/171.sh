@@ -87,7 +87,7 @@ listing_is() {  # check name, the files the folder view must list
 
 select_second() {
   click_view
-  xdotool key Down
+  xdotool key Home
   sleep 0.5
   xdotool key ctrl+c
   sleep 0.5
@@ -166,12 +166,12 @@ start
 
 search apple
 click_view
-xdotool key Down
+xdotool key Home
 sleep 0.5
 xdotool key ctrl+c
 sleep 0.5
 esc
 xdotool key ctrl+v
 for ((i = 0; i < 25; i++)); do [[ -e "$DIR/apple1 (copy 1).txt" ]] && break; sleep 0.2; done
-[[ -e "$DIR/apple1 (copy 1).txt" ]] || fail "pasting after Esc made no copy of apple1.txt: Esc left the search open, or apple1.txt wasn't selected when Ctrl+C was pressed"
+[[ -e "$DIR/apple1 (copy 1).txt" ]] || fail "pasting after Esc made no copy of apple1.txt: Esc left the search open, or apple1.txt wasn't selected when Ctrl+C was pressed (files has: $(ls -A "$DIR" | tr '\n' ' '))"
 listing_is remapped apple1.txt "apple1 (copy 1).txt" apple2.txt banana.txt
