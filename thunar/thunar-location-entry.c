@@ -34,6 +34,7 @@
 #include "thunar/thunar-path-entry.h"
 #include "thunar/thunar-private.h"
 #include "thunar/thunar-shortcuts-model.h"
+#include "thunar/thunar-standard-view.h"
 #include "thunar/thunar-util.h"
 #include "thunar/thunar-window.h"
 
@@ -77,6 +78,10 @@ static gboolean
 thunar_location_entry_button_press_event (GtkWidget           *path_entry,
                                           GdkEventButton      *event,
                                           ThunarLocationEntry *location_entry);
+static gboolean
+thunar_location_entry_key_press_event (GtkWidget           *path_entry,
+                                       GdkEventKey         *event,
+                                       ThunarLocationEntry *location_entry);
 static gboolean
 thunar_location_entry_reset (ThunarLocationEntry *location_entry);
 static void
@@ -219,6 +224,8 @@ thunar_location_entry_init (ThunarLocationEntry *location_entry)
   location_entry->right_click_occurred = FALSE;
   g_signal_connect (G_OBJECT (location_entry->path_entry), "button-press-event",
                     G_CALLBACK (thunar_location_entry_button_press_event), location_entry);
+  g_signal_connect (G_OBJECT (location_entry->path_entry), "key-press-event",
+                    G_CALLBACK (thunar_location_entry_key_press_event), location_entry);
 }
 
 
@@ -517,6 +524,38 @@ thunar_location_entry_activate (GtkWidget           *path_entry,
           gtk_widget_grab_focus (thunar_window_get_view (THUNAR_WINDOW (window)));
         }
     }
+}
+
+
+
+static gboolean
+thunar_location_entry_key_press_event (GtkWidget           *path_entry,
+                                       GdkEventKey         *event,
+                                       ThunarLocationEntry *location_entry)
+{
+  GtkWidget *window;
+  GtkWidget *view;
+
+  _thunar_return_val_if_fail (THUNAR_IS_LOCATION_ENTRY (location_entry), FALSE);
+
+  if ((event->keyval != GDK_KEY_Down && event->keyval != GDK_KEY_KP_Down)
+      || (event->state & gtk_accelerator_get_default_mod_mask ()) != 0)
+    return FALSE;
+
+  window = gtk_widget_get_toplevel (GTK_WIDGET (location_entry));
+  if (!THUNAR_IS_WINDOW (window))
+    return FALSE;
+
+  view = thunar_window_get_view (THUNAR_WINDOW (window));
+  if (view == NULL)
+    return FALSE;
+
+  if (thunar_window_is_searching (THUNAR_WINDOW (window)))
+    g_signal_handlers_disconnect_by_func (path_entry, G_CALLBACK (thunar_location_entry_emit_edit_done), location_entry);
+  gtk_widget_grab_focus (view);
+  if (THUNAR_IS_STANDARD_VIEW (view))
+    thunar_standard_view_select_first (THUNAR_STANDARD_VIEW (view));
+  return TRUE;
 }
 
 

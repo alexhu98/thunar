@@ -112,6 +112,19 @@ pasted_is search-esc apple1.txt apple2.txt banana.txt
 focus "$WID"
 xdotool key ctrl+l
 sleep 0.5
+xdotool key ctrl+f
+sleep 0.5
+xdotool type --delay 20 apple
+sleep 2
+down
+shot "$WID" search-from-path "After Ctrl+L, Ctrl+F, apple and Down, the search box still shows apple and apple1.txt is selected in the left pane's file list, which lists only apple1.txt and apple2.txt"
+xdotool key ctrl+a ctrl+c
+sleep 0.5
+pasted_is search-from-path apple1.txt apple2.txt
+
+focus "$WID"
+xdotool key ctrl+l
+sleep 0.5
 down
 xdotool key ctrl+c
 sleep 0.5
@@ -121,8 +134,14 @@ focus "$WID"
 xdotool key ctrl+l
 sleep 0.3
 xdotool key Home shift+End
+windows=$(xdotool search --onlyvisible --pid "$THUNAR_PID" "" 2>/dev/null | sort)
 xdotool type --delay 20 "$WORK/pick-"
-sleep 1.5
+for ((i = 0; i < 50; i++)); do
+  [[ -n $(comm -13 <(echo "$windows") <(xdotool search --onlyvisible --pid "$THUNAR_PID" "" 2>/dev/null | sort)) ]] && break
+  sleep 0.2
+done
+((i < 50)) || fail "the path completion popup did not open within 10 s of typing $WORK/pick-"
+sleep 0.5
 down
 xdotool key Return
 sleep 0.5
