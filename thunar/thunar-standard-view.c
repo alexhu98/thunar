@@ -5624,6 +5624,27 @@ thunar_standard_view_select_cursor_if_none (ThunarStandardView *standard_view)
 
 
 
+void
+thunar_standard_view_select_first (ThunarStandardView *standard_view)
+{
+  GtkTreePath *path;
+  GtkTreeIter  iter;
+
+  _thunar_return_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view));
+
+  if (standard_view->model == NULL || !gtk_tree_model_get_iter_first (GTK_TREE_MODEL (standard_view->model), &iter))
+    return;
+
+  path = gtk_tree_path_new_first ();
+  (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->unselect_all) (standard_view);
+  (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->select_path) (standard_view, path);
+  (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->set_cursor) (standard_view, path, FALSE);
+  (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->scroll_to_path) (standard_view, path, FALSE, 0.0f, 0.0f);
+  gtk_tree_path_free (path);
+}
+
+
+
 static const gchar *
 thunar_standard_view_rename_check (const gchar *text)
 {

@@ -43,6 +43,7 @@
 #include "thunar/thunar-path-entry.h"
 #include "thunar/thunar-preferences.h"
 #include "thunar/thunar-private.h"
+#include "thunar/thunar-standard-view.h"
 #include "thunar/thunar-util.h"
 #include "thunar/thunar-window.h"
 
@@ -91,6 +92,9 @@ thunar_path_entry_scale_changed (GObject    *object,
 static gboolean
 thunar_path_entry_key_press_event (GtkWidget   *widget,
                                    GdkEventKey *event);
+static gboolean
+thunar_path_entry_key_press_down (GtkWidget   *widget,
+                                  GdkEventKey *event);
 static void
 thunar_path_entry_drag_data_get (GtkWidget        *widget,
                                  GdkDragContext   *context,
@@ -289,6 +293,7 @@ thunar_path_entry_init (ThunarPathEntry *path_entry)
 
   /* setup the new completion */
   gtk_entry_set_completion (GTK_ENTRY (path_entry), completion);
+  g_signal_connect (G_OBJECT (path_entry), "key-press-event", G_CALLBACK (thunar_path_entry_key_press_down), NULL);
 
   /* cleanup */
   g_object_unref (G_OBJECT (completion));
@@ -505,6 +510,34 @@ thunar_path_entry_key_press_event (GtkWidget   *widget,
     {
       GtkWidget *window = gtk_widget_get_toplevel (widget);
       thunar_window_action_cancel_search (THUNAR_WINDOW (window));
+      return TRUE;
+    }
+
+  return FALSE;
+}
+
+
+
+static gboolean
+thunar_path_entry_key_press_down (GtkWidget   *widget,
+                                  GdkEventKey *event)
+{
+  if ((event->keyval == GDK_KEY_Down || event->keyval == GDK_KEY_KP_Down)
+      && (event->state & gtk_accelerator_get_default_mod_mask ()) == 0)
+    {
+      GtkWidget *window = gtk_widget_get_toplevel (widget);
+      GtkWidget *view;
+
+      if (!THUNAR_IS_WINDOW (window))
+        return FALSE;
+
+      view = thunar_window_get_view (THUNAR_WINDOW (window));
+      if (view == NULL)
+        return FALSE;
+
+      gtk_widget_grab_focus (view);
+      if (THUNAR_IS_STANDARD_VIEW (view))
+        thunar_standard_view_select_first (THUNAR_STANDARD_VIEW (view));
       return TRUE;
     }
 
