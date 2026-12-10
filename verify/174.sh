@@ -23,6 +23,7 @@ xfconf-query -c thunar -p /misc-recursive-search -n -t string -s THUNAR_RECURSIV
 xfconf-query -c thunar -p /misc-expandable-folders -n -t bool -s true
 xfconf-query -c thunar -p /misc-single-click -n -t bool -s false
 xfconf-query -c thunar -p /last-side-pane -n -t string -s THUNAR_SIDEPANE_TYPE_HIDDEN_SHORTCUTS
+xfconf-query -c thunar -p /last-location-bar -n -t string -s ThunarLocationButtons
 
 go() {  # path
   focus "$WID"
