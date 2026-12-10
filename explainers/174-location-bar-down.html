@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #176 Down key</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #176: Down in the location bar selects the first file</h1>
+  <p class="lead" data-k="lead">Branch <code>174-location-bar-down</code> → <code>main</code>, closes #174. In the path bar (Ctrl+L) or the search box (Ctrl+F), Down now moves the focus to the active pane's file list and selects its first row, so the next key, such as Ctrl+C, acts on that file.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing builds on it yet; #172 is related</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">A new key handler in <code>thunar/thunar-location-entry.c</code> catches plain Down in the location bar and hands the focus to the file list, and a new function in <code>thunar/thunar-standard-view.c</code> selects the list's first row. The new test <code>verify/174.sh</code> checks it with your settings.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="You press Down in the path bar or the search box; an open completion popup still takes the key; otherwise the new handler keeps a search open, moves the focus to the active pane's file list and selects its first row">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① You press Down in the location bar</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Down pressed</text>
+      <text x="36" y="114" class="m">Ctrl+L or Ctrl+F</text>
+      <text x="36" y="134" class="b">plain or keypad Down</text>
+      <text x="36" y="154" class="b">Shift, Ctrl: as before</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Popup first</text>
+      <text x="286" y="114" class="b">completion popup</text>
+      <text x="286" y="134" class="b">open: it takes Down</text>
+      <text x="286" y="154" class="b">and nothing else runs</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Handler runs</text>
+      <text x="536" y="114" class="m">location-entry.c</text>
+      <text x="536" y="134" class="b">finds the active</text>
+      <text x="536" y="154" class="b">pane's file list</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Search kept</text>
+      <text x="786" y="114" class="b">searching: leaving</text>
+      <text x="786" y="134" class="b">the box won't close</text>
+      <text x="786" y="154" class="b">it; the term stays</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M875,180 V256" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② The file list takes over</text>
+    <g data-k="5">
+      <rect class="box-merge" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Focus to list</text>
+      <text x="786" y="314" class="m">grab_focus (view)</text>
+      <text x="786" y="334" class="b">path mode: the bar</text>
+      <text x="786" y="354" class="b">acts as on focus loss</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">First row picked</text>
+      <text x="536" y="314" class="m">select_first</text>
+      <text x="536" y="334" class="b">cursor, select, scroll</text>
+      <text x="536" y="354" class="b">empty list: none</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M770,320 H734" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>new in this PR</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">The location bar at the top of a Thunar window holds either a path (Ctrl+L) or a search term (Ctrl+F). Until now no key took you from there into the file list with a file selected. Down did nothing, Tab completes a path, and Enter in the search box moved the focus to the results with nothing selected, so a second key was needed. Issue #174 measured this on main on 2026-12-04, with your settings.</p>
+  <div class="note" data-k="note">One key now does both jobs: Down moves the focus and selects the first row. Everything else about the bar stays as it was: Up, Shift+Down and Ctrl+Down are untouched, and the path completion popup still gets Down first.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① You press Down in the location bar</div>
+  <ol class="steps">
+    <li data-k="1"><b>Down pressed.</b> The focus is in the path bar (Ctrl+L) or the search box (Ctrl+F), and you press Down or keypad Down with no Shift, Ctrl or Alt. Any other key, or Down with a modifier, goes on as before.</li>
+    <li data-k="2"><b>Popup first.</b> If you are typing a path and its completion popup is open, the popup takes Down and moves through the completions, as it always did. The new handler is connected after the completion's own, so it never sees that key press.</li>
+    <li data-k="3"><b>Handler runs.</b> <code>thunar_location_entry_key_press_event</code> in <code>thunar/thunar-location-entry.c</code> finds the window and asks it for the active view with <code>thunar_window_get_view</code>. In split view that is the pane you are working in.</li>
+    <li data-k="4"><b>Search kept.</b> If a search is running, the handler first unhooks the bar's “focus lost, editing done” signal, exactly as Enter in the search box already does. So the search box stays open with its term, also when the search was started from a temporary Ctrl+L entry.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② The file list takes over</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Focus to list.</b> The handler gives the focus to that view. In path mode the bar then does what it does on any focus loss: with path buttons, the temporary entry closes. A path you typed but didn't submit is not applied.</li>
+    <li data-k="6"><b>First row picked.</b> The new <code>thunar_standard_view_select_first</code> unselects everything, puts the cursor on the first row, selects it and scrolls it into view. In an empty folder, or a search with no results yet, the focus still moves and nothing is selected.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What Down does, case by case</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Where you press Down</th><th>What happens now</th></tr>
+    <tr data-k="k1"><td>Search box, with results</td><td>The first result is selected in the file list; the search stays open with its term</td></tr>
+    <tr data-k="k2"><td>Search started from Ctrl+L with path buttons</td><td>The same: the search box stays, as it does after Enter</td></tr>
+    <tr data-k="k3"><td>Path bar (Ctrl+L)</td><td>The first file is selected; with path buttons the temporary entry closes; typed text is dropped</td></tr>
+    <tr data-k="k4"><td>Path bar with the completion popup open</td><td>Unchanged: Down moves through the completions</td></tr>
+    <tr data-k="k5"><td>Empty folder, or a search with no results yet</td><td>The focus moves to the file list; nothing is selected</td></tr>
+    <tr data-k="k6"><td>Shift+Down, Ctrl+Down, Up</td><td>Unchanged</td></tr>
+  </table>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card" data-k="c1"><h3>In the location entry</h3><p>The issue suggested the path entry's key handler. The local review moved it one level up, next to the Enter handler, so it can keep a search open the way Enter does.</p></div>
+    <div class="card" data-k="c2"><h3>The first row is a top row</h3><p>With expandable folders on, the first row is always the first top-level item, never a file inside an expanded folder.</p></div>
+    <div class="card" data-k="c3"><h3>Only the active pane</h3><p>In split view only the pane you are working in changes. The other pane keeps its selection.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/thunar-location-entry.c  # new Down handler on the location bar's key presses
+thunar/thunar-standard-view.c   # new thunar_standard_view_select_first
+thunar/thunar-standard-view.h   # its declaration
+verify/174.sh                   # new test: your settings; search, path, popup and empty folder cases
+explainers/174-location-bar-down.html            # this page
+explainers/174-location-bar-down.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's commit on main. It adds no settings and changes nothing on disk.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built the PR and ran test 174, the smoke test and the related tests 167 and 171 in its cloud container: all passed. CI's checks, its code review and the screenshot audit had not finished when this page was written.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Issue #174's spec</h3><p>The wanted behaviour, case by case, measured on main (bd27df6b2) under Xvfb with your settings. The test follows its test list.</p></div>
+    <div class="card" data-k="r2"><h3>Enter in the search box</h3><p><code>thunar_location_entry_activate</code> already moves the focus to the view and keeps a search open. Down does the same two things, then selects.</p></div>
+    <div class="card" data-k="r3"><h3>The view's own selection hooks</h3><p><code>select_first</code> uses the same class hooks (<code>set_cursor</code>, <code>select_path</code>) that Thunar uses to pick a row after one is deleted.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <p data-k="where">Every result below is from the building session, not re-run here: the <code>build-verify</code> agent and <code>.github/scripts/verify-proof.sh</code> under Xvfb in its cloud container. The test sets your settings with xfconf: split view always on, the detailed list, recursive search, expandable folders, and in its final version the location bar as path buttons.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>First version builds and passes</td><td>Handler in the path entry; Debian package build, then the smoke test and tests 174, 167 and 171</td><td class="ok">built, 4 of 4 pass</td></tr>
+    <tr data-k="c2"><td>Build after the review fixes</td><td>The same build on the final code</td><td class="ok">no warnings in changed files</td></tr>
+    <tr data-k="c3"><td>Related tests after the review fixes</td><td>Smoke test and tests 174, 167 (Esc in a search) and 171 (Esc with split view), location bar as a text field</td><td class="ok">4 of 4 pass; 174 in 44 s</td></tr>
+    <tr data-k="c4"><td>Test 174 with path buttons</td><td><code>verify-proof.sh run 174</code> after switching the test to path buttons, your setting; the rows below are its steps</td><td class="ok">smoke and 174 pass; 46 s</td></tr>
+    <tr data-k="c5"><td>Down in the search box</td><td>Pair “search-down”: search apple, Down; then Ctrl+C and paste into a new folder</td><td class="ok">only apple1.txt</td></tr>
+    <tr data-k="c6"><td>The search stays open</td><td>Search apple, Down, Ctrl+A, Ctrl+C, paste</td><td class="ok">the 2 apple files</td></tr>
+    <tr data-k="c7"><td>Esc still ends the search</td><td>Search apple, Down, Esc, Esc, then copy the whole listing</td><td class="ok">all 3 files</td></tr>
+    <tr data-k="c8"><td>Search started from Ctrl+L</td><td>Shot “search-from-path”: Ctrl+L, Ctrl+F, apple, Down; then Ctrl+A, Ctrl+C, paste</td><td class="ok">the 2 apple files</td></tr>
+    <tr data-k="c9"><td>Down in the path bar</td><td>Ctrl+L, Down, Ctrl+C, paste</td><td class="ok">apple1.txt</td></tr>
+    <tr data-k="c10"><td>The popup keeps Down</td><td>Type a partial path, wait for the popup window, Down, Return</td><td class="ok">pick-a opened</td></tr>
+    <tr data-k="c11"><td>Empty folder</td><td>Ctrl+L, Down, then Ctrl+V: the paste only works if the focus reached the list</td><td class="ok">pasted; still running</td></tr>
+    <tr data-k="c12"><td>“Ctrl+A, Ctrl+C copies nothing” in an empty folder</td><td>Left out of the test: in an empty folder it passes wherever the focus is, so it proves nothing</td><td class="no">not run</td></tr>
+    <tr data-k="c13"><td>Up, Shift+Down, Ctrl+Down, keypad Down</td><td>No test presses them; they rest on the handler's key and modifier check, read in the code</td><td class="no">not run</td></tr>
+    <tr data-k="c14"><td>Down before the first search result</td><td>The test waits 2 s for results before pressing Down</td><td class="no">not run</td></tr>
+    <tr data-k="c15"><td>CI: build, verify, explainer, review</td><td>Started on head e8f4fb4 of PR #176</td><td class="open">not finished yet</td></tr>
+    <tr data-k="c16"><td>CI: the screenshots</td><td><code>/visual-verify pr:176</code> on CI's shots, once verify has run</td><td class="open">not run yet</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at high, with fixes on. It found 5 findings: it fixed 3, and skipped 2 that the building session then fixed by hand in the test. It also listed this missing page.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Fixed, a search from Ctrl+L:</b> the Down handler moved from the path entry to the location entry, so a search opened from a temporary Ctrl+L entry keeps its search box, as Enter does. The path entry file is back to main's.</li>
+    <li data-k="b2"><b>Fixed, order:</b> <code>select_first</code> now sets the cursor before it selects the row.</li>
+    <li data-k="b3"><b>Fixed by hand, a fixed wait:</b> the popup step waited 1.5 s; it now waits for the popup window to appear.</li>
+    <li data-k="b4"><b>Fixed by hand, a missing case:</b> a new step covers a search started from Ctrl+L, with the shot “search-from-path”.</li>
+  </ul>
+  <p data-k="ci">CI's own review of each push is in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/176">PR #176</a>. It had not finished when this page was written.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Down in your own Thunar, with your real settings and folders</td><td>CI and the cloud container use a test HOME under Xvfb, not your desktop</td><td class="open">after you install the next build</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR: <a href="https://github.com/alexhu98/thunar/pull/176">PR #176</a>, with CI's summary, code review, verify and explainer comments</li>
+    <li data-k="l2">The issue, with every case and the risks: <a href="https://github.com/alexhu98/thunar/issues/174">issue #174</a></li>
+    <li data-k="l3">The screenshots: the “search-down” pair and the “search-from-path” shot in CI's verify comment on PR #176</li>
+    <li data-k="l4">Try it: press Ctrl+F, type part of a file name, press Down, then Ctrl+C</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing builds on it yet; #172 is related</h2>
+  <p class="intro" data-k="intro">No open issue depends on #174. Issue #172, which may be worked on at the same time, would make your settings the default for every test. Test 174 sets them itself, so it doesn't wait for #172.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR's test sets your settings itself; issue 172, not built yet, would copy your settings into every test's home folder and fix the tests that assumed one pane">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--future)">#172 Your settings in every test (related)</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">test 174 sets your</text>
+      <text x="36" y="134" class="b">settings itself</text>
+      <text x="36" y="154" class="b">with xfconf</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Settings file</text>
+      <text x="286" y="114" class="b">your thunar.xml,</text>
+      <text x="286" y="134" class="b">copied into every</text>
+      <text x="286" y="154" class="b">test's HOME</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Tests fixed</text>
+      <text x="536" y="114" class="b">clicks and keys that</text>
+      <text x="536" y="134" class="b">assumed one pane</text>
+      <text x="536" y="154" class="b">in icon view</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-172">
+  <h3 class="sec">#172 Your settings in every test (related, not a dependency)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>A settings file.</b> Your Thunar settings, committed as an xfconf file and copied into each test's fresh HOME before Thunar starts.</li>
+    <li data-k="2"><b>Tests fixed.</b> Tests that assumed one pane in icon view are fixed to pass with split view and the detailed list.</li>
+    <li data-k="3"><b>Test 174.</b> Its own <code>xfconf-query</code> lines then repeat the default. Whichever PR lands second removes the repetition or keeps it, but doesn't loosen it.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="location"><dt>Location bar</dt><dd>The bar at the top of the window that shows the current folder, or the search box while searching.</dd></div>
+    <div data-k="buttons"><dt>Path buttons</dt><dd>Your setting for the location bar: one button per folder; Ctrl+L opens a temporary text entry over them.</dd></div>
+    <div data-k="temp"><dt>Temporary entry</dt><dd>The text field Ctrl+L opens over the path buttons; it closes when it loses the focus.</dd></div>
+    <div data-k="search"><dt>Search box</dt><dd>The location bar in search mode (Ctrl+F); the file list shows the matches below it.</dd></div>
+    <div data-k="popup"><dt>Completion popup</dt><dd>The list of matching folders that drops down while you type a path.</dd></div>
+    <div data-k="focus"><dt>Focus</dt><dd>Which part of the window gets your key presses.</dd></div>
+    <div data-k="cursor"><dt>Cursor and selection</dt><dd>The cursor is the row the keys act from; the selection is the rows that copy, delete and open use.</dd></div>
+    <div data-k="pane"><dt>Active pane</dt><dd>In split view, the one of the two file lists you last worked in.</dd></div>
+    <div data-k="expand"><dt>Expandable folders</dt><dd>A detailed list setting that lets folders open in place, showing their files as indented rows.</dd></div>
+    <div data-k="keypad"><dt>Keypad Down</dt><dd>The Down arrow on the number pad, a separate key code from the arrow key.</dd></div>
+    <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen with no monitor, where the tests run Thunar.</dd></div>
+    <div data-k="pair"><dt>Pair</dt><dd>A before and after screenshot that the test takes around one action, posted side by side.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>CI's basic check that Thunar is still running 10 s after launch.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
