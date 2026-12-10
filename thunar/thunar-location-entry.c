@@ -224,8 +224,8 @@ thunar_location_entry_init (ThunarLocationEntry *location_entry)
   location_entry->right_click_occurred = FALSE;
   g_signal_connect (G_OBJECT (location_entry->path_entry), "button-press-event",
                     G_CALLBACK (thunar_location_entry_button_press_event), location_entry);
-  g_signal_connect (G_OBJECT (location_entry->path_entry), "key-press-event",
-                    G_CALLBACK (thunar_location_entry_key_press_event), location_entry);
+  g_signal_connect_after (G_OBJECT (location_entry->path_entry), "key-press-event",
+                          G_CALLBACK (thunar_location_entry_key_press_event), location_entry);
 }
 
 
@@ -541,9 +541,6 @@ thunar_location_entry_key_press_event (GtkWidget           *path_entry,
   if ((event->keyval != GDK_KEY_Down && event->keyval != GDK_KEY_KP_Down)
       || (event->state & gtk_accelerator_get_default_mod_mask ()) != 0)
     return FALSE;
-
-  if (gtk_entry_im_context_filter_keypress (GTK_ENTRY (path_entry), event))
-    return TRUE;
 
   window = gtk_widget_get_toplevel (GTK_WIDGET (location_entry));
   if (!THUNAR_IS_WINDOW (window))
