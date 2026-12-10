@@ -201,7 +201,7 @@
   <div class="lane-h" style="color:var(--accent)">① You press Down in the location bar</div>
   <ol class="steps">
     <li data-k="1"><b>Down pressed.</b> The focus is in the path bar (Ctrl+L) or the search box (Ctrl+F), and you press Down or keypad Down with no Shift, Ctrl or Alt. Any other key, or Down with a modifier, goes on as before.</li>
-    <li data-k="2"><b>Popup first.</b> If you are typing a path and its completion popup is open, the popup takes Down and moves through the completions, as it always did. The new handler is connected after the completion's own, so it never sees that key press. An input method that is composing text, such as a Pinyin candidate list, also gets Down first: the handler passes the key to it before anything else (the R1 fix).</li>
+    <li data-k="2"><b>Popup first.</b> If you are typing a path and its completion popup is open, the popup takes Down and moves through the completions, as it always did. Down reaches the bar's key handlers in this order: the path entry's own (Tab and Escape), the completion popup's, then the text field's own, which offers the key to its input method, and last the new handler, connected with <code>g_signal_connect_after</code>. So an input method that is composing text, such as a Pinyin candidate list, also keeps Down, and the new handler never sees a key an earlier handler took (the R1 fix, redone for R5).</li>
     <li data-k="3"><b>Handler runs.</b> <code>thunar_location_entry_key_press_event</code> in <code>thunar/thunar-location-entry.c</code> finds the window and asks it for the active view with <code>thunar_window_get_view</code>. In split view that is the pane you are working in.</li>
     <li data-k="4"><b>Search kept.</b> If a search is running, the handler first unhooks the bar's “focus lost, editing done” signal, exactly as Enter in the search box already does. So the search box stays open with its term, also when the search was started from a temporary Ctrl+L entry.</li>
   </ol>
@@ -249,7 +249,7 @@ explainers/174-location-bar-down.narration.json  # its narration</pre>
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the PR and ran test 174, the smoke test and the related tests 167 and 171 in its cloud container: all passed. After the R1 fix it ran all 44 tests: all passed. CI built head e8f4fb4 and passed the smoke test and test 174; its code review found 4 findings, R1 to R4. R1 is fixed; R2, R3 and R4 wait for your decision. CI's checks of the fix and the screenshot audit are still to come.</p>
+  <p class="intro" data-k="intro">The building session built the PR and ran test 174, the smoke test and the related tests 167 and 171 in its cloud container: all passed. After the R1 fix it ran all 44 tests: all passed. After the R5 fix it built again and ran the smoke test and tests 174, 167 and 171: all passed. CI built heads e8f4fb4 and 9d07a5a and passed the smoke test and test 174 on both. Its reviews found 6 findings, R1 to R6: R1 and R5 are fixed, R6 counts as accepted, and you accepted R2, R3 and R4. Still to come: CI's run of all 44 tests on this page's commit, and the screenshot audit.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -282,11 +282,16 @@ explainers/174-location-bar-down.narration.json  # its narration</pre>
     <tr data-k="c14"><td>Down before the first search result</td><td>The test waits 2 s for results before pressing Down</td><td class="no">not run</td></tr>
     <tr data-k="c15"><td>CI: build</td><td>CI run 48662495186 on head e8f4fb4, the last code commit before this page</td><td class="ok">pass</td></tr>
     <tr data-k="c16"><td>CI: verify</td><td>The same run; partial: the smoke test (15 s) and test 174 (48 s), 2 of the 44 tests</td><td class="ok">2 of 2 pass</td></tr>
-    <tr data-k="c17"><td>CI: code review</td><td>The same run, at high (Opus 5.5, 5 min); see “Code review” below</td><td class="open">4 findings: 1 fixed, 3 open</td></tr>
+    <tr data-k="c17"><td>CI: code review</td><td>The same run, at high (Opus 5.5, 5 min); see “Code review” below</td><td class="ok">4 findings: R1 fixed, R2 to R4 accepted</td></tr>
     <tr data-k="c18"><td>CI: explainer</td><td>CI run 48663232465 on 58ed8c6, this page's first commit; review skipped (explainers only)</td><td class="ok">rendered; narration current</td></tr>
     <tr data-k="c19"><td>All tests after the R1 fix</td><td><code>build-verify</code> built 9363448 with no warnings in changed files, then ran every test; smoke 12 s, 174 43 s</td><td class="ok">44 of 44 pass</td></tr>
-    <tr data-k="c20"><td>Down while an input method is composing</td><td>No test runs an input method; the R1 fix was read in the code</td><td class="no">not run</td></tr>
-    <tr data-k="c21"><td>CI on the R1 fix</td><td>Build, verify and review of 9363448</td><td class="open">not in yet</td></tr>
+    <tr data-k="c20"><td>Down while an input method is composing</td><td>No test runs an input method; the R1 and R5 fixes were read in the code and by CI's review</td><td class="no">not run</td></tr>
+    <tr data-k="c21"><td>CI: review of the R1 fix</td><td>CI's second review, of head 23e30bc, at high</td><td class="ok">2 new findings, R5 and R6</td></tr>
+    <tr data-k="c23"><td>Build and related tests after the R5 fix</td><td><code>build-verify</code> built 9d07a5a: no gcc warnings (3 gtk-doc warnings on comment blocks this PR doesn't touch); smoke 12 s, 174 43 s, 167 66 s, 171 79 s</td><td class="ok">built, 4 of 4 pass</td></tr>
+    <tr data-k="c24"><td>The text field passes plain Down on</td><td>Test 174 above: the new handler now runs after the text field's own, so the test would fail if the text field kept Down</td><td class="ok">174 passes</td></tr>
+    <tr data-k="c25"><td>CI on the R5 fix</td><td>CI run 48674732015 on 9d07a5a: build; verify partial, the smoke test (15 s) and test 174 (48 s), 2 of the 44 tests; explainer</td><td class="ok">build pass, 2 of 2 pass, explainer pass</td></tr>
+    <tr data-k="c26"><td>CI: review of the R5 fix</td><td>The same run, at high (Opus 5.5, 6 min), the commits since 23e30bc</td><td class="ok">no new findings; R5 resolved, R6 unconfirmed</td></tr>
+    <tr data-k="c27"><td>CI: all 44 tests</td><td>The commit that carries this page has <code>Verify: full</code>, so CI's verify runs every test on it</td><td class="open">not in yet</td></tr>
     <tr data-k="c22"><td>CI: the screenshots</td><td><code>/visual-verify pr:176</code> on CI's shots</td><td class="open">not run yet</td></tr>
   </table>
   </div>
@@ -301,14 +306,20 @@ explainers/174-location-bar-down.narration.json  # its narration</pre>
     <li data-k="b3"><b>Fixed by hand, a fixed wait:</b> the popup step waited 1.5 s; it now waits for the popup window to appear.</li>
     <li data-k="b4"><b>Fixed by hand, a missing case:</b> a new step covers a search started from Ctrl+L, with the shot “search-from-path”.</li>
   </ul>
-  <p data-k="ci">CI's own review of each push is in the <a href="https://github.com/alexhu98/thunar/pull/176#issuecomment-7602566985">code review comment</a> on PR #176. Its review of head e8f4fb4, in run 48662495186 at high, found 4 findings, R1 to R4:</p>
+  <p data-k="ci">CI's own review of each push is in the <a href="https://github.com/alexhu98/thunar/pull/176#issuecomment-7602566985">code review comment</a> on PR #176. It reviewed 3 times at high and found 6 findings, R1 to R6. Its first review, of head e8f4fb4 in run 48662495186, found R1 to R4:</p>
   <ul class="tight">
-    <li data-k="r1"><b>Fixed, R1 (medium, confirmed):</b> Down ran before the text field let its input method see the key, so while an input method was composing, such as a Pinyin candidate list, Down moved the focus to the file list instead of picking a candidate. Commit 9363448 now lets the input method filter the key first, CI's suggested change, and its review thread is resolved. CI hasn't reviewed the fix yet.</li>
-    <li data-k="r2"><b>Open, R2 (low, plausible):</b> in the location bar shown as a text field, Down leaves typed but unsubmitted text, as any focus loss does today.</li>
-    <li data-k="r3"><b>Open, R3 (low, plausible):</b> an inline completion, a selected suffix with no popup, is dropped when Down leaves the bar.</li>
-    <li data-k="r4"><b>Open, R4 (low, plausible):</b> Down before the first search result leaves the focus in an empty list, and later results aren't selected.</li>
+    <li data-k="r1"><b>Fixed, R1 (medium, confirmed):</b> Down ran before the text field let its input method see the key, so while an input method was composing, such as a Pinyin candidate list, Down moved the focus to the file list instead of picking a candidate. Commit 9363448 let the input method filter the key first, CI's suggested change; commit 9d07a5a redid that fix for R5.</li>
+    <li data-k="r2"><b>Accepted, R2 (low, plausible):</b> in the location bar shown as a text field, Down leaves typed but unsubmitted text. You accepted it as the issue's behaviour: Down keeps typed text like any focus loss.</li>
+    <li data-k="r3"><b>Accepted, R3 (low, plausible):</b> an inline completion, a selected suffix with no popup, is dropped when Down leaves the bar. You accepted it: text you didn't type or submit isn't applied.</li>
+    <li data-k="r4"><b>Accepted, R4 (low, plausible):</b> Down before the first search result leaves the focus in an empty list, and later results aren't selected. You accepted it: the issue asks for the focus in the empty list with nothing selected.</li>
   </ul>
-  <div class="note warn" data-k="decide">CI didn't fix R2, R3 or R4: it said each matches what issue #174 asks for. They wait for your decision: accept them as the issue's behaviour (recommended), or fix them.</div>
+  <p data-k="ci2">Its second review, of head 23e30bc after the R1 fix, found 2 more:</p>
+  <ul class="tight">
+    <li data-k="r5"><b>Fixed, R5 (low, confirmed):</b> calling the text field's input method filter directly left GtkEntry's private <code>need_im_reset</code> flag unset when the input method took Down. Commit 9d07a5a drops that call and connects the Down handler with <code>g_signal_connect_after</code>, so GtkEntry's own key handler runs first: it gives Down to the input method, sets the flag, and stops the key when the input method takes it.</li>
+    <li data-k="r6"><b>Accepted, R6 (low, plausible):</b> the input method filter ran before the window and view checks, so if a check failed, the same Down could be filtered twice; it can't happen in practice. Commit 9d07a5a removed that call too.</li>
+  </ul>
+  <p data-k="ci3">Its third review, of the commits since 23e30bc in run 48674732015 (Opus 5.5, 6 min), found nothing new: R5 resolved by 9d07a5a, R6 unconfirmed. A low finding from a later review left unconfirmed counts as accepted under <code>CLAUDE.md</code>'s CI review rules.</p>
+  <div class="note" data-k="accepted">R2, R3 and R4 are closed by a <code>Review-accept: R2, R3, R4</code> trailer on the commit that carries this page. The same commit carries <code>Verify: full</code>, so CI runs all 44 tests on it.</div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -317,7 +328,7 @@ explainers/174-location-bar-down.narration.json  # its narration</pre>
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
     <tr data-k="a1"><td>Down in your own Thunar, with your real settings and folders</td><td>CI and the cloud container use a test HOME under Xvfb, not your desktop</td><td class="open">after you install the next build</td></tr>
-    <tr data-k="a2"><td>Down while an input method is composing (R1's fix)</td><td>No test runs an input method</td><td class="open">after you install the next build</td></tr>
+    <tr data-k="a2"><td>Down while an input method is composing (the R1 and R5 fixes)</td><td>No test runs an input method</td><td class="open">after you install the next build</td></tr>
   </table>
   </div>
   </section>
@@ -328,7 +339,7 @@ explainers/174-location-bar-down.narration.json  # its narration</pre>
     <li data-k="l1">The PR: <a href="https://github.com/alexhu98/thunar/pull/176">PR #176</a>, with CI's summary, code review, verify and explainer comments</li>
     <li data-k="l2">The issue, with every case and the risks: <a href="https://github.com/alexhu98/thunar/issues/174">issue #174</a></li>
     <li data-k="l3">The screenshots: the “search-down” pair and the “search-from-path” shot in CI's verify comment on PR #176</li>
-    <li data-k="l5">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/48662495186">48662495186</a> (build, verify and review of e8f4fb4) and <a href="https://github.com/alexhu98/thunar/actions/runs/48663232465">48663232465</a> (the explainer on 58ed8c6)</li>
+    <li data-k="l5">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/48662495186">48662495186</a> (build, verify and review of e8f4fb4) and <a href="https://github.com/alexhu98/thunar/actions/runs/48663232465">48663232465</a> (the explainer on 58ed8c6) and <a href="https://github.com/alexhu98/thunar/actions/runs/48674732015">48674732015</a> (build, verify, review and explainer of 9d07a5a)</li>
     <li data-k="l4">Try it: press Ctrl+F, type part of a file name, press Down, then Ctrl+C</li>
   </ul>
   </section>
@@ -408,6 +419,8 @@ explainers/174-location-bar-down.narration.json  # its narration</pre>
     <div data-k="keypad"><dt>Keypad Down</dt><dd>The Down arrow on the number pad, a separate key code from the arrow key.</dd></div>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen with no monitor, where the tests run Thunar.</dd></div>
     <div data-k="pair"><dt>Pair</dt><dd>A before and after screenshot that the test takes around one action, posted side by side.</dd></div>
+    <div data-k="accept"><dt>Review-accept</dt><dd>A commit message line that closes CI review findings as accepted, kept on purpose.</dd></div>
+    <div data-k="full"><dt>Verify: full</dt><dd>A commit message line that makes CI's verify run every test, not only the PR's own.</dd></div>
     <div data-k="smoke"><dt>Smoke test</dt><dd>CI's basic check that Thunar is still running 10 s after launch.</dd></div>
   </dl>
   </section>
