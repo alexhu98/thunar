@@ -542,6 +542,9 @@ thunar_location_entry_key_press_event (GtkWidget           *path_entry,
       || (event->state & gtk_accelerator_get_default_mod_mask ()) != 0)
     return FALSE;
 
+  if (gtk_entry_im_context_filter_keypress (GTK_ENTRY (path_entry), event))
+    return TRUE;
+
   window = gtk_widget_get_toplevel (GTK_WIDGET (location_entry));
   if (!THUNAR_IS_WINDOW (window))
     return FALSE;
