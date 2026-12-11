@@ -1,0 +1,6 @@
+sha	num	test	result	shot	file	proves
+cc3403b5f18e0cb070d6fc749d5a793e16d7cf63	1	175	pass	before-delete	verify-175-before-delete.png	Split view, detailed list: the left pane is scrolled to the bottom of its 203 files, z-200.txt in the last row, while ABC.txt, the second row, is selected out of view
+cc3403b5f18e0cb070d6fc749d5a793e16d7cf63	1	175	pass	after-delete	verify-175-after-delete.png	After ABC.txt was deleted from outside Thunar the left pane scrolled back up: XYZ.txt is its top row, fully visible and selected
+cc3403b5f18e0cb070d6fc749d5a793e16d7cf63	2	175	pass	before-above	verify-175-before-above.png	The left pane is scrolled to the bottom again, z-200.txt in the last row, while z-005.txt is selected out of view
+cc3403b5f18e0cb070d6fc749d5a793e16d7cf63	2	175	pass	after-above	verify-175-after-above.png	After AAA.txt, above the selected z-005.txt, was deleted from outside Thunar the left pane stayed at the bottom, z-200.txt still in the last row
+cc3403b5f18e0cb070d6fc749d5a793e16d7cf63	3	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
