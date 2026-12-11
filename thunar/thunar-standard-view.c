@@ -4470,7 +4470,7 @@ thunar_standard_view_row_deleted (ThunarStandardViewModel *model,
   _thunar_return_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view));
 
   cursor = thunar_standard_view_get_cursor (standard_view);
-  standard_view->priv->cursor_row_deleted = (cursor != NULL && gtk_tree_path_compare (cursor, path) == 0);
+  standard_view->priv->cursor_row_deleted = (cursor != NULL && (gtk_tree_path_compare (cursor, path) == 0 || gtk_tree_path_is_ancestor (path, cursor)));
   if (cursor != NULL)
     gtk_tree_path_free (cursor);
 }
