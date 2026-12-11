@@ -330,6 +330,12 @@ static void
 thunar_standard_view_drag_end (GtkWidget          *view,
                                GdkDragContext     *context,
                                ThunarStandardView *standard_view);
+static GtkTreePath *
+thunar_standard_view_get_cursor (ThunarStandardView *standard_view);
+static void
+thunar_standard_view_row_deleted (ThunarStandardViewModel *model,
+                                  GtkTreePath             *path,
+                                  ThunarStandardView      *standard_view);
 static void
 thunar_standard_view_select_after_row_deleted (ThunarStandardViewModel *model,
                                                GtkTreePath             *path,
@@ -505,6 +511,8 @@ struct _ThunarStandardViewPrivate
   /* #GList of currently selected #ThunarFile<!---->s */
   GList *selected_files;
   guint  restore_selection_idle_id;
+  guint  cursor_row_deleted : 1;
+  guint  scroll_to_cursor_id;
 
   /* #GList of #ThunarFile<!---->s which are to select when loading the folder finished */
   GList *files_to_select;
@@ -1291,6 +1299,8 @@ thunar_standard_view_finalize (GObject *object)
   /* remove selection restore timeout */
   if (standard_view->priv->restore_selection_idle_id != 0)
     g_source_remove (standard_view->priv->restore_selection_idle_id);
+  if (standard_view->priv->scroll_to_cursor_id != 0)
+    g_source_remove (standard_view->priv->scroll_to_cursor_id);
 
   /* free the statusbar text (if any) */
   if (standard_view->priv->statusbar_text_idle_id != 0)
@@ -1868,6 +1878,13 @@ thunar_standard_view_set_current_directory (ThunarNavigator *navigator,
                                NULL, NULL,
                                standard_view,
                                thunar_standard_view_loading_unbound);
+
+  standard_view->priv->cursor_row_deleted = FALSE;
+  if (standard_view->priv->scroll_to_cursor_id != 0)
+    {
+      g_source_remove (standard_view->priv->scroll_to_cursor_id);
+      standard_view->priv->scroll_to_cursor_id = 0;
+    }
 
   /* apply the new folder, ignore removal of any old files */
   g_signal_handler_block (standard_view->model, standard_view->priv->row_deleted_id);
@@ -4422,17 +4439,64 @@ thunar_standard_view_rows_reordered (ThunarStandardViewModel *model,
 
 
 
+static gboolean
+thunar_standard_view_scroll_to_cursor_timeout (gpointer user_data)
+{
+  ThunarStandardView *standard_view = THUNAR_STANDARD_VIEW (user_data);
+  GtkTreePath        *cursor;
+
+  standard_view->priv->scroll_to_cursor_id = 0;
+
+  cursor = thunar_standard_view_get_cursor (standard_view);
+  if (cursor != NULL)
+    {
+      (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->scroll_to_path) (standard_view, cursor, FALSE, 0.0f, 0.0f);
+      gtk_tree_path_free (cursor);
+    }
+
+  return FALSE;
+}
+
+
+
+static void
+thunar_standard_view_row_deleted (ThunarStandardViewModel *model,
+                                  GtkTreePath             *path,
+                                  ThunarStandardView      *standard_view)
+{
+  GtkTreePath *cursor;
+
+  _thunar_return_if_fail (path != NULL);
+  _thunar_return_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view));
+
+  cursor = thunar_standard_view_get_cursor (standard_view);
+  standard_view->priv->cursor_row_deleted = (cursor != NULL && gtk_tree_path_compare (cursor, path) == 0);
+  if (cursor != NULL)
+    gtk_tree_path_free (cursor);
+}
+
+
+
 static void
 thunar_standard_view_select_after_row_deleted (ThunarStandardViewModel *model,
                                                GtkTreePath             *path,
                                                ThunarStandardView      *standard_view)
 {
+  gboolean cursor_row_deleted;
+
   _thunar_return_if_fail (path != NULL);
   _thunar_return_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view));
+
+  cursor_row_deleted = standard_view->priv->cursor_row_deleted;
+  standard_view->priv->cursor_row_deleted = FALSE;
 
   /* ignore while searching */
   if (standard_view->priv->active_search == TRUE)
     return;
+
+  if (cursor_row_deleted && standard_view->priv->scroll_to_cursor_id == 0)
+    standard_view->priv->scroll_to_cursor_id =
+    g_timeout_add (50, thunar_standard_view_scroll_to_cursor_timeout, standard_view);
 
   /* ignore if we have selected files */
   if (standard_view->priv->selected_files != NULL)
@@ -5522,6 +5586,7 @@ thunar_standard_view_set_model (ThunarStandardView *standard_view)
     }
 
   standard_view->model = g_object_new (standard_view->priv->model_type, NULL);
+  g_signal_connect (G_OBJECT (standard_view->model), "row-deleted", G_CALLBACK (thunar_standard_view_row_deleted), standard_view);
   standard_view->priv->row_deleted_id = g_signal_connect_after (G_OBJECT (standard_view->model), "row-deleted", G_CALLBACK (thunar_standard_view_select_after_row_deleted), standard_view);
   g_signal_connect (G_OBJECT (standard_view->model), "rows-reordered", G_CALLBACK (thunar_standard_view_rows_reordered), standard_view);
   g_signal_connect (G_OBJECT (standard_view->model), "error", G_CALLBACK (thunar_standard_view_error), standard_view);
@@ -5586,6 +5651,23 @@ thunar_standard_view_has_selected_items (ThunarStandardView *standard_view)
 
 
 
+static GtkTreePath *
+thunar_standard_view_get_cursor (ThunarStandardView *standard_view)
+{
+  GtkWidget   *view;
+  GtkTreePath *cursor = NULL;
+
+  view = gtk_bin_get_child (GTK_BIN (standard_view));
+  if (GTK_IS_TREE_VIEW (view))
+    gtk_tree_view_get_cursor (GTK_TREE_VIEW (view), &cursor, NULL);
+  else if (EXO_IS_ICON_VIEW (view))
+    exo_icon_view_get_cursor (EXO_ICON_VIEW (view), &cursor, NULL);
+
+  return cursor;
+}
+
+
+
 void
 thunar_standard_view_select_cursor_if_none (ThunarStandardView *standard_view)
 {
@@ -5603,11 +5685,7 @@ thunar_standard_view_select_cursor_if_none (ThunarStandardView *standard_view)
   if (view == NULL || !gtk_widget_has_focus (view))
     return;
 
-  if (GTK_IS_TREE_VIEW (view))
-    gtk_tree_view_get_cursor (GTK_TREE_VIEW (view), &cursor, NULL);
-  else if (EXO_IS_ICON_VIEW (view))
-    exo_icon_view_get_cursor (EXO_ICON_VIEW (view), &cursor, NULL);
-
+  cursor = thunar_standard_view_get_cursor (standard_view);
   if (cursor == NULL)
     return;
 
