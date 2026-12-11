@@ -93,6 +93,10 @@ pair delete "Deleted the selected ABC.txt with rm while the left pane was scroll
   "The file that takes the deleted file's place is selected and scrolled fully into view" \
   "ABC.txt selected, list scrolled to the bottom" "XYZ.txt selected, scrolled into view" "$G"
 
+selected_is XYZ.txt "after ABC.txt was deleted"
+click_row 0
+selected_is XYZ.txt "after clicking the top visible row once ABC.txt was deleted"
+
 focus "$MAIN"
 xdotool key F2
 sleep 0.5

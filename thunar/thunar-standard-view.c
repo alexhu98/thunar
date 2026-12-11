@@ -519,6 +519,7 @@ struct _ThunarStandardViewPrivate
 
   /* row insert and delete signal IDs, for blocking/unblocking */
   gulong row_deleted_id;
+  gulong cursor_row_deleted_id;
 
   /* current sort column ID and it's fallback
    * the default is only relevant for directory specific settings */
@@ -1887,9 +1888,11 @@ thunar_standard_view_set_current_directory (ThunarNavigator *navigator,
     }
 
   /* apply the new folder, ignore removal of any old files */
+  g_signal_handler_block (standard_view->model, standard_view->priv->cursor_row_deleted_id);
   g_signal_handler_block (standard_view->model, standard_view->priv->row_deleted_id);
   thunar_standard_view_model_set_folder (standard_view->model, folder, NULL);
   g_signal_handler_unblock (standard_view->model, standard_view->priv->row_deleted_id);
+  g_signal_handler_unblock (standard_view->model, standard_view->priv->cursor_row_deleted_id);
   g_object_unref (G_OBJECT (folder));
 
   /* reconnect our model to the view */
@@ -5586,7 +5589,7 @@ thunar_standard_view_set_model (ThunarStandardView *standard_view)
     }
 
   standard_view->model = g_object_new (standard_view->priv->model_type, NULL);
-  g_signal_connect (G_OBJECT (standard_view->model), "row-deleted", G_CALLBACK (thunar_standard_view_row_deleted), standard_view);
+  standard_view->priv->cursor_row_deleted_id = g_signal_connect (G_OBJECT (standard_view->model), "row-deleted", G_CALLBACK (thunar_standard_view_row_deleted), standard_view);
   standard_view->priv->row_deleted_id = g_signal_connect_after (G_OBJECT (standard_view->model), "row-deleted", G_CALLBACK (thunar_standard_view_select_after_row_deleted), standard_view);
   g_signal_connect (G_OBJECT (standard_view->model), "rows-reordered", G_CALLBACK (thunar_standard_view_rows_reordered), standard_view);
   g_signal_connect (G_OBJECT (standard_view->model), "error", G_CALLBACK (thunar_standard_view_error), standard_view);
