@@ -6,7 +6,7 @@ W=1000
 H=700
 LEFT=$((W / 4))
 RIGHT=$((W * 3 / 4))
-G='F11 / F12: Drop on Previous / Next Tab (#133)'
+G='F11 / F12: Move to Previous / Next Tab (#133)'
 
 mkdir -p "$WORK/alpha" "$WORK/beta" "$WORK/gamma" "$WORK/delta" "$WORK/zz"
 echo 1 > "$WORK/beta/f1.txt"
@@ -81,7 +81,7 @@ sleep 1
 only_in f1.txt gamma
 starts beta || fail "after F12 the active tab is '$(title)', expected focus to stay on beta"
 shot "$WID" after-f12 "f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)"
-pair f12 "In the left pane's last tab, beta, selected f1.txt and pressed F12" "F12 is Drop on Next Tab and crosses the split: beta's next tab is gamma" "beta has f1.txt, gamma empty" "gamma has f1.txt, beta empty" "$G"
+pair f12 "In the left pane's last tab, beta, selected f1.txt and pressed F12" "F12 is Move to Next Tab and crosses the split: beta's next tab is gamma" "beta has f1.txt, gamma empty" "gamma has f1.txt, beta empty" "$G"
 
 pane "$RIGHT" gamma
 select_all
@@ -93,7 +93,7 @@ sleep 1
 only_in f1.txt beta
 starts gamma || fail "after F11 the active tab is '$(title)', expected focus to stay on gamma"
 shot "$WID" after-f11 "f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)"
-pair f11 "In the right pane's first tab, gamma, selected f1.txt and pressed F11" "F11 is Drop on Previous Tab and crosses the split back: gamma's previous tab is beta" "gamma has f1.txt, beta empty" "beta has f1.txt, gamma empty" "$G"
+pair f11 "In the right pane's first tab, gamma, selected f1.txt and pressed F11" "F11 is Move to Previous Tab and crosses the split back: gamma's previous tab is beta" "gamma has f1.txt, beta empty" "beta has f1.txt, gamma empty" "$G"
 
 pane "$LEFT" beta
 select_all

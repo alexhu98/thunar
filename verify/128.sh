@@ -1,5 +1,5 @@
 #!/bin/bash
-# Issue #128: Alt+Page Up / Alt+Page Down drop the selection on the previous / next tab, crossing the split boundary;
+# Issue #128: Alt+Page Up / Alt+Page Down move the selection to the previous / next tab, crossing the split boundary;
 # nothing happens past the first or last tab, or with the focus in the location bar or a rename entry; without split
 # view it works across the tabs of the one pane.
 set -euo pipefail
@@ -9,7 +9,7 @@ W=1000
 H=700
 LEFT=$((W / 4))
 RIGHT=$((W * 3 / 4))
-G='Drop on Previous / Next Tab (#128)'
+G='Move to Previous / Next Tab (#128)'
 
 mkdir -p "$WORK/alpha" "$WORK/beta" "$WORK/gamma" "$WORK/delta" "$WORK/echo" "$WORK/foxtrot" "$WORK/zz"
 echo 1 > "$WORK/beta/f1.txt"
@@ -87,7 +87,7 @@ sleep 1
 only_in f1.txt gamma
 starts beta || fail "after Alt+Page Down the active tab is '$(title)', expected focus to stay on beta"
 shot "$WID" after-next "f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)"
-pair next "In the left pane's last tab, beta, selected f1.txt and pressed Alt+Page Down" "Drop on Next Tab crosses the split: beta's next tab is the right pane's first, gamma" "beta has f1.txt, gamma empty" "gamma has f1.txt, beta empty" "$G"
+pair next "In the left pane's last tab, beta, selected f1.txt and pressed Alt+Page Down" "Move to Next Tab crosses the split: beta's next tab is the right pane's first, gamma" "beta has f1.txt, gamma empty" "gamma has f1.txt, beta empty" "$G"
 
 pane "$RIGHT" gamma
 select_all
@@ -99,7 +99,7 @@ sleep 1
 only_in f1.txt beta
 starts gamma || fail "after Alt+Page Up the active tab is '$(title)', expected focus to stay on gamma"
 shot "$WID" after-previous "f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)"
-pair previous "In the right pane's first tab, gamma, selected f1.txt and pressed Alt+Page Up" "Drop on Previous Tab crosses the split back: gamma's previous tab is beta" "gamma has f1.txt, beta empty" "beta has f1.txt, gamma empty" "$G"
+pair previous "In the right pane's first tab, gamma, selected f1.txt and pressed Alt+Page Up" "Move to Previous Tab crosses the split back: gamma's previous tab is beta" "gamma has f1.txt, beta empty" "beta has f1.txt, gamma empty" "$G"
 
 pane "$LEFT" beta
 xdotool key ctrl+Page_Up
@@ -170,7 +170,7 @@ wait_file "$WORK/echo/k.txt" absent
 sleep 1
 starts echo || fail "after Alt+Page Down the active tab is '$(title)', expected focus to stay on echo"
 shot "$WID" after-no-split "k.txt is gone from echo, which stays active; the script asserts it is now in foxtrot"
-pair no-split "Without split view, selected k.txt in the first tab, echo, and pressed Alt+Page Down" "Without split view Drop on Next Tab moves the selection to the pane's next tab" "echo has k.txt, foxtrot empty" "echo empty, k.txt in foxtrot" "$G"
+pair no-split "Without split view, selected k.txt in the first tab, echo, and pressed Alt+Page Down" "Without split view Move to Next Tab moves the selection to the pane's next tab" "echo has k.txt, foxtrot empty" "echo empty, k.txt in foxtrot" "$G"
 
 xdotool key ctrl+Page_Down
 wait_start foxtrot

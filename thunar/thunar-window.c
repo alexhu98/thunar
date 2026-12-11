@@ -773,10 +773,10 @@ static XfceGtkActionEntry thunar_window_action_entries[] =
     { THUNAR_WINDOW_ACTION_RELOAD_ALT_2,                   "<Actions>/ThunarWindow/reload-alt-2",                    "Reload",               XFCE_GTK_IMAGE_MENU_ITEM, NULL,                          NULL,                                                                                NULL,                      G_CALLBACK (thunar_window_action_reload),             },
     { THUNAR_WINDOW_ACTION_VIEW_SPLIT,                     "<Actions>/ThunarWindow/toggle-split-view",               "F3",                   XFCE_GTK_CHECK_MENU_ITEM, N_ ("S_plit View"),            N_ ("Open/Close Split View"),                                                        "view-dual",               G_CALLBACK (thunar_window_action_toggle_split_view),  },
     { THUNAR_WINDOW_ACTION_SWITCH_FOCUSED_SPLIT_VIEW_PANE, "<Actions>/ThunarWindow/switch-focused-split-view-pane",  "",                     XFCE_GTK_MENU_ITEM,       N_ ("Switch Focused Split View Pane"), NULL,                                                                        NULL,                      G_CALLBACK (thunar_window_action_switch_focused_split_view_pane), },
-    { THUNAR_WINDOW_ACTION_DROP_ON_OTHER_PANE,            "<Actions>/ThunarWindow/drop-on-other-pane",             "Insert",               XFCE_GTK_MENU_ITEM,       N_ ("Drop on Other Pane"),    N_ ("Move or copy the selected files to the other pane, as a drop there would"),     NULL,                      G_CALLBACK (thunar_window_action_drop_on_other_pane), },
-    { THUNAR_WINDOW_ACTION_DROP_ON_PREVIOUS_TAB,          "<Actions>/ThunarWindow/drop-on-previous-tab",           "<Alt>Page_Up",         XFCE_GTK_MENU_ITEM,       N_ ("Drop on Previous Tab"),  N_ ("Move or copy the selected files to the previous tab, as a drop there would"),   NULL,                      G_CALLBACK (thunar_window_action_drop_on_previous_tab), },
+    { THUNAR_WINDOW_ACTION_DROP_ON_OTHER_PANE,            "<Actions>/ThunarWindow/drop-on-other-pane",             "Insert",               XFCE_GTK_MENU_ITEM,       N_ ("Move to Other Pane"),    N_ ("Move the selected files to the other pane"),                                     NULL,                      G_CALLBACK (thunar_window_action_drop_on_other_pane), },
+    { THUNAR_WINDOW_ACTION_DROP_ON_PREVIOUS_TAB,          "<Actions>/ThunarWindow/drop-on-previous-tab",           "<Alt>Page_Up",         XFCE_GTK_MENU_ITEM,       N_ ("Move to Previous Tab"),  N_ ("Move the selected files to the previous tab"),                                   NULL,                      G_CALLBACK (thunar_window_action_drop_on_previous_tab), },
     { THUNAR_WINDOW_ACTION_DROP_ON_PREVIOUS_TAB_ALT_1,    "<Actions>/ThunarWindow/drop-on-previous-tab-alt-1",     "F11",                  XFCE_GTK_MENU_ITEM,       NULL,                          NULL,                                                                                NULL,                      G_CALLBACK (thunar_window_action_drop_on_previous_tab), },
-    { THUNAR_WINDOW_ACTION_DROP_ON_NEXT_TAB,              "<Actions>/ThunarWindow/drop-on-next-tab",               "<Alt>Page_Down",       XFCE_GTK_MENU_ITEM,       N_ ("Drop on Next Tab"),      N_ ("Move or copy the selected files to the next tab, as a drop there would"),       NULL,                      G_CALLBACK (thunar_window_action_drop_on_next_tab),   },
+    { THUNAR_WINDOW_ACTION_DROP_ON_NEXT_TAB,              "<Actions>/ThunarWindow/drop-on-next-tab",               "<Alt>Page_Down",       XFCE_GTK_MENU_ITEM,       N_ ("Move to Next Tab"),      N_ ("Move the selected files to the next tab"),                                       NULL,                      G_CALLBACK (thunar_window_action_drop_on_next_tab),   },
     { THUNAR_WINDOW_ACTION_DROP_ON_NEXT_TAB_ALT_1,        "<Actions>/ThunarWindow/drop-on-next-tab-alt-1",         "F12",                  XFCE_GTK_MENU_ITEM,       NULL,                          NULL,                                                                                NULL,                      G_CALLBACK (thunar_window_action_drop_on_next_tab),   },
     { THUNAR_WINDOW_ACTION_VIEW_LOCATION_SELECTOR_MENU,    "<Actions>/ThunarWindow/view-location-selector-menu",     "",                     XFCE_GTK_MENU_ITEM,       N_ ("Locatio_n Selector"),     NULL,                                                                                NULL,                      NULL,                                                 },
     { THUNAR_WINDOW_ACTION_VIEW_LOCATION_SELECTOR_ENTRY,   "<Actions>/ThunarWindow/view-location-selector-entry",    "",                     XFCE_GTK_CHECK_MENU_ITEM, N_ ("_Text Style"),            N_ ("Traditional text box showing the current path"),                                NULL,                      G_CALLBACK (thunar_window_action_locationbar_entry),  },
@@ -3632,7 +3632,6 @@ static gboolean
 thunar_window_drop_on_view (ThunarWindow *window,
                             GtkWidget    *target_view)
 {
-  GdkDragAction action;
   GdkEvent     *event;
   GtkWidget    *event_widget;
   ThunarFile   *target = NULL;
@@ -3657,8 +3656,7 @@ thunar_window_drop_on_view (ThunarWindow *window,
   if (file_list == NULL)
     return FALSE;
 
-  action = thunar_file_is_trash (target) ? GDK_ACTION_MOVE : thunar_file_drop_copy_or_move (target, file_list);
-  started = thunar_dnd_perform (GTK_WIDGET (window), target, file_list, action, NULL);
+  started = thunar_dnd_perform (GTK_WIDGET (window), target, file_list, GDK_ACTION_MOVE, NULL);
 
   thunar_g_list_free_full (file_list);
   return started;
