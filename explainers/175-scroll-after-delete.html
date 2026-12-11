@@ -263,7 +263,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The cause was checked in GTK's and exo's source. CI built <code>cc3403b</code> and passed the smoke test and test 175; the building session then built <code>843a360</code> and passed all three of the test's scenarios. CI's last review fix, <code>901e5ff</code>, hasn't run yet: the next push runs all 45 tests on it.</p>
+  <p class="intro" data-k="intro">The cause was checked in GTK's and exo's source. CI built <code>cc3403b</code> and passed the smoke test and test 175; the building session then built <code>843a360</code> and passed all three of the test's scenarios. CI then built <code>3717ada</code>, which carries its last review fix <code>901e5ff</code>, and passed all 45 tests on it.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -276,7 +276,7 @@ explainers/
 
   <section class="sub" id="checks">
   <h3 class="sec">What was checked</h3>
-  <p data-k="where">Each result says where it ran: CI's run on <code>cc3403b</code>, or the building session's cloud container, through its build and verify agent, on a working tree equal to <code>843a360</code>. Neither ran on <code>901e5ff</code>, CI's last fix.</p>
+  <p data-k="where">Each result says where it ran: CI's runs on <code>cc3403b</code> and <code>3717ada</code>, or the building session's cloud container, through its build and verify agent, on a working tree equal to <code>843a360</code>. Only CI's run on <code>3717ada</code> includes <code>901e5ff</code>, CI's last fix.</p>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
@@ -287,10 +287,10 @@ explainers/
     <tr data-k="c5"><td>Deleting an expanded folder that holds the selection scrolls</td><td>Pair "folder": expand <code>dir</code> with Right, select <code>child.txt</code>, scroll to the bottom, <code>rm -r dir</code>; <code>XYZ-renamed.txt</code> is selected and the top visible row</td><td class="ok">pass, locally on <code>843a360</code></td></tr>
     <tr data-k="c6"><td>Test 175 as a whole</td><td>CI on <code>cc3403b</code>, 2 of 45 tests, before the folder pair and the check right after the delete; locally on <code>843a360</code> with all three pairs</td><td class="ok">pass: 30 s in CI, 48 s locally</td></tr>
     <tr data-k="c7"><td>The screenshots show what they claim</td><td><code>/visual-verify</code> on <code>8123466</code>'s shots: the first two pairs and the smoke test's window</td><td class="ok">PASS, 5 of 5 shots OK</td></tr>
-    <tr data-k="c8"><td>CI's fix <code>901e5ff</code>, and all 45 tests</td><td>Not run yet; the next push carries <code>Verify: full</code>, so CI runs every test on it</td><td class="open">next push</td></tr>
-    <tr data-k="c9"><td>CI's shots, the folder pair's included</td><td><code>/visual-verify pr:177</code> on the shots of that full run</td><td class="open">after the full run</td></tr>
+    <tr data-k="c8"><td>CI's fix <code>901e5ff</code>, and all 45 tests</td><td>CI run 48689179961 on <code>3717ada</code>, which carries <code>901e5ff</code>, with <code>Verify: full</code>: the build, the smoke test, test 175 and every other verify script</td><td class="ok">pass: build, and 45 of 45 tests</td></tr>
+    <tr data-k="c9"><td>CI's shots, the folder pair's included</td><td><code>/visual-verify pr:177</code> on CI's shots of <code>3717ada</code>: the delete, above and folder pairs and the smoke test's window</td><td class="ok">PASS, 7 of 7 shots OK</td></tr>
     <tr data-k="c10"><td>The test fails without the fix</td><td>Not run against an unfixed build; the top row check right after the delete is the one that would fail</td><td class="no">not run</td></tr>
-    <tr data-k="c11"><td>Icon and compact views</td><td>No test; by reading exo's source they already scrolled, which CI's review also found (R4)</td><td class="no">not run</td></tr>
+    <tr data-k="c11"><td>Icon and compact views</td><td>No test; by reading exo's source they already scrolled. CI's review raised it as R4, which you accepted instead of adding a test</td><td class="no">not run</td></tr>
   </table>
   </div>
   </section>
@@ -303,15 +303,16 @@ explainers/
     <li data-k="b2"><b>Fix undone:</b> the review limited the scroll to a cursor row that was also selected. GTK selects the next row even when the deleted cursor row wasn't selected, so that would leave the new selection out of view, the bug this PR fixes.</li>
     <li data-k="b3"><b>Skipped:</b> the branch had no explainer yet. This page is the fix.</li>
   </ul>
-  <p data-k="ci">CI reviews every code push at high and reports in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/177">PR #177</a>. Its reviews of <code>cc3403b</code> and <code>843a360</code> found 7 findings: 5 are fixed, 1 is accepted, and 1 waits for you.</p>
+  <p data-k="ci">CI reviews every code push at high and reports in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/177">PR #177</a>. Its reviews of <code>cc3403b</code>, <code>843a360</code> and <code>3717ada</code> found 8 findings: 5 are fixed and 3 are accepted. The commit that carries this page closes R4 and R8 as accepted.</p>
   <ul class="tight">
     <li data-k="r1"><b>R1, medium, fixed by CI in <code>2c16c72</code>:</b> the new handler was never blocked, so the list model sent <code>row-deleted</code> for every old row on each folder change. It now has its own id and is blocked there too.</li>
     <li data-k="r2"><b>R2, medium, fixed by CI in <code>2c16c72</code>:</b> the test passed without the fix, because F2's rename scrolls the row into view. It now checks the selection and the top row right after the delete.</li>
     <li data-k="r3"><b>R3, low, fixed in <code>843a360</code>:</b> no test deleted an expanded folder that holds the cursor. The test's third pair does.</li>
-    <li data-k="r4"><b>R4, low, refuted by CI's own check:</b> icon views might not scroll. They do: exo moves the cursor to a neighbour row. It waits for your decision; accepting it is recommended.</li>
+    <li data-k="r4"><b>R4, low, accepted by you:</b> icon views might not scroll. They do: exo's <code>exo_icon_view_row_deleted</code> moves the cursor to the next or previous item instead of clearing it, so the icon and compact views still scroll. CI's own check refuted it too.</li>
     <li data-k="r5"><b>R5, low, fixed by CI in <code>901e5ff</code>:</b> starting a search or clearing the view's folder ran with both handlers on. Both are blocked there now.</li>
     <li data-k="r6"><b>R6, low, fixed by CI in <code>901e5ff</code>:</b> an explanatory comment in the test was removed.</li>
     <li data-k="r7"><b>R7, low, accepted:</b> changing whether hidden files show blocks only the after-handler, so the flag can stay on. Harmless: the next delete's early handler overwrites it before the after-handler reads it.</li>
+    <li data-k="r8"><b>R8, low, accepted:</b> starting a search or clearing the view's folder doesn't cancel a pending scroll timeout or clear the flag before the list is replaced. Harmless: the timeout looks up the cursor again when it fires and does nothing without one, and both handlers are blocked during those resets.</li>
   </ul>
   </section>
 
@@ -330,7 +331,8 @@ explainers/
   <h3 class="sec">See it yourself</h3>
   <ul class="tight">
     <li data-k="l1">The PR: <a href="https://github.com/alexhu98/thunar/pull/177">#177</a>, from branch <a href="https://github.com/alexhu98/thunar/tree/175-scroll-after-delete">175-scroll-after-delete</a></li>
-    <li data-k="l4">CI runs: <a href="https://github.com/alexhu98/thunar/actions/runs/48686667669">48686667669</a> on <code>cc3403b</code>, <a href="https://github.com/alexhu98/thunar/actions/runs/48688015218">48688015218</a> on <code>843a360</code></li>
+    <li data-k="l4">CI runs: <a href="https://github.com/alexhu98/thunar/actions/runs/48686667669">48686667669</a> on <code>cc3403b</code>, <a href="https://github.com/alexhu98/thunar/actions/runs/48688015218">48688015218</a> on <code>843a360</code>, <a href="https://github.com/alexhu98/thunar/actions/runs/48689179961">48689179961</a> on <code>3717ada</code> with every test</li>
+    <li data-k="l5">The screenshot audit of CI's shots for <code>3717ada</code>: <a href="https://github.com/alexhu98/thunar/pull/177#issuecomment-7607385141">PASS, 7 of 7</a></li>
     <li data-k="l2">The issue: <a href="https://github.com/alexhu98/thunar/issues/175">#175</a></li>
     <li data-k="l3">By hand: in a long folder, select the second file, scroll to the bottom, delete it with <code>rm</code> in a terminal, and watch the list scroll back to the next file.</li>
   </ul>
