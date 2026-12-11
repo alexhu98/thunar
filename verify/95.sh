@@ -1,5 +1,5 @@
 #!/bin/bash
-# Issue #95: in split view, Insert drops the selection on the other pane, moving or copying it as a drop would;
+# Issue #95: in split view, Insert moves the selection to the other pane;
 # in the location bar Insert stays a text key, and without split view it does nothing.
 set -euo pipefail
 . .github/scripts/verify-lib.sh
@@ -73,7 +73,7 @@ xdotool key F3
 sleep 1
 goto $((W * 3 / 4)) right
 
-# Insert: same filesystem and a writable source folder, so it moves, as a drop does
+# Insert moves the selection to the other pane
 select_right
 shot "$WID" before-insert "Split view: the left pane shows left (empty), the right pane is active on right with a.txt selected"
 xdotool key Insert
@@ -82,7 +82,7 @@ wait_file "$WORK/right/a.txt" absent
 sleep 1
 starts right || fail "after Insert the active pane is '$(title)', expected focus to stay on right"
 shot "$WID" after-insert "a.txt is now in the left pane and gone from the right pane, which stays active (the script asserts both folders)"
-pair insert "Selected a.txt in the right pane and pressed Insert" "Insert drops the selection on the other pane: same filesystem, so it moves" "right has a.txt, left empty" "left has a.txt, right empty" "$G"
+pair insert "Selected a.txt in the right pane and pressed Insert" "Insert moves the selection to the other pane" "right has a.txt, left empty" "left has a.txt, right empty" "$G"
 
 echo b > "$WORK/right/b.txt"
 sleep 1.5
