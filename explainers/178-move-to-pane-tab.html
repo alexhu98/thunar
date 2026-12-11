@@ -256,7 +256,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the PR in its cloud sandbox and ran the new test 178 and the renamed tests 95, 128 and 133: all passed, and the screenshot audit passed. CI's build, verify and review of PR #179 were still running when this page was written.</p>
+  <p class="intro" data-k="intro">The building session built the PR in its cloud sandbox and ran the new test 178 and the renamed tests 95, 128 and 133: all passed, and the screenshot audit passed. Then CI run 48724017341 built the code commit, passed 5 of 5 tests and reviewed it: 4 findings, 1 fixed by this page and 3 accepted by you.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -288,6 +288,19 @@ explainers/
   </div>
   </section>
 
+  <section class="sub" id="cirun">
+  <h3 class="sec">What CI checked</h3>
+  <p data-k="where">From <a href="https://github.com/alexhu98/thunar/actions/runs/48724017341">CI run 48724017341</a> on the code commit <code>0addc6f</code>, before this page was added.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="k1"><td>Build</td><td>CI's build job on the code commit</td><td class="ok">passed</td></tr>
+    <tr data-k="k2"><td>The PR's tests</td><td>CI's verify job: the smoke test and the tests the PR adds or changes, each under its own Xvfb</td><td class="ok">5 of 5 pass; smoke 17 s, 178 in 26 s, 95 in 30 s, 133 in 32 s, 128 in 47 s</td></tr>
+    <tr data-k="k3"><td>Every test</td><td>That run was partial: 5 of the 46 tests</td><td class="open">pending, see below</td></tr>
+  </table>
+  </div>
+  </section>
+
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
   <p data-k="summary">Before the first push, the building session ran a local review at high on the branch against <code>origin/main</code>. It found 7 findings: 2 fixed, 5 left as they are, with reasons.</p>
@@ -298,7 +311,14 @@ explainers/
     <li data-k="b4"><b>Left as the issue says:</b> <code>thunar_file_drop_copy_or_move</code> is still exported though now only <code>thunar-file.c</code> uses it; the issue says not to touch that shared function.</li>
     <li data-k="b5"><b>Missing explainer:</b> this page and its narration, added now.</li>
   </ul>
-  <p data-k="ci">CI's own review of every code push appears in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/179">PR #179</a>. It hadn't reported when this page was written.</p>
+  <p data-k="ci">CI then reviewed the code commit at high (Opus, 4 min), in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/179">PR #179</a>. It found 4, none of them a confirmed medium or high:</p>
+  <ul class="tight">
+    <li data-k="f1"><b>R1, medium, plausible:</b> from a read-only source folder the keys start a move, which across filesystems copies, fails to delete the source and shows an error. <b>Accepted:</b> that is what issue #178 asks for, a move and an error rather than a silent refusal.</li>
+    <li data-k="f2"><b>R2, low, plausible:</b> <code>verify/178.sh</code> makes its folder under <code>/dev/shm</code> with <code>mktemp</code>, outside <code>$WORK</code>. <b>Accepted:</b> the test needs a second filesystem; it checks that with <code>stat</code> and removes the folder on exit.</li>
+    <li data-k="f3"><b>R3, low, confirmed:</b> the explainer was missing. <b>Fixed</b> by the commit that added this page.</li>
+    <li data-k="f4"><b>R4, low, plausible:</b> no test for a read-only source folder. <b>Accepted:</b> the issue doesn't ask for one, and it can't run in the sandbox, which runs as root.</li>
+  </ul>
+  <p data-k="accept">You accepted R1, R2 and R4 by answering “1” in the session on Dec 10 at about 10 PM PST. A <code>Review-accept: R1, R2, R4</code> trailer closes them.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -306,10 +326,8 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI's build and verify of PR #179</td><td>Running when this page was written</td><td class="open">pending</td></tr>
-    <tr data-k="a2"><td>CI's code review of PR #179</td><td>Running when this page was written</td><td class="open">pending</td></tr>
-    <tr data-k="a3"><td>Every test, through a <code>Verify: full</code> commit</td><td>Tests 95, 128 and 133 changed, so all tests run on the head that merges, once the review is clean</td><td class="open">before the merge</td></tr>
-    <tr data-k="a4"><td>Audit of CI's screenshots</td><td><code>/visual-verify pr:179</code> needs CI's verify shots first</td><td class="open">after CI's verify</td></tr>
+    <tr data-k="a3"><td>Every test, through a <code>Verify: full</code> commit</td><td>CI's run ran 5 of 46 tests; the next push carries <code>Verify: full</code>, so all 46 run on the head that merges</td><td class="open">pending, next push</td></tr>
+    <tr data-k="a4"><td>Audit of CI's screenshots</td><td><code>/visual-verify pr:179</code> on the shots CI's verify took</td><td class="open">pending</td></tr>
     <tr data-k="a5"><td>A real USB drive or network share</td><td>The sandbox has neither; /dev/shm stands in for a second disk</td><td class="open">your first use</td></tr>
     <tr data-k="a6"><td>Every test on <code>main</code></td><td>CI runs all tests on each push to <code>main</code></td><td class="open">first merge</td></tr>
   </table>
@@ -320,6 +338,7 @@ explainers/
   <h3 class="sec">See it yourself</h3>
   <ul class="tight">
     <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/179">PR #179</a> → “Files changed”</li>
+    <li data-k="l5">CI's run on the code commit: <a href="https://github.com/alexhu98/thunar/actions/runs/48724017341">run 48724017341</a></li>
     <li data-k="l2">CI's comments on PR #179: the summary, the code review, verify with the shots, and this page</li>
     <li data-k="l3">The test: <code>verify/178.sh</code></li>
     <li data-k="l4">Try it: select a file on a USB drive, press Insert, and check that it is gone from the drive</li>
