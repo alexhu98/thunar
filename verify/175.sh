@@ -1,7 +1,8 @@
 #!/bin/bash
 # Issue #175: with split view and the detailed list in both panes, deleting the selected file from outside Thunar
 # while the list is scrolled away brings the newly selected next file into view; deleting a file above the selected
-# one leaves the scroll position alone.
+# one leaves the scroll position alone, and deleting an expanded folder that holds the selected file brings the next
+# row into view.
 set -euo pipefail
 . .github/scripts/verify-lib.sh
 
@@ -26,6 +27,7 @@ xfconf-query -c thunar -p /misc-always-enable-split-view -n -t bool -s true
 xfconf-query -c thunar -p /misc-open-new-windows-in-split-view -n -t bool -s true
 xfconf-query -c thunar -p /last-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /misc-single-click -n -t bool -s false
+xfconf-query -c thunar -p /misc-expandable-folders -n -t bool -s true
 xfconf-query -c thunar -p /last-side-pane -n -t string -s THUNAR_SIDEPANE_TYPE_HIDDEN_SHORTCUTS
 
 click_row() {
@@ -36,13 +38,16 @@ click_row() {
   sleep 0.5
 }
 
-scroll_to_bottom() {
+scroll() {  # wheel button: 4 up, 5 down
   focus "$MAIN"
   xdotool mousemove --window "$MAIN" "$NAME_X" $((H / 2))
   sleep 0.3
-  xdotool click --repeat 150 --delay 10 5
+  xdotool click --repeat 150 --delay 10 "$1"
   sleep 1
 }
+
+scroll_to_bottom() { scroll 5; }
+scroll_to_top() { scroll 4; }
 
 N=0
 selected() {
@@ -128,3 +133,27 @@ selected_is z-005.txt "after AAA.txt was deleted"
 click_row 0
 selected
 [[ $SELECTED =~ ^z-(1[0-9][0-9]|200)\.txt$ ]] || fail "after deleting AAA.txt the top visible row is '$SELECTED'; the list scrolled away from the bottom"
+
+mkdir -p "$DIR/dir"
+echo child > "$DIR/dir/child.txt"
+sleep 2
+scroll_to_top
+click_row 0
+selected_is dir "after clicking the first row once the folder dir was created"
+focus "$MAIN"
+xdotool key Right
+sleep 1
+click_row 1
+selected_is child.txt "after expanding dir and clicking the row under it"
+scroll_to_bottom
+shot "$MAIN" before-folder "The left pane is scrolled to the bottom, z-200.txt in the last row, while child.txt inside the expanded folder dir, at the top of the list, is selected out of view"
+rm -r "$DIR/dir"
+sleep 2
+shot "$MAIN" after-folder "After the expanded folder dir was deleted from outside Thunar the left pane scrolled back to the top: XYZ-renamed.txt is its top row, fully visible and selected"
+pair folder "Deleted the expanded folder dir, which holds the selected child.txt, with rm -r while the left pane was scrolled to the bottom" \
+  "Deleting an expanded folder that holds the selected file brings the next row into view" \
+  "child.txt in dir selected, list at the bottom" "XYZ-renamed.txt selected, scrolled into view" "$G"
+
+selected_is XYZ-renamed.txt "after the expanded folder dir was deleted"
+click_row 0
+selected_is XYZ-renamed.txt "after clicking the top visible row once dir was deleted"
