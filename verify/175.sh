@@ -38,7 +38,7 @@ click_row() {
   sleep 0.5
 }
 
-scroll() {  # wheel button: 4 up, 5 down
+scroll() {
   focus "$MAIN"
   xdotool mousemove --window "$MAIN" "$NAME_X" $((H / 2))
   sleep 0.3

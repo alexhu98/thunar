@@ -1837,7 +1837,11 @@ thunar_standard_view_set_current_directory (ThunarNavigator *navigator,
       g_object_set (G_OBJECT (gtk_bin_get_child (GTK_BIN (standard_view))), "model", NULL, NULL);
 
       /* reset the folder for the model */
+      g_signal_handler_block (standard_view->model, standard_view->priv->cursor_row_deleted_id);
+      g_signal_handler_block (standard_view->model, standard_view->priv->row_deleted_id);
       thunar_standard_view_model_set_folder (standard_view->model, NULL, NULL);
+      g_signal_handler_unblock (standard_view->model, standard_view->priv->row_deleted_id);
+      g_signal_handler_unblock (standard_view->model, standard_view->priv->cursor_row_deleted_id);
 
       /* reconnect the model to the view */
       g_object_set (G_OBJECT (gtk_bin_get_child (GTK_BIN (standard_view))), "model", standard_view->model, NULL);
@@ -5365,7 +5369,11 @@ thunar_standard_view_set_searching (ThunarStandardView *standard_view,
   model_folder = thunar_standard_view_model_get_folder (standard_view->model);
   if (model_folder != NULL)
     g_object_ref (G_OBJECT (model_folder)); /* temporarily hold a reference so the folder doesn't get deleted */
+  g_signal_handler_block (standard_view->model, standard_view->priv->cursor_row_deleted_id);
+  g_signal_handler_block (standard_view->model, standard_view->priv->row_deleted_id);
   thunar_standard_view_model_set_folder (standard_view->model, model_folder, search_query);
+  g_signal_handler_unblock (standard_view->model, standard_view->priv->row_deleted_id);
+  g_signal_handler_unblock (standard_view->model, standard_view->priv->cursor_row_deleted_id);
   standard_view->priv->search_size_num_files = -1;
   if (model_folder != NULL)
     g_object_unref (G_OBJECT (model_folder)); /* reference no longer needed */
