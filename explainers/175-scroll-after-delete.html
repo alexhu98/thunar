@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>#175 Scroll after delete</title>
+<title>PR #177 Scroll after delete</title>
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
@@ -101,8 +101,8 @@
 <main>
 
   <header id="title">
-  <h1 data-k="title">PR for #175: deleting the selected file scrolls the next one into view</h1>
-  <p class="lead" data-k="lead">Branch <code>175-scroll-after-delete</code> → <code>main</code>, closes #175. When the file you selected is deleted from outside Thunar while the detailed list is scrolled away from it, the file Thunar selects in its place now scrolls into view instead of staying off screen.</p>
+  <h1 data-k="title">PR #177: deleting the selected file scrolls the next one into view</h1>
+  <p class="lead" data-k="lead">PR #177, branch <code>175-scroll-after-delete</code> → <code>main</code>, closes #175. When the file you selected is deleted from outside Thunar while the detailed list is scrolled away from it, the file Thunar selects in its place now scrolls into view instead of staying off screen.</p>
 
   <nav class="parts" aria-label="Parts of this page">
     <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
@@ -223,6 +223,7 @@
     <div class="card" data-k="c3"><h3>Only when the cursor row goes</h3><p>Deleting any other row leaves the flag off, so the list never jumps while you're looking somewhere else.</p></div>
   </div>
   <div class="note" data-k="dev">One change from the issue's plan: it didn't add a new <code>get_cursor</code> function to each view. A view function already looked up the cursor inline for both the list and the icon views, so that code became a shared helper, <code>thunar_standard_view_get_cursor</code>, used by both.</div>
+  <div class="note" data-k="block">Both handlers are switched off while the whole list is replaced: when you change folder, start a search, or the view's folder is cleared. The list model sends <code>row-deleted</code> for every old row only when a handler that isn't blocked is listening, so the new handler has its own id, <code>cursor_row_deleted_id</code>, and is blocked together with the existing one. CI's review found both places (R1, R5).</div>
   </section>
 
   <section class="sub" id="cases">
@@ -235,6 +236,7 @@
     <tr data-k="k3"><td>A file above the selected one deleted</td><td>List stays put</td><td>List stays put</td></tr>
     <tr data-k="k4"><td>A file deleted while a search is open</td><td>Nothing scrolls</td><td>Nothing scrolls</td></tr>
     <tr data-k="k5"><td>Icon and compact views</td><td>Already scrolled: Thunar sets the cursor itself, which scrolls</td><td>Same, by reading exo's source; not tested</td></tr>
+    <tr data-k="k6"><td>Changing folder or starting a search</td><td>Nothing scrolls</td><td>Nothing scrolls: both handlers are blocked</td></tr>
   </table>
   </div>
   </section>
@@ -242,11 +244,14 @@
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
-└── thunar-standard-view.c   # early row-deleted handler, cursor_row_deleted flag,
-                             # 50 ms scroll timeout, shared get_cursor helper
+└── thunar-standard-view.c   # early row-deleted handler with its own id,
+                             # cursor_row_deleted flag, 50 ms scroll timeout,
+                             # both handlers blocked on folder change, search
+                             # and cleared folder; shared get_cursor helper
 verify/
-└── 175.sh                   # new test: split view, 203 files, delete the selected
-                             # file, then a file above the selection
+└── 175.sh                   # new test: split view, 203 files, three pairs:
+                             # delete the selected file, a file above it,
+                             # and an expanded folder that holds it
 explainers/
 ├── 175-scroll-after-delete.html            # this page
 └── 175-scroll-after-delete.narration.json  # its narration</pre>
@@ -258,7 +263,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The cause was checked in GTK's and exo's source. The building session built the first commit, installed it and passed the smoke test and test 175, and its screenshots passed the audit. The review fix after that was only compiled; CI runs the tests on it after the push.</p>
+  <p class="intro" data-k="intro">The cause was checked in GTK's and exo's source. CI built <code>cc3403b</code> and passed the smoke test and test 175; the building session then built <code>843a360</code> and passed all three of the test's scenarios. CI's last review fix, <code>901e5ff</code>, hasn't run yet: the next push runs all 45 tests on it.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -271,20 +276,21 @@ explainers/
 
   <section class="sub" id="checks">
   <h3 class="sec">What was checked</h3>
-  <p data-k="where">Every result below is from the building session's cloud container, through its build and verify agent, unless the row says otherwise. The build, install and tests ran on the first commit, <code>8123466</code>, before the review fix.</p>
+  <p data-k="where">Each result says where it ran: CI's run on <code>cc3403b</code>, or the building session's cloud container, through its build and verify agent, on a working tree equal to <code>843a360</code>. Neither ran on <code>901e5ff</code>, CI's last fix.</p>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="c1"><td>It builds</td><td><code>dpkg-buildpackage</code> on <code>8123466</code></td><td class="ok">built, no warnings in changed files</td></tr>
-    <tr data-k="c2"><td>It installs and starts</td><td>Installed the debs, then the smoke test</td><td class="ok">pass, 13 s</td></tr>
-    <tr data-k="c3"><td>The selected file's replacement scrolls into view</td><td><code>verify/175.sh</code>: select <code>ABC.txt</code>, scroll to the bottom, <code>rm ABC.txt</code>; F2 renames <code>XYZ.txt</code>, and the top visible row is the renamed file</td><td class="ok">pass, 27 s</td></tr>
-    <tr data-k="c4"><td>Deleting a file above the selection doesn't scroll</td><td>Same test: select <code>z-005.txt</code>, scroll to the bottom, <code>rm AAA.txt</code>; the selection is still <code>z-005.txt</code> and the top row is between <code>z-100</code> and <code>z-200</code></td><td class="ok">pass</td></tr>
-    <tr data-k="c5"><td>The screenshots show what they claim</td><td><code>/visual-verify</code> on the test's two pairs and the smoke test's window</td><td class="ok">PASS, 5 of 5 shots OK</td></tr>
-    <tr data-k="c6"><td>The review fix compiles</td><td><code>make thunar-thunar-standard-view.o</code> on <code>92351fb</code></td><td class="ok">compiled, no warnings</td></tr>
-    <tr data-k="c7"><td>The tests on the review fix</td><td>Not re-run here; CI's verify runs them after the push</td><td class="open">after the push</td></tr>
-    <tr data-k="c8"><td>The test fails without the fix</td><td>Not run against an unfixed build; its top row check is the one that would fail</td><td class="no">not run</td></tr>
-    <tr data-k="c9"><td>Deleting an expanded folder that holds the cursor</td><td>No test; checked only by reading the code</td><td class="no">not run</td></tr>
-    <tr data-k="c10"><td>Icon and compact views</td><td>No test; by reading exo's source they already scrolled</td><td class="no">not run</td></tr>
+    <tr data-k="c1"><td>It builds and installs</td><td><code>dpkg-buildpackage</code>: CI on <code>cc3403b</code>, and locally on <code>843a360</code>, then the debs installed</td><td class="ok">pass in CI; built and installed locally</td></tr>
+    <tr data-k="c2"><td>It starts</td><td>The smoke test, in the same two runs</td><td class="ok">pass: 16 s in CI, 12 s locally</td></tr>
+    <tr data-k="c3"><td>The selected file's replacement scrolls into view</td><td><code>verify/175.sh</code>, pair "delete": select <code>ABC.txt</code>, scroll to the bottom, <code>rm ABC.txt</code>; right after, <code>XYZ.txt</code> is selected and the top visible row, before F2 renames it</td><td class="ok">pass, locally on <code>843a360</code></td></tr>
+    <tr data-k="c4"><td>Deleting a file above the selection doesn't scroll</td><td>Pair "above": select <code>z-005.txt</code>, scroll to the bottom, <code>rm AAA.txt</code>; the selection is still <code>z-005.txt</code> and the top row is between <code>z-100</code> and <code>z-200</code></td><td class="ok">pass, locally on <code>843a360</code></td></tr>
+    <tr data-k="c5"><td>Deleting an expanded folder that holds the selection scrolls</td><td>Pair "folder": expand <code>dir</code> with Right, select <code>child.txt</code>, scroll to the bottom, <code>rm -r dir</code>; <code>XYZ-renamed.txt</code> is selected and the top visible row</td><td class="ok">pass, locally on <code>843a360</code></td></tr>
+    <tr data-k="c6"><td>Test 175 as a whole</td><td>CI on <code>cc3403b</code>, 2 of 45 tests, before the folder pair and the check right after the delete; locally on <code>843a360</code> with all three pairs</td><td class="ok">pass: 30 s in CI, 48 s locally</td></tr>
+    <tr data-k="c7"><td>The screenshots show what they claim</td><td><code>/visual-verify</code> on <code>8123466</code>'s shots: the first two pairs and the smoke test's window</td><td class="ok">PASS, 5 of 5 shots OK</td></tr>
+    <tr data-k="c8"><td>CI's fix <code>901e5ff</code>, and all 45 tests</td><td>Not run yet; the next push carries <code>Verify: full</code>, so CI runs every test on it</td><td class="open">next push</td></tr>
+    <tr data-k="c9"><td>CI's shots, the folder pair's included</td><td><code>/visual-verify pr:177</code> on the shots of that full run</td><td class="open">after the full run</td></tr>
+    <tr data-k="c10"><td>The test fails without the fix</td><td>Not run against an unfixed build; the top row check right after the delete is the one that would fail</td><td class="no">not run</td></tr>
+    <tr data-k="c11"><td>Icon and compact views</td><td>No test; by reading exo's source they already scrolled, which CI's review also found (R4)</td><td class="no">not run</td></tr>
   </table>
   </div>
   </section>
@@ -297,7 +303,16 @@ explainers/
     <li data-k="b2"><b>Fix undone:</b> the review limited the scroll to a cursor row that was also selected. GTK selects the next row even when the deleted cursor row wasn't selected, so that would leave the new selection out of view, the bug this PR fixes.</li>
     <li data-k="b3"><b>Skipped:</b> the branch had no explainer yet. This page is the fix.</li>
   </ul>
-  <p data-k="ci">CI reviews every code push at high and reports in the code review comment on the PR, which doesn't exist yet.</p>
+  <p data-k="ci">CI reviews every code push at high and reports in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/177">PR #177</a>. Its reviews of <code>cc3403b</code> and <code>843a360</code> found 7 findings: 5 are fixed, 1 is accepted, and 1 waits for you.</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, medium, fixed by CI in <code>2c16c72</code>:</b> the new handler was never blocked, so the list model sent <code>row-deleted</code> for every old row on each folder change. It now has its own id and is blocked there too.</li>
+    <li data-k="r2"><b>R2, medium, fixed by CI in <code>2c16c72</code>:</b> the test passed without the fix, because F2's rename scrolls the row into view. It now checks the selection and the top row right after the delete.</li>
+    <li data-k="r3"><b>R3, low, fixed in <code>843a360</code>:</b> no test deleted an expanded folder that holds the cursor. The test's third pair does.</li>
+    <li data-k="r4"><b>R4, low, refuted by CI's own check:</b> icon views might not scroll. They do: exo moves the cursor to a neighbour row. It waits for your decision; accepting it is recommended.</li>
+    <li data-k="r5"><b>R5, low, fixed by CI in <code>901e5ff</code>:</b> starting a search or clearing the view's folder ran with both handlers on. Both are blocked there now.</li>
+    <li data-k="r6"><b>R6, low, fixed by CI in <code>901e5ff</code>:</b> an explanatory comment in the test was removed.</li>
+    <li data-k="r7"><b>R7, low, accepted:</b> changing whether hidden files show blocks only the after-handler, so the flag can stay on. Harmless: the next delete's early handler overwrites it before the after-handler reads it.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -314,7 +329,8 @@ explainers/
   <section class="sub" id="see">
   <h3 class="sec">See it yourself</h3>
   <ul class="tight">
-    <li data-k="l1">The changes: branch <a href="https://github.com/alexhu98/thunar/tree/175-scroll-after-delete">175-scroll-after-delete</a></li>
+    <li data-k="l1">The PR: <a href="https://github.com/alexhu98/thunar/pull/177">#177</a>, from branch <a href="https://github.com/alexhu98/thunar/tree/175-scroll-after-delete">175-scroll-after-delete</a></li>
+    <li data-k="l4">CI runs: <a href="https://github.com/alexhu98/thunar/actions/runs/48686667669">48686667669</a> on <code>cc3403b</code>, <a href="https://github.com/alexhu98/thunar/actions/runs/48688015218">48688015218</a> on <code>843a360</code></li>
     <li data-k="l2">The issue: <a href="https://github.com/alexhu98/thunar/issues/175">#175</a></li>
     <li data-k="l3">By hand: in a long folder, select the second file, scroll to the bottom, delete it with <code>rm</code> in a terminal, and watch the list scroll back to the next file.</li>
   </ul>
@@ -361,6 +377,8 @@ explainers/
     <div data-k="monitor"><dt>Folder monitor</dt><dd>The part of Thunar that notices files created or deleted by other programs.</dd></div>
     <div data-k="xvfb"><dt>Xvfb</dt><dd>A virtual screen with no monitor, where the tests run Thunar.</dd></div>
     <div data-k="pair"><dt>Pair</dt><dd>A before and after screenshot that the test takes around one action, posted side by side.</dd></div>
+    <div data-k="block"><dt>Blocked handler</dt><dd>A connected handler switched off for a while; the signal skips it until it's unblocked.</dd></div>
+    <div data-k="finding"><dt>R1, R2, …</dt><dd>The findings of CI's code review, numbered across the whole PR.</dd></div>
     <div data-k="smoke"><dt>Smoke test</dt><dd>CI's basic check that Thunar is still running 10 s after launch.</dd></div>
   </dl>
   </section>
