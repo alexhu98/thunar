@@ -1,40 +1,40 @@
 sha	num	test	result	shot	file	proves
-0addc6f481c657b7450be9ee95e3d2813e0e4413	1	128	pass	before-next	verify-128-before-next.png	Split view: the left pane is active on its second tab, beta, with f1.txt selected; the right pane shows gamma, empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	1	128	pass	after-next	verify-128-after-next.png	f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	2	128	pass	before-previous	verify-128-before-previous.png	The right pane is active on its first tab, gamma, with f1.txt selected; the left pane shows beta, empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	2	128	pass	after-previous	verify-128-after-previous.png	f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	3	128	pass	before-first	verify-128-before-first.png	The left pane is active on the first tab, alpha, with g.txt selected
-0addc6f481c657b7450be9ee95e3d2813e0e4413	3	128	pass	after-first	verify-128-after-first.png	1.5 s after Alt+Page Up on the first tab, g.txt is still only in alpha (the script asserts it)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	4	128	pass	before-last	verify-128-before-last.png	The right pane is active on the last tab, delta, with h.txt selected
-0addc6f481c657b7450be9ee95e3d2813e0e4413	4	128	pass	after-last	verify-128-after-last.png	1.5 s after Alt+Page Down on the last tab, h.txt is still only in delta (the script asserts it)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	5	128	pass	before-rename	verify-128-before-rename.png	The details view of alpha, with g.txt's Name cell turned into a rename entry by F2
-0addc6f481c657b7450be9ee95e3d2813e0e4413	5	128	pass	after-rename	verify-128-after-rename.png	1.5 s after Alt+Page Down, the rename entry is still open on g.txt, which is still only in alpha (the script asserts it)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	6	128	pass	before-entry	verify-128-before-entry.png	The left pane's location bar holds the path of zz while g.txt is selected in alpha
-0addc6f481c657b7450be9ee95e3d2813e0e4413	6	128	pass	after-entry	verify-128-after-entry.png	Alt+Page Down in the location bar moved nothing; Return then opened zz (the script asserts g.txt stayed in alpha)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	7	128	pass	before-no-split	verify-128-before-no-split.png	A window without split view on its first tab, echo, with k.txt selected; its second tab is foxtrot
-0addc6f481c657b7450be9ee95e3d2813e0e4413	7	128	pass	after-no-split	verify-128-after-no-split.png	k.txt is gone from echo, which stays active; the script asserts it is now in foxtrot
-0addc6f481c657b7450be9ee95e3d2813e0e4413	8	133	pass	before-f12	verify-133-before-f12.png	Split view: the left pane is active on its last tab, beta, with f1.txt selected; the right pane shows gamma, empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	8	133	pass	after-f12	verify-133-after-f12.png	f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	9	133	pass	before-f11	verify-133-before-f11.png	The right pane is active on its first tab, gamma, with f1.txt selected; the left pane shows beta, empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	9	133	pass	after-f11	verify-133-after-f11.png	f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	10	133	pass	before-alt-next	verify-133-before-alt-next.png	The left pane is active on beta with f1.txt selected; gamma in the right pane is empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	10	133	pass	after-alt-next	verify-133-after-alt-next.png	f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	11	133	pass	before-alt-previous	verify-133-before-alt-previous.png	The right pane is active on gamma with f1.txt selected; beta in the left pane is empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	11	133	pass	after-alt-previous	verify-133-after-alt-previous.png	f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	12	133	pass	before-entry	verify-133-before-entry.png	The left pane's location bar holds the path of zz while f1.txt is selected in beta
-0addc6f481c657b7450be9ee95e3d2813e0e4413	12	133	pass	after-entry	verify-133-after-entry.png	F12 and F11 in the location bar moved nothing; Return then opened zz (the script asserts f1.txt stayed in beta)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	13	178	pass	before-insert	verify-178-before-insert.png	Split view: the left pane is active on usb (on /dev/shm) with a.txt selected; the right pane shows delta, empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	13	178	pass	after-insert	verify-178-after-insert.png	a.txt is now in delta in the right pane and gone from usb (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	14	178	pass	before-f12	verify-178-before-f12.png	The left pane is active on its last tab, usb, with b.txt selected; the right pane shows its first tab, gamma, empty
-0addc6f481c657b7450be9ee95e3d2813e0e4413	14	178	pass	after-f12	verify-178-after-f12.png	b.txt is now in gamma in the right pane and gone from usb (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	15	178	pass	edit-menu	verify-178-edit-menu.png	The Edit menu, opened with c.txt selected in usb, lists Move to Other Pane (Insert), Move to Previous Tab (Alt+Page Up) and Move to Next Tab (Alt+Page Down), and no Drop on item
-0addc6f481c657b7450be9ee95e3d2813e0e4413	16	178	pass	shortcuts	verify-178-shortcuts.png	Preferences > Shortcuts, scrolled down two wheel steps, lists Move to Other Pane (Insert), Move to Previous Tab (Alt+Page Up, F11) and Move to Next Tab (Alt+Page Down, F12), and no Drop on rows
-0addc6f481c657b7450be9ee95e3d2813e0e4413	17	95	pass	before-insert	verify-95-before-insert.png	Split view: the left pane shows left (empty), the right pane is active on right with a.txt selected
-0addc6f481c657b7450be9ee95e3d2813e0e4413	17	95	pass	after-insert	verify-95-after-insert.png	a.txt is now in the left pane and gone from the right pane, which stays active (the script asserts both folders)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	18	95	pass	before-side-pane	verify-95-before-side-pane.png	The side pane is shown and focused by a click on its empty area, while b.txt is selected in the active right pane
-0addc6f481c657b7450be9ee95e3d2813e0e4413	18	95	pass	after-side-pane	verify-95-after-side-pane.png	1.5 s after Insert with focus in the side pane, b.txt is still in right and not in left (the script asserts it)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	19	95	pass	before-entry	verify-95-before-entry.png	The right pane's location bar holds the path of zz while b.txt is selected in right
-0addc6f481c657b7450be9ee95e3d2813e0e4413	19	95	pass	after-entry	verify-95-after-entry.png	Insert in the location bar moved nothing; Return then opened zz in the right pane (the script asserts b.txt stayed in right)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	20	95	pass	before-no-split	verify-95-before-no-split.png	Split view off: the window shows right with b.txt selected
-0addc6f481c657b7450be9ee95e3d2813e0e4413	20	95	pass	after-no-split	verify-95-after-no-split.png	2 s after Insert, b.txt is still in right and in no other folder (the script asserts it)
-0addc6f481c657b7450be9ee95e3d2813e0e4413	21	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
+1318a130f233589b63e12733ed21f425c70d459f	1	128	pass	before-next	verify-128-before-next.png	Split view: the left pane is active on its second tab, beta, with f1.txt selected; the right pane shows gamma, empty
+1318a130f233589b63e12733ed21f425c70d459f	1	128	pass	after-next	verify-128-after-next.png	f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	2	128	pass	before-previous	verify-128-before-previous.png	The right pane is active on its first tab, gamma, with f1.txt selected; the left pane shows beta, empty
+1318a130f233589b63e12733ed21f425c70d459f	2	128	pass	after-previous	verify-128-after-previous.png	f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	3	128	pass	before-first	verify-128-before-first.png	The left pane is active on the first tab, alpha, with g.txt selected
+1318a130f233589b63e12733ed21f425c70d459f	3	128	pass	after-first	verify-128-after-first.png	1.5 s after Alt+Page Up on the first tab, g.txt is still only in alpha (the script asserts it)
+1318a130f233589b63e12733ed21f425c70d459f	4	128	pass	before-last	verify-128-before-last.png	The right pane is active on the last tab, delta, with h.txt selected
+1318a130f233589b63e12733ed21f425c70d459f	4	128	pass	after-last	verify-128-after-last.png	1.5 s after Alt+Page Down on the last tab, h.txt is still only in delta (the script asserts it)
+1318a130f233589b63e12733ed21f425c70d459f	5	128	pass	before-rename	verify-128-before-rename.png	The details view of alpha, with g.txt's Name cell turned into a rename entry by F2
+1318a130f233589b63e12733ed21f425c70d459f	5	128	pass	after-rename	verify-128-after-rename.png	1.5 s after Alt+Page Down, the rename entry is still open on g.txt, which is still only in alpha (the script asserts it)
+1318a130f233589b63e12733ed21f425c70d459f	6	128	pass	before-entry	verify-128-before-entry.png	The left pane's location bar holds the path of zz while g.txt is selected in alpha
+1318a130f233589b63e12733ed21f425c70d459f	6	128	pass	after-entry	verify-128-after-entry.png	Alt+Page Down in the location bar moved nothing; Return then opened zz (the script asserts g.txt stayed in alpha)
+1318a130f233589b63e12733ed21f425c70d459f	7	128	pass	before-no-split	verify-128-before-no-split.png	A window without split view on its first tab, echo, with k.txt selected; its second tab is foxtrot
+1318a130f233589b63e12733ed21f425c70d459f	7	128	pass	after-no-split	verify-128-after-no-split.png	k.txt is gone from echo, which stays active; the script asserts it is now in foxtrot
+1318a130f233589b63e12733ed21f425c70d459f	8	133	pass	before-f12	verify-133-before-f12.png	Split view: the left pane is active on its last tab, beta, with f1.txt selected; the right pane shows gamma, empty
+1318a130f233589b63e12733ed21f425c70d459f	8	133	pass	after-f12	verify-133-after-f12.png	f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	9	133	pass	before-f11	verify-133-before-f11.png	The right pane is active on its first tab, gamma, with f1.txt selected; the left pane shows beta, empty
+1318a130f233589b63e12733ed21f425c70d459f	9	133	pass	after-f11	verify-133-after-f11.png	f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	10	133	pass	before-alt-next	verify-133-before-alt-next.png	The left pane is active on beta with f1.txt selected; gamma in the right pane is empty
+1318a130f233589b63e12733ed21f425c70d459f	10	133	pass	after-alt-next	verify-133-after-alt-next.png	f1.txt is now in gamma in the right pane and gone from beta, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	11	133	pass	before-alt-previous	verify-133-before-alt-previous.png	The right pane is active on gamma with f1.txt selected; beta in the left pane is empty
+1318a130f233589b63e12733ed21f425c70d459f	11	133	pass	after-alt-previous	verify-133-after-alt-previous.png	f1.txt is back in beta in the left pane and gone from gamma, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	12	133	pass	before-entry	verify-133-before-entry.png	The left pane's location bar holds the path of zz while f1.txt is selected in beta
+1318a130f233589b63e12733ed21f425c70d459f	12	133	pass	after-entry	verify-133-after-entry.png	F12 and F11 in the location bar moved nothing; Return then opened zz (the script asserts f1.txt stayed in beta)
+1318a130f233589b63e12733ed21f425c70d459f	13	178	pass	before-insert	verify-178-before-insert.png	Split view: the left pane is active on usb (on /dev/shm) with a.txt selected; the right pane shows delta, empty
+1318a130f233589b63e12733ed21f425c70d459f	13	178	pass	after-insert	verify-178-after-insert.png	a.txt is now in delta in the right pane and gone from usb (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	14	178	pass	before-f12	verify-178-before-f12.png	The left pane is active on its last tab, usb, with b.txt selected; the right pane shows its first tab, gamma, empty
+1318a130f233589b63e12733ed21f425c70d459f	14	178	pass	after-f12	verify-178-after-f12.png	b.txt is now in gamma in the right pane and gone from usb (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	15	178	pass	edit-menu	verify-178-edit-menu.png	The Edit menu, opened with c.txt selected in usb, lists Move to Other Pane (Insert), Move to Previous Tab (Alt+Page Up) and Move to Next Tab (Alt+Page Down), and no Drop on item
+1318a130f233589b63e12733ed21f425c70d459f	16	178	pass	shortcuts	verify-178-shortcuts.png	Preferences > Shortcuts, scrolled down two wheel steps, lists Move to Other Pane (Insert), Move to Previous Tab (Alt+Page Up, F11) and Move to Next Tab (Alt+Page Down, F12), and no Drop on rows
+1318a130f233589b63e12733ed21f425c70d459f	17	95	pass	before-insert	verify-95-before-insert.png	Split view: the left pane shows left (empty), the right pane is active on right with a.txt selected
+1318a130f233589b63e12733ed21f425c70d459f	17	95	pass	after-insert	verify-95-after-insert.png	a.txt is now in the left pane and gone from the right pane, which stays active (the script asserts both folders)
+1318a130f233589b63e12733ed21f425c70d459f	18	95	pass	before-side-pane	verify-95-before-side-pane.png	The side pane is shown and focused by a click on its empty area, while b.txt is selected in the active right pane
+1318a130f233589b63e12733ed21f425c70d459f	18	95	pass	after-side-pane	verify-95-after-side-pane.png	1.5 s after Insert with focus in the side pane, b.txt is still in right and not in left (the script asserts it)
+1318a130f233589b63e12733ed21f425c70d459f	19	95	pass	before-entry	verify-95-before-entry.png	The right pane's location bar holds the path of zz while b.txt is selected in right
+1318a130f233589b63e12733ed21f425c70d459f	19	95	pass	after-entry	verify-95-after-entry.png	Insert in the location bar moved nothing; Return then opened zz in the right pane (the script asserts b.txt stayed in right)
+1318a130f233589b63e12733ed21f425c70d459f	20	95	pass	before-no-split	verify-95-before-no-split.png	Split view off: the window shows right with b.txt selected
+1318a130f233589b63e12733ed21f425c70d459f	20	95	pass	after-no-split	verify-95-after-no-split.png	2 s after Insert, b.txt is still in right and in no other folder (the script asserts it)
+1318a130f233589b63e12733ed21f425c70d459f	21	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
