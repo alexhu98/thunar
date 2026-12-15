@@ -35,7 +35,6 @@ press() {  # keys
 to_list() {
   focus "$WID"
   xdotool key Down
-  sleep 0.5
 }
 
 type_term() {  # text
