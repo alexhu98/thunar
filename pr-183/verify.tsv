@@ -1,17 +1,60 @@
 sha	num	test	result	shot	file	proves
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	1	149	pass	before-subfolders	verify-149-before-subfolders.png	Ctrl+Shift+F in top with the global default Always: the Include subfolders toggle is released and only match-top.txt is listed
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	1	149	pass	after-subfolders	verify-149-after-subfolders.png	Ctrl+F in top: the Include subfolders toggle is pressed and both match-top.txt and sub/match-sub.txt are listed
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	2	149	pass	before-folder	verify-149-before-folder.png	Folder top with no search running, listing match-top.txt and the sub folder; Ctrl+F saved Include subfolders on for it
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	2	149	pass	after-folder	verify-149-after-folder.png	Ctrl+Shift+F in top still searches only the current folder: the Include subfolders toggle is released and only match-top.txt is listed
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	3	149	pass	before-toolbar	verify-149-before-toolbar.png	Folder top with no search running, listing match-top.txt and the sub folder; Ctrl+Shift+F saved Include subfolders off for it
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	3	149	pass	after-toolbar	verify-149-after-toolbar.png	The toolbar Search button in top opens with the saved choice, not the global Always: the toggle is released and only match-top.txt is listed
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	4	149	pass	go-menu	verify-149-go-menu.png	The Go menu lists Search in Subfolders... with Ctrl+F above Search for Files... with Ctrl+Shift+F
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	5	165	pass	before-select	verify-165-before-select.png	Ctrl+Shift+F search for match in top, then Down: the entry reads Search: match, the Include subfolders toggle is released and only match-top.txt is listed, selected in the file list
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	5	165	pass	after-select	verify-165-after-select.png	Ctrl+F during that search: the search stays open, the entry still reads Search: match with only match selected, the toggle is pressed and match-top.txt and deep/match-deep.txt are listed
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	6	165	pass	before-folder	verify-165-before-folder.png	Typed new over the selected term, then Down: the entry reads Search: new, the toggle is pressed and new-top.txt and deep/new-deep.txt are listed, the first one selected
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	6	165	pass	after-folder	verify-165-after-folder.png	Ctrl+Shift+F during the Ctrl+F search: the entry still reads Search: new with new selected, the toggle is released and only new-top.txt is listed
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	7	180	pass	before-ctrl-f	verify-180-before-ctrl-f.png	Split view, detailed lists: the left pane searches for match with Include subfolders on, listing match-top.txt and match-deep.txt, and the focus is in the search box
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	7	180	pass	after-ctrl-f	verify-180-after-ctrl-f.png	After Ctrl+F in the search box the search is closed: the path buttons are back and the left pane lists deep, match-top.txt and other.txt
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	8	180	pass	before-ctrl-shift-f	verify-180-before-ctrl-shift-f.png	Split view: the right pane searches for match in the current folder only, listing match-top.txt, and the focus is in the search box; the left pane lists top normally
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	8	180	pass	after-ctrl-shift-f	verify-180-after-ctrl-shift-f.png	After Ctrl+Shift+F in the search box the right pane's search is closed: the path buttons are back and both panes list deep, match-top.txt and other.txt
-44df0723c63301d6ce5d2e29ad3fa73bdf392b63	9	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	118	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	120	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	123	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	124	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	126	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	128	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	129	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	132	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	133	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	135	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	14	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	140	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	143	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	144	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	1	149	pass	before-subfolders	verify-149-before-subfolders.png	Ctrl+Shift+F in top with the global default Always: the Include subfolders toggle is released and only match-top.txt is listed
+83e9e9bff77ed258b835ed489fbe188695552ba5	1	149	pass	after-subfolders	verify-149-after-subfolders.png	Ctrl+F in top: the Include subfolders toggle is pressed and both match-top.txt and sub/match-sub.txt are listed
+83e9e9bff77ed258b835ed489fbe188695552ba5	2	149	pass	before-folder	verify-149-before-folder.png	Folder top with no search running, listing match-top.txt and the sub folder; Ctrl+F saved Include subfolders on for it
+83e9e9bff77ed258b835ed489fbe188695552ba5	2	149	pass	after-folder	verify-149-after-folder.png	Ctrl+Shift+F in top still searches only the current folder: the Include subfolders toggle is released and only match-top.txt is listed
+83e9e9bff77ed258b835ed489fbe188695552ba5	3	149	pass	before-toolbar	verify-149-before-toolbar.png	Folder top with no search running, listing match-top.txt and the sub folder; Ctrl+Shift+F saved Include subfolders off for it
+83e9e9bff77ed258b835ed489fbe188695552ba5	3	149	pass	after-toolbar	verify-149-after-toolbar.png	The toolbar Search button in top opens with the saved choice, not the global Always: the toggle is released and only match-top.txt is listed
+83e9e9bff77ed258b835ed489fbe188695552ba5	4	149	pass	go-menu	verify-149-go-menu.png	The Go menu lists Search in Subfolders... with Ctrl+F above Search for Files... with Ctrl+Shift+F
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	15	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	150	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	155	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	157	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	159	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	16	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	161	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	163	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	5	165	pass	before-select	verify-165-before-select.png	Ctrl+Shift+F search for match in top, then Down: the entry reads Search: match, the Include subfolders toggle is released and only match-top.txt is listed, selected in the file list
+83e9e9bff77ed258b835ed489fbe188695552ba5	5	165	pass	after-select	verify-165-after-select.png	Ctrl+F during that search: the search stays open, the entry still reads Search: match with only match selected, the toggle is pressed and match-top.txt and deep/match-deep.txt are listed
+83e9e9bff77ed258b835ed489fbe188695552ba5	6	165	pass	before-folder	verify-165-before-folder.png	Typed new over the selected term, then Down: the entry reads Search: new, the toggle is pressed and new-top.txt and deep/new-deep.txt are listed, the first one selected
+83e9e9bff77ed258b835ed489fbe188695552ba5	6	165	pass	after-folder	verify-165-after-folder.png	Ctrl+Shift+F during the Ctrl+F search: the entry still reads Search: new with new selected, the toggle is released and only new-top.txt is listed
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	167	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	169	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	17	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	171	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	174	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	175	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	178	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	7	180	pass	before-ctrl-f	verify-180-before-ctrl-f.png	Split view, detailed lists: the left pane searches for match with Include subfolders on, listing match-top.txt and match-deep.txt, and the focus is in the search box
+83e9e9bff77ed258b835ed489fbe188695552ba5	7	180	pass	after-ctrl-f	verify-180-after-ctrl-f.png	After Ctrl+F in the search box the search is closed: the path buttons are back and the left pane lists deep, match-top.txt and other.txt
+83e9e9bff77ed258b835ed489fbe188695552ba5	8	180	pass	before-ctrl-shift-f	verify-180-before-ctrl-shift-f.png	Split view: the right pane searches for match in the current folder only, listing match-top.txt, and the focus is in the search box; the left pane lists top normally
+83e9e9bff77ed258b835ed489fbe188695552ba5	8	180	pass	after-ctrl-shift-f	verify-180-after-ctrl-shift-f.png	After Ctrl+Shift+F in the search box the right pane's search is closed: the path buttons are back and both panes list deep, match-top.txt and other.txt
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	19	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	21	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	22	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	3	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	4	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	40	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	49	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	5	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	68	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	74	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	89	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	93	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	95	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	-	96	pass	-	-	-
+83e9e9bff77ed258b835ed489fbe188695552ba5	9	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
