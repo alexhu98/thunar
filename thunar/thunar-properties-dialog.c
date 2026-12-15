@@ -1480,14 +1480,14 @@ thunar_properties_dialog_update_single (ThunarPropertiesDialog *dialog)
   gtk_editable_set_editable (GTK_EDITABLE (xfce_filename_input_get_entry (dialog->name_entry)),
                              thunar_file_is_renameable (file));
   name = thunar_file_get_basename (file);
-  name_changed = g_strcmp0 (name, dialog->shown_name) != 0;
+  name_changed = name != NULL && g_strcmp0 (name, dialog->shown_name) != 0;
   if (name_changed)
     {
       g_free (dialog->shown_name);
       dialog->shown_name = g_strdup (name);
     }
   if (name_changed && dialog->rename_job == NULL
-      && strcmp (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)
+      && g_strcmp0 (name, xfce_filename_input_get_text (dialog->name_entry)) != 0)
     {
       if (!gtk_widget_get_mapped (GTK_WIDGET (dialog)) || gtk_window_is_active (GTK_WINDOW (dialog)))
         thunar_properties_dialog_show_name (dialog, name);
