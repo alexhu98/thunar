@@ -5805,6 +5805,16 @@ thunar_window_action_show_highlight (ThunarWindow *window)
 
 
 static gboolean
+thunar_window_search_has_focus (ThunarWindow *window)
+{
+  GtkWidget *focus = gtk_window_get_focus (GTK_WINDOW (window));
+
+  return GTK_IS_ENTRY (focus) && window->location_bar != NULL && gtk_widget_is_ancestor (focus, window->location_bar);
+}
+
+
+
+static gboolean
 thunar_window_search_in_scope (ThunarWindow           *window,
                                ThunarWindowSearchScope scope)
 {
@@ -5821,7 +5831,7 @@ thunar_window_search_in_scope (ThunarWindow           *window,
       gtk_toggle_tool_button_set_active (GTK_TOGGLE_TOOL_BUTTON (window->location_toolbar_item_search), TRUE);
       g_signal_handlers_unblock_by_func (G_OBJECT (window->location_toolbar_item_search), thunar_window_action_search, window);
     }
-  else if (scope == THUNAR_WINDOW_SEARCH_SAVED)
+  else if (scope == THUNAR_WINDOW_SEARCH_SAVED || thunar_window_search_has_focus (window))
     thunar_window_action_cancel_search (window);
   else
     {

@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #183 Search keys</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #183: Ctrl+F in the search box ends the search</h1>
+  <p class="lead" data-k="lead">Branch <code>180-search-keys-close</code> → <code>main</code>, closes #180. During a search, Ctrl+F and Ctrl+Shift+F, and their two Go menu items, now end the search when the focus is in the search box, as Esc there does. With the focus anywhere else they keep the search open, as #165 made them.</p>
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing depends on #180</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">One focus check in <code>thunar/thunar-window.c</code> decides whether the two search keys end the search or keep it. The new test 180 proves both sides in split view, and tests 165 and 149 now press Down first, so their keys still come from the file list.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="During a search you press Ctrl+F, Ctrl+Shift+F or their Go menu item; Thunar checks where the focus is; in the search box it ends the search as Esc does; anywhere else it keeps the search open, sets its scope and selects the term, as before">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="124" style="fill:var(--accent)">During a search</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="140" width="210" height="120" rx="10"/>
+      <text x="36" y="170" class="t">Key or Go menu</text>
+      <text x="36" y="194" class="b">Ctrl+F: subfolders</text>
+      <text x="36" y="214" class="b">Ctrl+Shift+F: folder</text>
+      <text x="36" y="234" class="b">Go menu: same two</text>
+      <circle class="badge" cx="210" cy="162" r="12"/><text class="badge-n" x="210" y="166.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="140" width="210" height="120" rx="10"/>
+      <text x="286" y="170" class="t">Where is focus?</text>
+      <text x="286" y="194" class="m">search_has_focus</text>
+      <text x="286" y="214" class="b">a text entry inside</text>
+      <text x="286" y="234" class="b">the location bar?</text>
+      <circle class="badge" cx="460" cy="162" r="12"/><text class="badge-n" x="460" y="166.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="560" y="30" width="210" height="120" rx="10"/>
+      <text x="576" y="60" class="t">End the search</text>
+      <text x="576" y="84" class="m">cancel_search</text>
+      <text x="576" y="104" class="b">same as Esc there;</text>
+      <text x="576" y="124" class="b">folder listed again</text>
+      <circle class="badge" cx="750" cy="52" r="12"/><text class="badge-n" x="750" y="56.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="560" y="250" width="210" height="120" rx="10"/>
+      <text x="576" y="280" class="t">Keep it (#165)</text>
+      <text x="576" y="304" class="b">search stays open,</text>
+      <text x="576" y="324" class="b">scope is set and</text>
+      <text x="576" y="344" class="b">the term selected</text>
+      <circle class="badge" cx="750" cy="272" r="12"/><text class="badge-n" x="750" y="276.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,200 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,190 C520,190 520,90 556,90" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,210 C520,210 520,310 556,310" marker-end="url(#ah-flow)"/>
+    <text x="800" y="94" class="b">focus in the search box</text>
+    <text x="800" y="314" class="b">focus anywhere else</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>new in this PR</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>already there, unchanged</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Since #165, Ctrl+F and Ctrl+Shift+F during a search keep it open, switch its scope and select the term, so you can type a new one. That left no key under the same fingers that ends the search from inside the box: only Esc and the toolbar's Search button did. Now the same key ends the search when you are still typing in the box, and changes its scope when you have moved on to the file list.</p>
+  <div class="note" data-k="note">The deciding fact is where the keyboard focus is when you press the key. Since #174, Down in the search box moves the focus to the file list, so “Down, then Ctrl+F” changes the scope and “Ctrl+F” alone ends the search.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>Key or Go menu.</b> While a search is open you press Ctrl+F (search in subfolders) or Ctrl+Shift+F (this folder only), or pick Go › Search in Subfolders… or Go › Search for Files…, which run the same two actions. Both reach <code>thunar_window_search_in_scope</code>.</li>
+    <li data-k="2"><b>Where is focus?</b> The new helper <code>thunar_window_search_has_focus</code> asks the window for its focus widget and checks that it is a text entry inside the location bar. It is the same test <code>thunar_window_location_bar_is_busy</code> already makes for the toolbar icons.</li>
+    <li data-k="3"><b>End the search.</b> If the focus is in the search box, Thunar calls <code>thunar_window_action_cancel_search</code>, exactly what Esc in the box does: the search closes and the folder is listed normally again. In split view only the active pane's search ends.</li>
+    <li data-k="4"><b>Keep it (#165).</b> With the focus anywhere else, such as the file list or the side pane, nothing changes from #165: the search stays open, Ctrl+F turns Include subfolders on, Ctrl+Shift+F turns it off, and the term after <code>Search: </code> is selected.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="code">
+  <h3 class="sec">The key change</h3>
+<pre data-k="diff"><span class="add">+static gboolean</span>
+<span class="add">+thunar_window_search_has_focus (ThunarWindow *window)</span>
+<span class="add">+{</span>
+<span class="add">+  GtkWidget *focus = gtk_window_get_focus (GTK_WINDOW (window));</span>
+<span class="add">+  return GTK_IS_ENTRY (focus) &amp;&amp; window-&gt;location_bar != NULL &amp;&amp; gtk_widget_is_ancestor (focus, window-&gt;location_bar);</span>
+<span class="add">+}</span>
+ ...
+-  else if (scope == THUNAR_WINDOW_SEARCH_SAVED)
+<span class="add">+  else if (scope == THUNAR_WINDOW_SEARCH_SAVED || thunar_window_search_has_focus (window))</span>
+     thunar_window_action_cancel_search (window);</pre>
+  <p data-k="diff-note">The branch that cancels already existed for the toolbar's Search button. The PR only adds a second reason to take it, so the keys and the button end a search the same way.</p>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What each case does now</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>When you press Ctrl+F or Ctrl+Shift+F …</th><th>Before</th><th>Now</th></tr>
+    <tr data-k="k1"><td>during a search, focus in the search box</td><td>search kept, scope set</td><td>search ends, as with Esc</td></tr>
+    <tr data-k="k2"><td>the same, through the Go menu items</td><td>search kept, scope set</td><td>search ends, as with Esc</td></tr>
+    <tr data-k="k3"><td>during a search, focus in the file list or side pane</td><td>search kept, scope set</td><td>search kept, scope set</td></tr>
+    <tr data-k="k4"><td>with no search open</td><td>starts a search</td><td>starts a search</td></tr>
+    <tr data-k="k5"><td>the toolbar's Search button, instead of a key</td><td>toggles the search</td><td>toggles the search</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="tests">
+  <h3 class="sec">The tests</h3>
+  <div class="grid">
+    <div class="card" data-k="t1"><h3>New: test 180</h3><p>Split view, both panes in the detailed list. Ctrl+F in the left pane's box and Ctrl+Shift+F in the right pane's box each end the search; so do Go › Search in Subfolders… and Go › Search for Files…; and Ctrl+F from the file list still keeps it.</p></div>
+    <div class="card" data-k="t2"><h3>Changed: test 165</h3><p>It pressed its keys straight after typing the term, with the focus in the box, which now ends the search. Each case now presses Down first, so it still proves #165's keep-open behaviour.</p></div>
+    <div class="card" data-k="t3"><h3>Changed: test 149</h3><p>Its “keeps” case pressed Ctrl+F mid-search from the box, and failed once this PR ended the search there. It now presses Down first too.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-window.c   # new thunar_window_search_has_focus; the keys cancel when it is true
+verify/
+├── 180.sh            # new test: both keys and both Go menu items in the box, the file-list case
+├── 165.sh            # each case presses Down before its key; header comment updated
+└── 149.sh            # the “keeps” case presses Down before Ctrl+F
+explainers/
+├── 180-search-keys-close.html            # this page
+└── 180-search-keys-close.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert this PR. It stores no setting, and with it reverted the keys behave as #165 left them.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built the PR in its cloud sandbox and ran all 47 tests: 46 passed, and test 149 failed because its key came from the search box. Its fix presses Down first, and a rerun passed. CI then built head <code>44df072</code> and passed its 4 tests, and every review finding is fixed or accepted.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Issue #180's spec</h3><p>It named the function to change, the cancel to call, the cases that stay as they are, and the test plan, including the change to test 165. The PR follows it.</p></div>
+    <div class="card" data-k="r2"><h3>Esc in the search box</h3><p>Esc there already calls <code>thunar_window_action_cancel_search</code>. The keys now call the same function, so they end the search exactly as Esc does.</p></div>
+    <div class="card" data-k="r3"><h3>The toolbar icon check</h3><p><code>thunar_window_location_bar_is_busy</code> already tested “a text entry inside the location bar has the focus”. The new helper reuses that test rather than reaching into the location entry.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <p data-k="where">The first nine rows are from the building session's cloud sandbox, against this branch's build: <code>dpkg-buildpackage</code>, then <code>.github/scripts/verify-proof.sh install</code> and <code>run</code>, each test under its own Xvfb. The rows marked CI are from <a href="https://github.com/alexhu98/thunar/actions/runs/49473327326">CI run 49473327326</a> on head <code>44df072</code>. Test 180 checks each case by copying what the pane lists into a folder and comparing the files.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>It builds and installs</td><td><code>dpkg-buildpackage -b -us -uc</code> on this branch, then <code>verify-proof.sh install</code></td><td class="ok">built, installed</td></tr>
+    <tr data-k="c2"><td>Every test</td><td><code>verify-proof.sh run</code>, all 47 tests, on the code commit <code>baa2795</code></td><td class="no">46 of 47 pass</td></tr>
+    <tr data-k="c3"><td>Ctrl+F in the left pane's box</td><td>Test 180, pair “ctrl-f”: search for match, Ctrl+F, then the left pane's listing</td><td class="ok">ended; deep, match-top.txt, other.txt</td></tr>
+    <tr data-k="c4"><td>Ctrl+Shift+F in the right pane's box</td><td>Test 180, pair “ctrl-shift-f”: the same in the right pane, this folder only</td><td class="ok">ended; top listed normally</td></tr>
+    <tr data-k="c5"><td>The two Go menu items</td><td>Test 180, cases “go-subfolders” (Alt+G, U) and “go-folder” (Alt+G, S) with the focus in the box</td><td class="ok">both ended the search</td></tr>
+    <tr data-k="c6"><td>From the file list, #165 still holds</td><td>Test 180, case “file-list-keeps”: Down, Ctrl+F, then typed h-deep</td><td class="ok">kept; only match-deep.txt</td></tr>
+    <tr data-k="c7"><td>Test 165 with Down first</td><td>Part of the 47-test run</td><td class="ok">passed, 101 s; 180 took 63 s</td></tr>
+    <tr data-k="c8"><td>Test 149</td><td>Part of the 47-test run: its “keeps” case pressed Ctrl+F from the box</td><td class="no">failed: saved choice false, not true</td></tr>
+    <tr data-k="c9"><td>Test 149 after its fix</td><td>Commit <code>f3021d2</code> presses Down first; reran the smoke test and 149 on the same build, since only the test changed</td><td class="ok">2 of 2 pass; 149 in 93 s</td></tr>
+    <tr data-k="c11"><td>CI: build</td><td>The build job on head <code>44df072</code></td><td class="ok">pass</td></tr>
+    <tr data-k="c12"><td>CI: verify</td><td>The verify job on the same head, partial: the smoke test and the 3 tests this PR adds or changes</td><td class="ok">4 of 4 pass: 149 in 95 s, 165 in 98 s, 180 in 65 s, smoke 12 s</td></tr>
+    <tr data-k="c13"><td>CI: explainer</td><td>The explainer job: renders this page and checks its narration</td><td class="ok">pass</td></tr>
+    <tr data-k="c10"><td>Screenshot audit</td><td><code>/visual-verify pr:183</code> on CI's shots for head <code>44df072</code>, posted as <a href="https://github.com/alexhu98/thunar/pull/183#issuecomment-7726094384">a PR comment</a></td><td class="ok">PASS, 16 of 16 shots OK</td></tr>
+  </table>
+  </div>
+  <p data-k="c2-note">The local 47-test run came before the fix to test 149, which changed no code. CI's partial run covered 149, 165 and 180; all 47 run again with the <code>Verify: full</code> push.</p>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, the building session ran a local review at high on the branch against <code>origin/main</code>. It found 2 findings and fixed neither in code:</p>
+  <ul class="tight">
+    <li data-k="b1"><b>S1, the explainer was missing:</b> this page and its narration add it.</li>
+    <li data-k="b2"><b>S2, kept by your decision:</b> with the keyboard focus on the Include subfolders toggle beside the box, Ctrl+F keeps the search open instead of ending it, because the check requires a text entry. You decided to keep it: only the text box counts.</li>
+  </ul>
+  <p data-k="ci">CI's own review, at high with auto-fix, ran first on <code>f3021d2</code> and found 3 findings:</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, low, confirmed, fixed:</b> test 165 ran close to its 120 s limit because of half-second waits in its list step. Commit <code>44df072</code> removes the wait.</li>
+    <li data-k="r2"><b>R2, medium, plausible, accepted:</b> after Ctrl+F from the file list changes the scope, the focus is in the box, so a second Ctrl+F ends the search. You accepted it as intended, per the Risks section of issue #180.</li>
+    <li data-k="r3"><b>R3, medium, plausible, accepted:</b> clicking Go → Search in Subfolders… or Search for Files… with the mouse while the focus is in the box ends the search. You accepted it as intended, per the Wanted section of issue #180.</li>
+  </ul>
+  <p data-k="ci-close">R2 and R3 are closed by a <code>Review-accept: R2, R3</code> trailer on this page's commit. The review job passed on head <code>44df072</code>; every finding is in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/183">PR #183</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after this page, or after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a3"><td>Every test, through a <code>Verify: full</code> commit</td><td>The push that carries this page has the trailer, so the head that merges runs all 47</td><td class="open">after this push</td></tr>
+    <tr data-k="a4"><td>Every test on <code>main</code></td><td>CI runs all tests on each push to <code>main</code></td><td class="open">first merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/183">PR #183</a> → “Files changed”</li>
+    <li data-k="l2">CI's comments on PR #183: the summary, the code review, verify with the shots, and this page</li>
+    <li data-k="l5">CI's run on head <code>44df072</code>: <a href="https://github.com/alexhu98/thunar/actions/runs/49473327326">run 49473327326</a></li>
+    <li data-k="l6">The screenshot audit: <a href="https://github.com/alexhu98/thunar/pull/183#issuecomment-7726094384">the visual-verify comment</a></li>
+    <li data-k="l3">The tests: <code>verify/180.sh</code>, <code>verify/165.sh</code> and <code>verify/149.sh</code></li>
+    <li data-k="l4">Try it: press Ctrl+F, type a term, press Ctrl+F again to end the search; or press Down first to change the scope instead</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing depends on #180</h2>
+  <p class="intro" data-k="intro">No open issue says “Depends on #180”, so nothing builds on it yet. What follows is CI keeping watch.</p>
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR makes the search keys end the search from the search box; CI then runs tests 149, 165 and 180 on every push to main, and no issue builds on it yet">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">#180 Keys end the search</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">This PR</text>
+      <text x="36" y="114" class="b">Ctrl+F in the box</text>
+      <text x="36" y="134" class="b">ends the search;</text>
+      <text x="36" y="154" class="b">elsewhere keeps it</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">CI keeps watch</text>
+      <text x="286" y="114" class="b">149, 165, 180 run</text>
+      <text x="286" y="134" class="b">on every push</text>
+      <text x="286" y="154" class="b">to main</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Nothing yet</text>
+      <text x="536" y="114" class="b">no open issue</text>
+      <text x="536" y="134" class="b">depends on #180</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet</span>
+  </div>
+  </section>
+  <section class="sub" id="issue-none">
+  <h3 class="sec">Nothing waits on #180</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>No follow-up issue.</b> Merging this PR unblocks nothing else.</li>
+    <li data-k="2"><b>CI keeps watch.</b> Every push to <code>main</code> runs all tests, 180 included, so a change that stops Ctrl+F ending the search from the box, or stops it keeping the search from the file list, shows up there.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="box"><dt>Search box</dt><dd>The location bar's text entry while it reads <code>Search: </code> and your term.</dd></div>
+    <div data-k="lbar"><dt>Location bar</dt><dd>The bar above the file list that shows the path, or the search box during a search.</dd></div>
+    <div data-k="focus"><dt>Keyboard focus</dt><dd>The one widget that receives your key presses; a text box or the file list.</dd></div>
+    <div data-k="scope"><dt>Search scope</dt><dd>Whether a search looks in subfolders (Ctrl+F) or only this folder (Ctrl+Shift+F).</dd></div>
+    <div data-k="toggle"><dt>Include subfolders</dt><dd>The toggle beside the search box that shows and sets the scope.</dd></div>
+    <div data-k="split"><dt>Split view</dt><dd>Two file lists side by side in one window (F3); each side is a pane.</dd></div>
+    <div data-k="entry"><dt>GtkEntry</dt><dd>GTK's one-line text box widget; the search box is one.</dd></div>
+    <div data-k="cancel"><dt>cancel_search</dt><dd><code>thunar_window_action_cancel_search</code>, the function Esc in the search box calls to end it.</dd></div>
+    <div data-k="xvfb"><dt>Xvfb</dt><dd>An invisible X display, so tests can drive Thunar without a screen.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>CI's first check: Thunar is still running 10 s after launch.</dd></div>
+    <div data-k="pair"><dt>Pair</dt><dd>A before and an after screenshot around one key press.</dd></div>
+    <div data-k="vfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not just the PR's own.</dd></div>
+    <div data-k="rn"><dt>R1, R2, R3</dt><dd>The IDs CI's code review gives its findings, numbered across the PR.</dd></div>
+    <div data-k="raccept"><dt>Review-accept</dt><dd>A commit trailer that closes listed review findings as kept on purpose.</dd></div>
+    <div data-k="vv"><dt>/visual-verify</dt><dd>The screenshot audit: each shot is checked against what it claims to show.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>

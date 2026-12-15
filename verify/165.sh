@@ -1,5 +1,6 @@
 #!/bin/bash
-# Issue #165: Ctrl+F / Ctrl+Shift+F during a search keep it open, set its scope and select the term for a new one.
+# Issue #165: Ctrl+F / Ctrl+Shift+F during a search, with the focus in the file list, keep it open, set its scope and
+# select the term for a new one (#180: with the focus in the search box they end it).
 set -euo pipefail
 . .github/scripts/verify-lib.sh
 
@@ -29,6 +30,11 @@ press() {  # keys
   focus "$WID"
   xdotool key "$@"
   sleep 1.5
+}
+
+to_list() {
+  focus "$WID"
+  xdotool key Down
 }
 
 type_term() {  # text
@@ -83,21 +89,24 @@ G='Ctrl+F and Ctrl+Shift+F during a search'
 
 press ctrl+shift+f
 type_term match
-shot "$WID" before-select "Ctrl+Shift+F search for match in top: the entry reads Search: match, the Include subfolders toggle is released and only match-top.txt is listed"
+to_list
+shot "$WID" before-select "Ctrl+Shift+F search for match in top, then Down: the entry reads Search: match, the Include subfolders toggle is released and only match-top.txt is listed, selected in the file list"
 press ctrl+f
 shot "$WID" after-select "Ctrl+F during that search: the search stays open, the entry still reads Search: match with only match selected, the toggle is pressed and match-top.txt and deep/match-deep.txt are listed"
-pair select "Pressed Ctrl+F during the Ctrl+Shift+F search for match" "Ctrl+F keeps the search open, turns on Include subfolders and selects the term after Search:" "Ctrl+Shift+F: toggle off, only match-top.txt" "Ctrl+F: match selected, toggle on, both files" "$G"
+pair select "Pressed Ctrl+F in the file list during the Ctrl+Shift+F search for match" "Ctrl+F keeps the search open, turns on Include subfolders and selects the term after Search:" "Ctrl+Shift+F: toggle off, only match-top.txt" "Ctrl+F: match selected, toggle on, both files" "$G"
 
 type_term new
-shot "$WID" before-folder "Typed new over the selected term: the entry reads Search: new, the toggle is pressed and new-top.txt and deep/new-deep.txt are listed"
+to_list
+shot "$WID" before-folder "Typed new over the selected term, then Down: the entry reads Search: new, the toggle is pressed and new-top.txt and deep/new-deep.txt are listed, the first one selected"
 press ctrl+shift+f
 shot "$WID" after-folder "Ctrl+Shift+F during the Ctrl+F search: the entry still reads Search: new with new selected, the toggle is released and only new-top.txt is listed"
-pair folder "Typed new over the selected term, then pressed Ctrl+Shift+F" "Ctrl+Shift+F keeps the search and its term and searches only the current folder" "Search: new, toggle on, both new files" "new selected, toggle off, only new-top.txt" "$G"
+pair folder "Typed new over the selected term, pressed Down, then Ctrl+Shift+F" "Ctrl+Shift+F keeps the search and its term and searches only the current folder" "Search: new, toggle on, both new files listed" "new selected, toggle off, only new-top.txt" "$G"
 results_are folder new-top.txt
 
 go "$WORK/top"
 press ctrl+shift+f
 type_term match
+to_list
 press ctrl+f
 type_term new
 results_are replace new-deep.txt new-top.txt
@@ -105,6 +114,7 @@ results_are replace new-deep.txt new-top.txt
 go "$WORK/top"
 press ctrl+shift+f
 type_term match
+to_list
 press ctrl+f
 type_term new
 click_at "$TOGGLE_X" "$TOGGLE_Y"
@@ -113,6 +123,7 @@ results_are toggle-synced-on new-top.txt
 go "$WORK/top"
 press ctrl+f
 type_term match
+to_list
 press ctrl+shift+f
 click_at "$TOGGLE_X" "$TOGGLE_Y"
 results_are toggle-synced-off match-deep.txt match-top.txt
@@ -125,6 +136,7 @@ go "$WORK/top"
 press ctrl+f
 type_term match
 press ctrl+Page_Up
+to_list
 press ctrl+f
 results_are other-tab match-deep.txt match-top.txt
 press ctrl+w
@@ -132,6 +144,7 @@ press ctrl+w
 go "$WORK/top"
 press ctrl+shift+f
 type_term match
+to_list
 focus "$WID"
 xdotool key alt+g
 sleep 1
@@ -143,6 +156,7 @@ results_are go-subfolders new-deep.txt new-top.txt
 go "$WORK/top"
 press ctrl+f
 type_term new
+to_list
 focus "$WID"
 xdotool key alt+g
 sleep 1

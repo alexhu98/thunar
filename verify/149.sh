@@ -134,6 +134,8 @@ results_are toggle match-top.txt
 go "$WORK/top"
 search ctrl+shift+f match
 focus "$WID"
+xdotool key Down
+sleep 0.5
 xdotool key ctrl+f
 sleep 1.5
 saved_is true
