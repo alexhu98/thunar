@@ -246,7 +246,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the PR in its cloud sandbox and ran all 47 tests: 46 passed, and test 149 failed because its key came from the search box. Its fix presses Down first, and a rerun passed. CI on PR #183 has not run yet.</p>
+  <p class="intro" data-k="intro">The building session built the PR in its cloud sandbox and ran all 47 tests: 46 passed, and test 149 failed because its key came from the search box. Its fix presses Down first, and a rerun passed. CI then built head <code>44df072</code> and passed its 4 tests, and every review finding is fixed or accepted.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -259,7 +259,7 @@ explainers/
 
   <section class="sub" id="checks">
   <h3 class="sec">What was checked</h3>
-  <p data-k="where">Every result here is from the building session's cloud sandbox, against this branch's build: <code>dpkg-buildpackage</code>, then <code>.github/scripts/verify-proof.sh install</code> and <code>run</code>, each test under its own Xvfb. Test 180 checks each case by copying what the pane lists into a folder and comparing the files.</p>
+  <p data-k="where">The first nine rows are from the building session's cloud sandbox, against this branch's build: <code>dpkg-buildpackage</code>, then <code>.github/scripts/verify-proof.sh install</code> and <code>run</code>, each test under its own Xvfb. The rows marked CI are from <a href="https://github.com/alexhu98/thunar/actions/runs/49473327326">CI run 49473327326</a> on head <code>44df072</code>. Test 180 checks each case by copying what the pane lists into a folder and comparing the files.</p>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
@@ -272,10 +272,13 @@ explainers/
     <tr data-k="c7"><td>Test 165 with Down first</td><td>Part of the 47-test run</td><td class="ok">passed, 101 s; 180 took 63 s</td></tr>
     <tr data-k="c8"><td>Test 149</td><td>Part of the 47-test run: its “keeps” case pressed Ctrl+F from the box</td><td class="no">failed: saved choice false, not true</td></tr>
     <tr data-k="c9"><td>Test 149 after its fix</td><td>Commit <code>f3021d2</code> presses Down first; reran the smoke test and 149 on the same build, since only the test changed</td><td class="ok">2 of 2 pass; 149 in 93 s</td></tr>
-    <tr data-k="c10"><td>Screenshot audit</td><td><code>/visual-verify</code> wasn't run on the local shots; it runs on CI's shots instead</td><td class="no">not run</td></tr>
+    <tr data-k="c11"><td>CI: build</td><td>The build job on head <code>44df072</code></td><td class="ok">pass</td></tr>
+    <tr data-k="c12"><td>CI: verify</td><td>The verify job on the same head, partial: the smoke test and the 3 tests this PR adds or changes</td><td class="ok">4 of 4 pass: 149 in 95 s, 165 in 98 s, 180 in 65 s, smoke 12 s</td></tr>
+    <tr data-k="c13"><td>CI: explainer</td><td>The explainer job: renders this page and checks its narration</td><td class="ok">pass</td></tr>
+    <tr data-k="c10"><td>Screenshot audit</td><td><code>/visual-verify pr:183</code> on CI's shots for head <code>44df072</code>, posted as <a href="https://github.com/alexhu98/thunar/pull/183#issuecomment-7726094384">a PR comment</a></td><td class="ok">PASS, 16 of 16 shots OK</td></tr>
   </table>
   </div>
-  <p data-k="c2-note">The 47-test run came before the fix to test 149, which changed no code. The other 46 tests weren't run again after it.</p>
+  <p data-k="c2-note">The local 47-test run came before the fix to test 149, which changed no code. CI's partial run covered 149, 165 and 180; all 47 run again with the <code>Verify: full</code> push.</p>
   </section>
 
   <section class="sub" id="review">
@@ -283,9 +286,15 @@ explainers/
   <p data-k="summary">Before the first push, the building session ran a local review at high on the branch against <code>origin/main</code>. It found 2 findings and fixed neither in code:</p>
   <ul class="tight">
     <li data-k="b1"><b>S1, the explainer was missing:</b> this page and its narration add it.</li>
-    <li data-k="b2"><b>S2, left open for you:</b> with the keyboard focus on the Include subfolders toggle beside the box, Ctrl+F keeps the search open instead of ending it, because the check requires a text entry. It stays that way because the issue says “focus in the search box”.</li>
+    <li data-k="b2"><b>S2, kept by your decision:</b> with the keyboard focus on the Include subfolders toggle beside the box, Ctrl+F keeps the search open instead of ending it, because the check requires a text entry. You decided to keep it: only the text box counts.</li>
   </ul>
-  <p data-k="ci">CI's own review of the code push will appear in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/183">PR #183</a>. It had not run when this page was written.</p>
+  <p data-k="ci">CI's own review, at high with auto-fix, ran first on <code>f3021d2</code> and found 3 findings:</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, low, confirmed, fixed:</b> test 165 ran close to its 120 s limit because of half-second waits in its list step. Commit <code>44df072</code> removes the wait.</li>
+    <li data-k="r2"><b>R2, medium, plausible, accepted:</b> after Ctrl+F from the file list changes the scope, the focus is in the box, so a second Ctrl+F ends the search. You accepted it as intended, per the Risks section of issue #180.</li>
+    <li data-k="r3"><b>R3, medium, plausible, accepted:</b> clicking Go → Search in Subfolders… or Search for Files… with the mouse while the focus is in the box ends the search. You accepted it as intended, per the Wanted section of issue #180.</li>
+  </ul>
+  <p data-k="ci-close">R2 and R3 are closed by a <code>Review-accept: R2, R3</code> trailer on this page's commit. The review job passed on head <code>44df072</code>; every finding is in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/183">PR #183</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -293,9 +302,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI's build, verify and review</td><td>They run on the push to <a href="https://github.com/alexhu98/thunar/pull/183">PR #183</a></td><td class="open">pending</td></tr>
-    <tr data-k="a2"><td>Audit of CI's screenshots</td><td><code>/visual-verify pr:183</code> on the shots CI's verify takes</td><td class="open">pending</td></tr>
-    <tr data-k="a3"><td>Every test, through a <code>Verify: full</code> commit</td><td>Pushed once the review is clean, so the head that merges runs all of them</td><td class="open">before merge</td></tr>
+    <tr data-k="a3"><td>Every test, through a <code>Verify: full</code> commit</td><td>The push that carries this page has the trailer, so the head that merges runs all 47</td><td class="open">after this push</td></tr>
     <tr data-k="a4"><td>Every test on <code>main</code></td><td>CI runs all tests on each push to <code>main</code></td><td class="open">first merge</td></tr>
   </table>
   </div>
@@ -306,6 +313,8 @@ explainers/
   <ul class="tight">
     <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/183">PR #183</a> → “Files changed”</li>
     <li data-k="l2">CI's comments on PR #183: the summary, the code review, verify with the shots, and this page</li>
+    <li data-k="l5">CI's run on head <code>44df072</code>: <a href="https://github.com/alexhu98/thunar/actions/runs/49473327326">run 49473327326</a></li>
+    <li data-k="l6">The screenshot audit: <a href="https://github.com/alexhu98/thunar/pull/183#issuecomment-7726094384">the visual-verify comment</a></li>
     <li data-k="l3">The tests: <code>verify/180.sh</code>, <code>verify/165.sh</code> and <code>verify/149.sh</code></li>
     <li data-k="l4">Try it: press Ctrl+F, type a term, press Ctrl+F again to end the search; or press Down first to change the scope instead</li>
   </ul>
@@ -381,6 +390,8 @@ explainers/
     <div data-k="smoke"><dt>Smoke test</dt><dd>CI's first check: Thunar is still running 10 s after launch.</dd></div>
     <div data-k="pair"><dt>Pair</dt><dd>A before and an after screenshot around one key press.</dd></div>
     <div data-k="vfull"><dt>Verify: full</dt><dd>A commit trailer that makes CI run every test, not just the PR's own.</dd></div>
+    <div data-k="rn"><dt>R1, R2, R3</dt><dd>The IDs CI's code review gives its findings, numbered across the PR.</dd></div>
+    <div data-k="raccept"><dt>Review-accept</dt><dd>A commit trailer that closes listed review findings as kept on purpose.</dd></div>
     <div data-k="vv"><dt>/visual-verify</dt><dd>The screenshot audit: each shot is checked against what it claims to show.</dd></div>
   </dl>
   </section>
