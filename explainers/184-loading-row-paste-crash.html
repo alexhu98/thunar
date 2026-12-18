@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PR for #184 Paste Crash</title>
+<title>PR #186 Paste Crash</title>
 <style>
   :root {
     --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
@@ -100,7 +100,7 @@
 <body>
 <main>
   <header id="title">
-  <h1 data-k="title">PR for #184: Selecting a “Loading...” row no longer crashes Thunar</h1>
+  <h1 data-k="title">PR #186: Selecting a “Loading...” row no longer crashes Thunar</h1>
   <p class="lead" data-k="lead">Branch <code>184-loading-row-paste-crash</code> → <code>main</code>, closes #184. In the detailed list with expandable folders, a selected “Loading...” row is left out of the selected files, so clicking it and pressing Ctrl+V no longer crashes Thunar.</p>
 
   <nav class="parts" aria-label="Parts of this page">
@@ -114,7 +114,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">A four-line change in <code>thunar/thunar-standard-view.c</code> drops rows that have no file from the view's selected files, and <code>verify/184.sh</code> reproduces the crash with the mouse.</p>
+  <p class="intro" data-k="intro">A four-line change in <code>thunar/thunar-standard-view.c</code> drops rows that have no file from the view's selected files. CI's review fixed three related places that still counted the row, and <code>verify/184.sh</code> reproduces the crash with the mouse.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="You expand a slow folder and click its Loading... row outside the Name column, so GTK selects it; Thunar reads the selection, finds no file for that row, and now drops it; the status bar and actions see only real files, and Ctrl+V pastes without a crash.">
@@ -230,6 +230,19 @@
   <div class="note" data-k="next">The next entry is saved before the current one can be deleted, because a deleted entry's own “next” can no longer be read.</div>
   </section>
 
+  <section class="sub" id="related">
+  <h3 class="sec">Three related places, fixed by CI's review</h3>
+  <p data-k="intro">These read the selected rows directly instead of the selected files, so a Loading... row still counted there. CI's code review found them, and its fix commit changed them.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Place</th><th>Before</th><th>Now</th></tr>
+    <tr data-k="rel1"><td>Context menu, arrow keys (<code>has_selected_items</code>)</td><td>Counted any selected row, so a selection of only a Loading... row got the file menu</td><td>Counts only rows with a file; a Loading...-only selection counts as empty</td></tr>
+    <tr data-k="rel2"><td>Invert Selection (<code>thunar-details-view.c</code>)</td><td>Selected the Loading... rows along with the files</td><td>Unselects them afterwards, as Ctrl+A already did</td></tr>
+    <tr data-k="rel3"><td>Status bar, one row selected</td><td>Kept the previous file's text when that row had no file</td><td>Clears the text</td></tr>
+  </table>
+  </div>
+  </section>
+
   <section class="sub" id="ways">
   <h3 class="sec">Which actions select a Loading... row</h3>
   <p data-k="intro">Found while writing the test, in this fork's code and by trying each one. The issue guessed Ctrl+A or Shift-click; only a mouse click outside the Name column does it.</p>
@@ -256,13 +269,15 @@
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
-└── thunar-standard-view.c    # selection_changed drops rows that have no file
+├── thunar-details-view.c     # Invert Selection unselects Loading... rows
+└── thunar-standard-view.c    # selection_changed drops rows with no file;
+                              # menu check and status bar ignore them
 verify/
 └── 184.sh                    # clicks a Loading... row, Shift+clicks a file, pastes
 explainers/
 ├── 184-loading-row-paste-crash.html            # this page
 └── 184-loading-row-paste-crash.narration.json  # its narration</pre>
-  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Only one function changes, and nothing is stored on disk.</div>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Five functions in two files change, and nothing is stored on disk.</div>
   </section>
   </section>
 
@@ -270,7 +285,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">Everything here ran in the building session's local sandbox. CI hasn't run yet; its build, tests, review and shot audit appear in the PR's comments after the push.</p>
+  <p class="intro" data-k="intro">The building session ran its checks in a local sandbox. CI built, tested and reviewed the first push, and its review led to one more round of fixes.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -287,20 +302,29 @@ explainers/
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
     <tr data-k="c1"><td>Package builds; other tests unaffected</td><td>The building session, local sandbox: <code>build-verify</code> on the first commit ran <code>dpkg-buildpackage</code>, installed the debs and ran every test with <code>verify-proof.sh run</code>. <code>184</code> failed on timing: its folder finished loading too early. Only <code>verify/184.sh</code> changed after that.</td><td class="ok">build OK, 47 of 48 pass</td></tr>
-    <tr data-k="c2"><td>The fix stops the crash</td><td>The building session, local sandbox: <code>verify-proof.sh run 184</code> on the final script, with the fixed build</td><td class="ok">pass, in 22–23 s</td></tr>
+    <tr data-k="c2"><td>The fix stops the crash</td><td>The building session, local sandbox: <code>verify-proof.sh run 184</code> with the fixed build, before CI's review fixes</td><td class="ok">pass, in 22–23 s</td></tr>
     <tr data-k="c3"><td>The test catches the crash</td><td>The building session, local sandbox: the same script against a build of <code>thunar-standard-view.c</code> from <code>origin/main</code>. Thunar crashed right at the click, before Ctrl+V, and failed with “Thunar exited after the plain click on row 1”. It logged no <code>G_IS_OBJECT</code> criticals (your journal had them; what freed memory holds varies)</td><td class="ok">fails: segfault</td></tr>
     <tr data-k="c4"><td>The Loading... row stays long enough</td><td>The building session, local sandbox: timed the listing. 150000 empty hidden files loaded in about 2 s, too fast (the first run failed). 30000 chained links took 69 s</td><td class="ok">6000 links: about 14 s</td></tr>
-    <tr data-k="c5"><td>Screenshots show what they claim</td><td>The building session, local sandbox: <code>/visual-verify</code> on the local shots. Before: Loading... and <code>top.txt</code> highlighted, status bar “Selection: 1 file: 4 bytes”. After: <code>new.txt</code> pasted and selected, no Loading... row</td><td class="ok">PASS</td></tr>
-    <tr data-k="c6"><td>CI build, tests, review and shot audit</td><td>Run by CI on each push; not run yet. Results appear in the PR's comments</td><td class="no">not run yet</td></tr>
+    <tr data-k="c5"><td>Screenshots show what they claim</td><td>The building session, local sandbox: <code>/visual-verify</code> on the local shots. Before: Loading... and <code>top.txt</code> highlighted, status bar “Selection: 1 file: 4 bytes”. After: <code>new.txt</code> pasted, no Loading... row</td><td class="ok">PASS</td></tr>
+    <tr data-k="c6"><td>CI build and tests on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/50200991744">CI run 50200991744</a> on <code>a90b19df4d6c</code>: build, then the smoke test and <code>184</code>, a partial run (all tests run on the <code>Verify: full</code> commit before the merge). <code>184</code> took 26 s, the smoke test 19 s. Its explainer job rendered this page</td><td class="ok">build OK, 2 of 2 pass</td></tr>
+    <tr data-k="c7"><td>CI's screenshots show what they claim</td><td><code>/visual-verify pr:186</code> on CI's shots for <code>a90b19df4d6c</code>, posted as a PR comment</td><td class="ok">PASS</td></tr>
+    <tr data-k="c8"><td>Still passes after CI's fixes</td><td>The building session, local sandbox: rebuilt Thunar with CI's fix commit and the 45 s wait, then <code>verify-proof.sh run 184 118</code> (118 is the Loading... row test from #118): smoke, <code>184</code> in 24 s, <code>118</code> in 44 s</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c9"><td>CI on the latest push</td><td>CI's build, tests and review of the push with the fixes; not run when this page was written. Results appear in the PR's comments</td><td class="no">not run yet</td></tr>
   </table>
   </div>
   </section>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">Before the first push, a fresh agent reviewed the branch at level high with <code>--fix</code>. It found 1 finding and fixed it, and skipped none. CI's own review of each push appears in the code review comment among <a href="https://github.com/alexhu98/thunar/pulls?q=is%3Apr+head%3A184-loading-row-paste-crash">the PR's comments</a>.</p>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch at level high with <code>--fix</code>. It found 1 finding and fixed it, and skipped none. CI's own review of each push appears in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/186">PR #186</a>.</p>
   <ul class="tight">
     <li data-k="b1"><b>Test check:</b> <code>verify/184.sh</code> compared the targets of Thunar's open files with the folder's path as given, which can differ from the real path. It now compares with the resolved path.</li>
+  </ul>
+  <p data-k="ci">CI's first review (<a href="https://github.com/alexhu98/thunar/actions/runs/50200991744">run 50200991744</a>, level high, on <code>a90b19df4d6c</code>) raised 5 low findings. All 5 are fixed; none was accepted.</p>
+  <ul class="tight">
+    <li data-k="ci1"><b>R1–R3, Loading... rows counted elsewhere:</b> the context menu check, Invert Selection and the status bar, fixed by CI's commit (see Part 1). The building session read that diff and confirmed it.</li>
+    <li data-k="ci2"><b>R4, test claim:</b> the after shot of <code>verify/184.sh</code> said <code>new.txt</code> was selected, which the script doesn't check. CI's commit removed the claim.</li>
+    <li data-k="ci3"><b>R5, test time:</b> the 60 s wait for <code>big</code> to finish loading could push the script toward its 120 s limit. The next push waits at most 45 s.</li>
   </ul>
   </section>
 
@@ -318,9 +342,10 @@ explainers/
   <section class="sub" id="see">
   <h3 class="sec">See it yourself</h3>
   <ul class="tight">
-    <li data-k="l1">The PR, with CI's summary, code review, verify and explainer comments: <a href="https://github.com/alexhu98/thunar/pulls?q=is%3Apr+head%3A184-loading-row-paste-crash">the PR for branch 184-loading-row-paste-crash</a></li>
+    <li data-k="l1">The PR, with CI's summary, code review, verify and explainer comments: <a href="https://github.com/alexhu98/thunar/pull/186">PR #186</a></li>
     <li data-k="l2">The issue, with the crash analysis: <a href="https://github.com/alexhu98/thunar/issues/184">#184</a></li>
-    <li data-k="l3">The test: <code>verify/184.sh</code>; its screenshots land on the <code>shots</code> branch after CI's verify run</li>
+    <li data-k="l3">The test: <code>verify/184.sh</code>; its screenshots are on the <code>shots</code> branch under <code>pr-186/</code></li>
+    <li data-k="l4">CI's first run, with the build, tests, review and explainer: <a href="https://github.com/alexhu98/thunar/actions/runs/50200991744">run 50200991744</a></li>
   </ul>
   </section>
   </section>
