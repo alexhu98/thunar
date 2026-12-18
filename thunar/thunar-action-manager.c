@@ -360,8 +360,8 @@ static XfceGtkActionEntry thunar_action_manager_action_entries[] =
     { THUNAR_ACTION_MANAGER_ACTION_PASTE_INTO_FOLDER,NULL,                                                   "",                  XFCE_GTK_IMAGE_MENU_ITEM, N_ ("_Paste Into Folder"),              N_ ("Move or copy files previously selected by a Cut or Copy command into the selected folder"), "edit-paste",           G_CALLBACK (thunar_action_manager_action_paste_into_folder),   },
     { THUNAR_ACTION_MANAGER_ACTION_COPY,              "<Actions>/ThunarActionManager/copy",                  "<Primary>C",        XFCE_GTK_IMAGE_MENU_ITEM, N_ ("_Copy"),                           NULL,                                                                                            "edit-copy",            G_CALLBACK (thunar_action_manager_action_copy),                },
     { THUNAR_ACTION_MANAGER_ACTION_COPY_ALT,          "<Actions>/ThunarActionManager/copy-2",                "<Primary>Insert",   XFCE_GTK_IMAGE_MENU_ITEM, NULL,                                   NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy),                },
-    { THUNAR_ACTION_MANAGER_ACTION_COPY_PATH,         "<Actions>/ThunarActionManager/copy-path",             "<Primary><Shift>C", XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Copy Full Pat_h"),                 NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy_path),           },
-    { THUNAR_ACTION_MANAGER_ACTION_COPY_NAME,         "<Actions>/ThunarActionManager/copy-name",             "<Primary><Alt>C",   XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Copy _Name"),                      NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy_name),           },
+    { THUNAR_ACTION_MANAGER_ACTION_COPY_PATH,         "<Actions>/ThunarActionManager/copy-path",             "<Primary><Shift>C", XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Copy _Full Path"),                 NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy_path),           },
+    { THUNAR_ACTION_MANAGER_ACTION_COPY_NAME,         "<Actions>/ThunarActionManager/copy-name",             "<Primary><Alt>C",   XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Copy Na_me"),                      NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy_name),           },
     { THUNAR_ACTION_MANAGER_ACTION_CUT,               "<Actions>/ThunarActionManager/cut",                   "<Primary>X",        XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Cu_t"),                            NULL,                                                                                            "edit-cut",             G_CALLBACK (thunar_action_manager_action_cut),                 },
     { THUNAR_ACTION_MANAGER_ACTION_CUT_ALT,           "<Actions>/ThunarActionManager/cut-2",                 "",                  XFCE_GTK_IMAGE_MENU_ITEM, NULL,                                   NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_cut),                 },
 
@@ -3153,9 +3153,10 @@ static gboolean
 thunar_action_manager_copy_text (ThunarActionManager *action_mgr,
                                  gboolean             full_path)
 {
-  GString *text;
-  GList   *lp;
-  gchar   *path;
+  GString   *text;
+  GList     *lp;
+  gchar     *path;
+  GFileInfo *info;
 
   _thunar_return_val_if_fail (THUNAR_IS_ACTION_MANAGER (action_mgr), FALSE);
 
@@ -3175,12 +3176,21 @@ thunar_action_manager_copy_text (ThunarActionManager *action_mgr,
         }
       else if (thunar_file_is_local (THUNAR_FILE (lp->data)))
         {
-          path = g_filename_display_name (thunar_file_get_basename (THUNAR_FILE (lp->data)));
+          if (g_utf8_validate (thunar_file_get_basename (THUNAR_FILE (lp->data)), -1, NULL))
+            path = g_strdup (thunar_file_get_basename (THUNAR_FILE (lp->data)));
+          else
+            path = g_uri_escape_string (thunar_file_get_basename (THUNAR_FILE (lp->data)), G_URI_RESERVED_CHARS_ALLOWED_IN_PATH, TRUE);
           g_string_append (text, path);
           g_free (path);
         }
       else
-        g_string_append (text, thunar_file_get_display_name (THUNAR_FILE (lp->data)));
+        {
+          info = thunar_file_get_info (THUNAR_FILE (lp->data));
+          if (info != NULL && g_file_info_has_attribute (info, G_FILE_ATTRIBUTE_STANDARD_DISPLAY_NAME))
+            g_string_append (text, g_file_info_get_display_name (info));
+          else
+            g_string_append (text, thunar_file_get_display_name (THUNAR_FILE (lp->data)));
+        }
     }
 
   gtk_clipboard_set_text (gtk_clipboard_get_for_display (gtk_widget_get_display (action_mgr->widget), GDK_SELECTION_CLIPBOARD), text->str, text->len);

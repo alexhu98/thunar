@@ -42,7 +42,7 @@ clip() {
   printf '%s' "${text%.}"
 }
 
-clip_is() {  # keys, what it copies, the expected lines
+clip_is() {
   local keys=$1 what=$2 want got i
   shift 2
   want=$(printf '%s\n' "$@")
@@ -57,7 +57,7 @@ clip_is() {  # keys, what it copies, the expected lines
   [[ $got == "$want" ]] || fail "after $keys ($what) the clipboard held '$(printf '%q' "$got")', expected '$(printf '%q' "$want")' with no trailing newline"
 }
 
-show_clip() {  # shot name, what it proves
+show_clip() {
   local xm i pid
   clip | xmessage -title "clipboard-$1" -geometry +40+40 -file - &
   pid=$!
