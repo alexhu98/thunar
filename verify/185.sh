@@ -125,4 +125,33 @@ click_view
 xdotool key ctrl+v
 sleep 1.5
 [[ -z $(ls -A "$WORK/paste") ]] || fail "Ctrl+V after Copy Full Path pasted files into $WORK/paste: $(ls -A "$WORK/paste")"
+xdotool key Escape
+sleep 0.5
+xdotool key Escape
+sleep 0.5
+
+LAUNCH="$WORK/launch"
+mkdir -p "$LAUNCH"
+LAUNCH=$(realpath "$LAUNCH")
+printf '[Desktop Entry]\nType=Application\nName=My Launcher\nExec=true\n' > "$LAUNCH/app.desktop"
+chmod +x "$LAUNCH/app.desktop"
+gio set "$LAUNCH/app.desktop" metadata::xfce-exe-checksum "$(sha256sum "$LAUNCH/app.desktop" | cut -d' ' -f1)" \
+  || fail "could not mark app.desktop as a trusted launcher"
+focus "$WID"
+xdotool key ctrl+l
+sleep 0.3
+xdotool key Home shift+End
+xdotool type --delay 5 "$LAUNCH"
+xdotool key Return
+wait_title "$WID" launch
+xdotool key Escape
+sleep 0.5
+click_view
+xdotool key Home
+sleep 0.5
+shot "$WID" launcher "The left pane lists the trusted launcher app.desktop under its Name, My Launcher, and it is selected"
+clip_is ctrl+alt+c "Copy Name, trusted launcher" app.desktop
+show_clip clip-launcher-name "A window showing the clipboard after Ctrl+Alt+C on the launcher shown as My Launcher: one line, its file name app.desktop"
+clip_is ctrl+shift+c "Copy Full Path, trusted launcher" "$LAUNCH/app.desktop"
+
 kill -0 "$THUNAR_PID" 2>/dev/null || fail "Thunar exited"

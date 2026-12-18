@@ -3173,6 +3173,12 @@ thunar_action_manager_copy_text (ThunarActionManager *action_mgr,
           g_string_append (text, path);
           g_free (path);
         }
+      else if (thunar_file_is_local (THUNAR_FILE (lp->data)))
+        {
+          path = g_filename_display_name (thunar_file_get_basename (THUNAR_FILE (lp->data)));
+          g_string_append (text, path);
+          g_free (path);
+        }
       else
         g_string_append (text, thunar_file_get_display_name (THUNAR_FILE (lp->data)));
     }
