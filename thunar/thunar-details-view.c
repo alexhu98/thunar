@@ -722,10 +722,11 @@ thunar_details_view_selection_invert_foreach (GtkTreeModel *model,
 static void
 thunar_details_view_selection_invert (ThunarStandardView *standard_view)
 {
-  GtkTreeSelection *selection;
-  GList            *selected_paths = NULL;
-  GList            *lp;
-  GtkTreePath      *path;
+  ThunarDetailsView *details_view = THUNAR_DETAILS_VIEW (standard_view);
+  GtkTreeSelection  *selection;
+  GList             *selected_paths = NULL;
+  GList             *lp;
+  GtkTreePath       *path;
 
   _thunar_return_if_fail (THUNAR_IS_DETAILS_VIEW (standard_view));
 
@@ -747,6 +748,11 @@ thunar_details_view_selection_invert (ThunarStandardView *standard_view)
     }
 
   g_list_free (selected_paths);
+
+  if (details_view->expandable_folders)
+    thunar_details_view_unselect_placeholders (GTK_TREE_VIEW (details_view->tree_view),
+                                               gtk_tree_view_get_model (GTK_TREE_VIEW (details_view->tree_view)),
+                                               selection, NULL);
 
   /* unblock updates */
   g_signal_handlers_unblock_by_func (selection, thunar_standard_view_selection_changed, standard_view);
