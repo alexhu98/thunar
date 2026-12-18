@@ -202,8 +202,8 @@
   <div class="lane-h" style="color:var(--merge)">① Copying paths or names</div>
   <ol class="steps">
     <li data-k="1"><b>Select files.</b> Any selection in the file view works: one file, a range, or all of them. Thunar keeps the selected files in a list, in the order the view shows them.</li>
-    <li data-k="2"><b>Press a shortcut.</b> Ctrl+Shift+C runs Copy Full Path and Ctrl+Alt+C runs Copy Name. Both are also menu items, right after Copy, in the right-click menu and the Edit menu, and are hidden or greyed out when nothing is selected. Their underlined menu letters are F and M. Neither key did anything in Thunar before.</li>
-    <li data-k="3"><b>Build the text.</b> The new <code>thunar_action_manager_copy_text</code> walks the selected files in order and joins them with a newline. A path comes from <code>g_file_get_parse_name</code>, the same as Thunar's existing path text. A name is the real file name for a local file, %-escaped if it isn't valid UTF-8, and the name GIO reports for trash and remote items, never a launcher's <code>Name=</code>.</li>
+    <li data-k="2"><b>Press a shortcut.</b> Ctrl+Shift+C runs Copy Full Path and Ctrl+Alt+C runs Copy Name. Both are also menu items, right after Copy, in the right-click menu and the Edit menu, and are hidden or greyed out when nothing is selected. Their underlined menu letters are Y and M. Neither key did anything in Thunar before.</li>
+    <li data-k="3"><b>Build the text.</b> The new <code>thunar_action_manager_copy_text</code> walks the selected files in order and joins them with a newline. A path comes from <code>g_file_get_parse_name</code>, the same as Thunar's existing path text. A name is the real file name for a local file, converted with <code>g_filename_to_utf8</code> (which honours <code>G_FILENAME_ENCODING</code>) and %-escaped if that fails. For trash and remote items it is the name GIO reports, never a launcher's <code>Name=</code>, %-escaped if it isn't valid UTF-8.</li>
     <li data-k="4"><b>Plain text copied.</b> <code>gtk_clipboard_set_text</code> puts the text on the clipboard, with no newline after the last line. Unlike Copy, it offers no file list, so nothing treats it as files to paste.</li>
   </ol>
   <div class="lane-h" style="color:var(--accent)">② Re-sorting with files selected</div>
@@ -223,15 +223,15 @@
     <tr data-k="k2"><td>Four files, Name ascending</td><td>Four paths, <code>apple.txt</code> first, <code>my file.txt</code> last</td><td>Four names in the same order</td></tr>
     <tr data-k="k3"><td>Same four, re-sorted to Name descending</td><td>Four paths, <code>my file.txt</code> first</td><td>Four names, <code>my file.txt</code> first</td></tr>
     <tr data-k="k4"><td>A trusted launcher shown as “My Launcher”</td><td><code>/…/launch/app.desktop</code></td><td><code>app.desktop</code>, its file name, not the name shown</td></tr>
-    <tr data-k="k5"><td>An item in the trash or on <code>sftp://</code> (not tested)</td><td>Its location as Thunar writes it, e.g. a <code>trash:///</code> or <code>sftp://</code> address</td><td>Its file name as GIO reports it, even for a launcher</td></tr>
-    <tr data-k="k6"><td>A local name that isn't valid UTF-8 (not tested)</td><td>A <code>file://</code> address with the odd bytes %-escaped</td><td>The name, %-escaped the same way</td></tr>
+    <tr data-k="k5"><td>An item in the trash or on <code>sftp://</code> (not tested)</td><td>Its location as Thunar writes it, e.g. a <code>trash:///</code> or <code>sftp://</code> address</td><td>Its file name as GIO reports it, even for a launcher; %-escaped if it isn't valid UTF-8</td></tr>
+    <tr data-k="k6"><td>A local name that isn't valid UTF-8 (not tested)</td><td>A <code>file://</code> address with the odd bytes %-escaped</td><td>The name, %-escaped the same way, unless <code>G_FILENAME_ENCODING</code> names an encoding it converts from</td></tr>
   </table>
   </div>
   </section>
 
   <section class="sub" id="code">
   <h3 class="sec">The new actions, in <code>thunar-action-manager.c</code></h3>
-<pre data-k="diff"><span class="add">{ …_COPY_PATH, "&lt;Actions&gt;/ThunarActionManager/copy-path", "&lt;Primary&gt;&lt;Shift&gt;C", …, N_ ("Copy _Full Path"), … },</span>
+<pre data-k="diff"><span class="add">{ …_COPY_PATH, "&lt;Actions&gt;/ThunarActionManager/copy-path", "&lt;Primary&gt;&lt;Shift&gt;C", …, N_ ("Cop_y Full Path"), … },</span>
 <span class="add">{ …_COPY_NAME, "&lt;Actions&gt;/ThunarActionManager/copy-name", "&lt;Primary&gt;&lt;Alt&gt;C",   …, N_ ("Copy Na_me"),      … },</span>
 …
 <span class="add">  for (lp = action_mgr-&gt;files_to_process; lp != NULL; lp = lp-&gt;next)</span>
@@ -239,7 +239,8 @@
 <span class="add">      if (lp != action_mgr-&gt;files_to_process)</span>
 <span class="add">        g_string_append_c (text, '\n');</span>
 <span class="add">      if (full_path)        → g_file_get_parse_name (file)</span>
-<span class="add">      else if (local file)  → basename, or g_uri_escape_string (basename) if not UTF-8</span>
+<span class="add">      else if (local file)  → g_filename_to_utf8 (basename), or g_uri_escape_string (basename) if it fails</span>
+<span class="add">      else if (not UTF-8)   → g_uri_escape_string (basename)</span>
 <span class="add">      else                  → g_file_info_get_display_name (info)</span>
 <span class="add">    }</span>
 <span class="add">  gtk_clipboard_set_text (clipboard, text-&gt;str, text-&gt;len);</span></pre>
@@ -284,7 +285,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the package, ran the tests and audited the screenshots in a local sandbox. CI then built it, ran all 49 tests and reviewed it, fixed 4 of its 7 findings in its own commit, and passed all 49 tests again on that fix.</p>
+  <p class="intro" data-k="intro">The building session built the package, ran the tests and audited the screenshots in a local sandbox. CI then built it, ran all 49 tests and reviewed it, fixed 4 of its 7 findings in its own commit, and passed all 49 tests again on that fix. A second CI review raised 5 more: CI fixed 3, and 2 are accepted.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -308,7 +309,8 @@ explainers/
     <tr data-k="ci1"><td>CI: package builds; every test passes</td><td>CI run 50212687547 on <code>d66b619e79dd</code>: the build, then verify on all 49 tests. <code>185</code> took 25 s. The explainer job rendered this page and found the narration current</td><td class="ok">build OK, 49 of 49 pass</td></tr>
     <tr data-k="ci2"><td>CI: the same after its own fixes</td><td>CI run 50213899218 on <code>baed9d65ab48</code>, CI's fix commit: the build, then verify on all 49 tests. Not reviewed again, as it is CI's own fix</td><td class="ok">build OK, 49 of 49 pass</td></tr>
     <tr data-k="ci3"><td>CI's screenshots of the fix</td><td>The main session: <code>/visual-verify pr:187</code> on the 8 shots CI saved for <code>baed9d65ab48</code></td><td class="ok">PASS, 8 of 8 OK</td></tr>
-    <tr data-k="c6"><td>Trash and remote items (<code>trash://</code>, <code>sftp://</code>), and names that aren't valid UTF-8</td><td>The test uses only local files with plain names; what these copy, CI's fixes R1 and R3 included, comes from reading the code</td><td class="no">not run</td></tr>
+    <tr data-k="ci4"><td>CI: build and tests on its second fix</td><td>CI run 50218484428 on <code>f8b283a4dacc</code>, CI's second fix commit: the build and verify were still running when this page was written</td><td class="no">not finished</td></tr>
+    <tr data-k="c6"><td>Trash and remote items (<code>trash://</code>, <code>sftp://</code>), and names that aren't valid UTF-8</td><td>The test uses only local files with plain names; what these copy, CI's fixes R1, R3, R9 and R10 included, comes from reading the code</td><td class="no">not run</td></tr>
     <tr data-k="c7"><td>Icon and compact views</td><td>The test runs only in the detailed list. CI's review feared a reversed order there (R5); its verifier disproved it from the code</td><td class="no">not run</td></tr>
     <tr data-k="c8"><td>A text box has focus (location bar, rename)</td><td><code>verify/185.sh</code> doesn't press the shortcuts there. From the code, CI's verifier found the entry copies its own text on Ctrl+Shift+C (R6); Ctrl+Alt+C there wasn't checked</td><td class="no">not run</td></tr>
   </table>
@@ -324,17 +326,28 @@ explainers/
   <p data-k="ci">CI then reviewed <code>d66b619e79dd</code> at level high in auto-fix mode, in 9 minutes, and raised 7 findings. Its commit <code>baed9d65ab48</code> fixed 4, which the main session checked:</p>
   <ul class="tight">
     <li data-k="f1"><b>Launchers on <code>sftp://</code> or <code>smb://</code> (R1, medium):</b> Copy Name still copied a trusted launcher's <code>Name=</code> there. It now takes GIO's display name.</li>
-    <li data-k="f2"><b>Menu letters (R2, low):</b> “Copy _Name” clashed with “U_nselect all Files”, and “Copy Full Pat_h” with “Restore and S_how”. They are now “Copy _Full Path” and “Copy Na_me”.</li>
+    <li data-k="f2"><b>Menu letters (R2, low):</b> “Copy _Name” clashed with “U_nselect all Files”, and “Copy Full Pat_h” with “Restore and S_how”. They became “Copy _Full Path” and “Copy Na_me”; R8 below changed the first again.</li>
     <li data-k="f3"><b>Names that aren't valid UTF-8 (R3, low):</b> Copy Name wrote a replacement character for the odd bytes. It now %-escapes them, as Copy Full Path does.</li>
     <li data-k="f4"><b>Comments in the test (R4, low):</b> the explanatory comments in <code>verify/185.sh</code> were removed.</li>
   </ul>
-  <p data-k="acc">CI's own verifier disproved the other 3 from the code and left them unfixed. You accepted them on Dec 18; the final push carries <code>Review-accept: R5, R6, R7</code>.</p>
+  <p data-k="acc">CI's own verifier disproved the other 3 from the code and left them unfixed. You accepted them on Dec 18, and the push of <code>358caaebad7e</code> carried <code>Review-accept: R5, R6, R7</code>; CI now shows them as accepted.</p>
   <ul class="tight">
     <li data-k="d1"><b>Reverse order in icon and compact views (R5, medium):</b> no, <code>exo_icon_view_get_selected_items</code> ends with <code>g_list_reverse</code>, so the order is the view's.</li>
     <li data-k="d2"><b>Ctrl+Shift+C in the location or search box (R6, medium):</b> no, the box gets the key first and treats it as its own Ctrl+C. Ctrl+Alt+C there probably still copies the selected files' names; that wasn't checked.</li>
     <li data-k="d3"><b>Re-sorting during a search (R7, low):</b> no, changing the sort column rebuilds the selection in the new order.</li>
   </ul>
-  <p data-k="link">All 7 are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a>.</p>
+  <p data-k="ci2">CI reviewed again on <code>358caaebad7e</code> (run 50217771035), covering the commits since <code>d66b619e79dd</code>, in 5 minutes, and raised 5 new findings. Its commit <code>f8b283a4dacc</code> fixed 3, which the main session checked:</p>
+  <ul class="tight">
+    <li data-k="g1"><b>Menu letter F (R8, medium):</b> “Copy _Full Path” clashed with “Create _Folder...” in the shortcuts pane, tree view and location-button menus. It is now “Cop_y Full Path”.</li>
+    <li data-k="g2"><b>File-name encoding (R9, low):</b> Copy Name ignored <code>G_FILENAME_ENCODING</code> for local files. It now uses <code>g_filename_to_utf8</code>, and falls back to %-escaping.</li>
+    <li data-k="g3"><b>Remote names that aren't valid UTF-8 (R10, low):</b> for trash or remote files, Copy Name copied GIO's lossy display name. It now %-escapes them.</li>
+  </ul>
+  <p data-k="acc2">The other 2 are accepted on the final push with <code>Review-accept: R11, R12</code>:</p>
+  <ul class="tight">
+    <li data-k="e1"><b>An escaped name can match a real one (R11, low, confirmed):</b> Copy Name's %-escaped form of a name that isn't valid UTF-8 can equal another file's literal name, as it has no <code>file://</code> marker. You accepted it on Dec 18: marking it would mean escaping every name with a %, which breaks plain names.</li>
+    <li data-k="e2"><b>Names with a newline (R12, low, plausible):</b> such a name can't be split back out. CI's verifier disproved it as a defect: the issue asks for one name per line, and Thunar's existing path text does the same. It is accepted under the rule for low findings not confirmed in a later review.</li>
+  </ul>
+  <p data-k="link">All 12 are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -342,7 +355,8 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it hasn't run yet</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI on the final push</td><td>The last push, after this page, carries <code>Verify: full</code> and the <code>Review-accept</code> trailer. Its CI run must be green before the merge</td><td class="open">the final push, before the merge</td></tr>
+    <tr data-k="a1"><td>CI on the final push</td><td>The last push, after this page, carries <code>Verify: full</code> and <code>Review-accept: R11, R12</code>. Its CI run must be green before the merge</td><td class="open">the final push, before the merge</td></tr>
+    <tr data-k="a2"><td>The screenshot audit of the final head</td><td><code>/visual-verify pr:187</code> must audit the shots CI takes on the final push, and its verdict must be PASS</td><td class="open">after CI on the final push</td></tr>
     <tr data-k="a4"><td>The shortcuts in your own Thunar</td><td>Your installed Thunar gets them only with the next package build from <code>main</code></td><td class="open">next package build</td></tr>
   </table>
   </div>
@@ -353,7 +367,7 @@ explainers/
   <ul class="tight">
     <li data-k="l1">The issue, with the Copy Name section added on Dec 18: <a href="https://github.com/alexhu98/thunar/issues/185">#185</a></li>
     <li data-k="l2">The PR from branch <code>185-copy-full-path</code>, with CI's summary, code review, verify and explainer comments: <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a></li>
-    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/50212687547">50212687547</a> on <code>d66b619e79dd</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/50213899218">50213899218</a> on CI's fix, <code>baed9d65ab48</code></li>
+    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/50212687547">50212687547</a> on <code>d66b619e79dd</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/50213899218">50213899218</a> on CI's fix, <code>baed9d65ab48</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50217771035">50217771035</a>, the second review, on <code>358caaebad7e</code>; and <a href="https://github.com/alexhu98/thunar/actions/runs/50218484428">50218484428</a> on CI's second fix, <code>f8b283a4dacc</code></li>
     <li data-k="l5">The screenshot audit of CI's shots, PASS: <a href="https://github.com/alexhu98/thunar/pull/187#issuecomment-7828951700">its PR comment</a></li>
     <li data-k="l3">The test: <code>verify/185.sh</code>; CI's screenshots are on the <code>shots</code> branch under <code>pr-187/</code></li>
   </ul>
@@ -427,6 +441,7 @@ explainers/
     <div data-k="mnemonic"><dt>Menu letter (mnemonic)</dt><dd>The underlined letter in a menu label; with the menu open, pressing it picks that item.</dd></div>
     <div data-k="utf8"><dt>UTF-8</dt><dd>The text encoding Linux file names normally use; a name can hold bytes that aren't valid in it.</dd></div>
     <div data-k="escape"><dt>%-escaping</dt><dd>Writing a byte as <code>%</code> and two hex digits, so any name survives as plain text.</dd></div>
+    <div data-k="fnenc"><dt><code>G_FILENAME_ENCODING</code></dt><dd>A setting that tells GLib which encoding file names use, when it isn't UTF-8.</dd></div>
     <div data-k="gio"><dt>GIO</dt><dd>GLib's file library; Thunar asks it for each file's name and details.</dd></div>
     <div data-k="raccept"><dt><code>Review-accept</code></dt><dd>A commit trailer that closes CI review findings kept on purpose.</dd></div>
     <div data-k="vfull"><dt><code>Verify: full</code></dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
