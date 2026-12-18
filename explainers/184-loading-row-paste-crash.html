@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR for #184 Paste Crash</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR for #184: Selecting a “Loading...” row no longer crashes Thunar</h1>
+  <p class="lead" data-k="lead">Branch <code>184-loading-row-paste-crash</code> → <code>main</code>, closes #184. In the detailed list with expandable folders, a selected “Loading...” row is left out of the selected files, so clicking it and pressing Ctrl+V no longer crashes Thunar.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: no issue depends on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">A four-line change in <code>thunar/thunar-standard-view.c</code> drops rows that have no file from the view's selected files, and <code>verify/184.sh</code> reproduces the crash with the mouse.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="You expand a slow folder and click its Loading... row outside the Name column, so GTK selects it; Thunar reads the selection, finds no file for that row, and now drops it; the status bar and actions see only real files, and Ctrl+V pastes without a crash.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Selecting a Loading... row</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Expand a folder</text>
+      <text x="36" y="114" class="b">Right on a slow</text>
+      <text x="36" y="134" class="b">folder; its child</text>
+      <text x="36" y="154" class="b">row says Loading...</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-you" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Click the row</text>
+      <text x="286" y="114" class="b">outside the Name</text>
+      <text x="286" y="134" class="b">column; GTK's own</text>
+      <text x="286" y="154" class="b">handler selects it</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Selection read</text>
+      <text x="536" y="114" class="m">selection_changed</text>
+      <text x="536" y="134" class="b">each row → its file;</text>
+      <text x="536" y="154" class="b">Loading... has none</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Row dropped</text>
+      <text x="786" y="114" class="m">g_list_delete_link</text>
+      <text x="786" y="134" class="b">was: a freed pointer</text>
+      <text x="786" y="154" class="b">stayed in the list</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M875,180 V256" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② Then Ctrl+V</text>
+    <g data-k="5">
+      <rect class="box-merge" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Real files only</text>
+      <text x="786" y="314" class="b">status bar, copy and</text>
+      <text x="786" y="334" class="b">paste see only files</text>
+      <text x="786" y="354" class="b">with a ThunarFile</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Paste works</text>
+      <text x="536" y="314" class="b">the file is pasted</text>
+      <text x="536" y="334" class="b">and selected; Thunar</text>
+      <text x="536" y="354" class="b">keeps running</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M770,320 H734" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>Thunar code this PR doesn't change</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>changed by this PR, or its result</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">With expandable folders on, expanding a folder in the detailed list shows a placeholder row, “Loading...”, until its contents arrive. That row has no file behind it. Thunar keeps a list of the selected files that the status bar, copy, paste and the menus all read. When the placeholder was selected, that list kept a pointer to memory Thunar had already freed, and the next code to touch it crashed Thunar. You hit this on Dec 15 at 1:11 PM PST, on Ctrl+V.</p>
+  <div class="note" data-k="note">The fix doesn't stop the row from being selected. It stops the selected-files list from holding anything for it, so every reader of the list sees only real files, in their original order.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Selecting a Loading... row</div>
+  <ol class="steps">
+    <li data-k="1"><b>Expand a folder.</b> Pressing Right (or clicking the expander) on a folder whose listing is slow adds a child row labelled “Loading...”. It stays until the folder's files have been read.</li>
+    <li data-k="2"><b>Click the row.</b> The keyboard paths and a click on the Name column already refuse rows without a file, and Ctrl+A unselects them (#118). A click outside the Name column falls through to GTK's default handler in <code>thunar-details-view.c</code>, which selects the row.</li>
+    <li data-k="3"><b>Selection read.</b> On every selection change, <code>_thunar_standard_view_selection_changed</code> turns each selected row into its file. For the placeholder, the model's <code>get_file</code> returns no file (NULL).</li>
+    <li data-k="4"><b>Row dropped.</b> The old code had already freed the row's path and left that freed pointer in <code>priv-&gt;selected_files</code>. Now the list entry is removed with <code>g_list_delete_link</code>, so the other files keep their order.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② Then Ctrl+V</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Real files only.</b> The status bar counts only real files (“Selection: 1 file” in the test), and the copies of the list that copy, paste and the menus make no longer hit a freed pointer.</li>
+    <li data-k="6"><b>Paste works.</b> Ctrl+V pastes the copied file and selects it, which used to look up the bad entry and crash. Thunar keeps running.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="fix">
+  <h3 class="sec">The fix, in <code>_thunar_standard_view_selection_changed</code></h3>
+<pre data-k="diff"><span class="add">  for (lp = selected_thunar_files; lp != NULL; lp = lnext)</span>
+    {
+<span class="add">      lnext = lp-&gt;next;</span>
+      ...
+      gtk_tree_path_free (lp-&gt;data);
+      file = thunar_standard_view_model_get_file (standard_view-&gt;model, &amp;iter);
+      if (file != NULL)
+          lp-&gt;data = file;
+<span class="add">      else
+        selected_thunar_files = g_list_delete_link (selected_thunar_files, lp);</span>
+    }</pre>
+  <div class="note" data-k="next">The next entry is saved before the current one can be deleted, because a deleted entry's own “next” can no longer be read.</div>
+  </section>
+
+  <section class="sub" id="ways">
+  <h3 class="sec">Which actions select a Loading... row</h3>
+  <p data-k="intro">Found while writing the test, in this fork's code and by trying each one. The issue guessed Ctrl+A or Shift-click; only a mouse click outside the Name column does it.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Action</th><th>Selects the Loading... row?</th></tr>
+    <tr data-k="w1"><td>Down, Shift+arrows, Right</td><td>No: the keyboard paths skip rows without a file</td></tr>
+    <tr data-k="w2"><td>Click on the Name column</td><td>No: Thunar's click handler refuses the row</td></tr>
+    <tr data-k="w3"><td>Ctrl+A</td><td>Selected, then unselected again by #118's <code>thunar_details_view_unselect_placeholders</code></td></tr>
+    <tr data-k="w4"><td>Click outside the Name column</td><td>Yes: GTK's default handler selects it. Shift+click on another row then keeps it in the selection</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The new test, <code>verify/184.sh</code></h3>
+  <div class="grid">
+    <div class="card" data-k="t1"><h3>Your setup</h3><p>Split view at 50%, both panes in the detailed list, expandable folders on. It copies <code>new.txt</code> in the right pane and pastes in the left.</p></div>
+    <div class="card" data-k="t2"><h3>A folder that stays loading</h3><p><code>big</code> holds 6000 hidden links, each into a chain of 16 links with long targets, so listing it takes about 14 s and the row stays.</p></div>
+    <div class="card" data-k="t3"><h3>What it asserts</h3><p><code>big</code> still loading at the selection and at Ctrl+V, Thunar alive after every click, <code>new.txt</code> pasted, and no <code>G_IS_OBJECT</code> criticals.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-standard-view.c    # selection_changed drops rows that have no file
+verify/
+└── 184.sh                    # clicks a Loading... row, Shift+clicks a file, pastes
+explainers/
+├── 184-loading-row-paste-crash.html            # this page
+└── 184-loading-row-paste-crash.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Only one function changes, and nothing is stored on disk.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">Everything here ran in the building session's local sandbox. CI hasn't run yet; its build, tests, review and shot audit appear in the PR's comments after the push.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>The issue's crash analysis</h3><p>The crash address in your installed build, traced to a NULL entry in the selected files. The fix is the one the issue proposed.</p></div>
+    <div class="card" data-k="r2"><h3>#118's test and placeholder code</h3><p><code>verify/118.sh</code> was the model for the test, and #118's code showed why Ctrl+A can't select the row.</p></div>
+    <div class="card" data-k="r3"><h3>The unfixed build</h3><p>The same test was run against a build with <code>thunar-standard-view.c</code> from <code>origin/main</code>, to show that it catches the crash.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>Package builds; other tests unaffected</td><td>The building session, local sandbox: <code>build-verify</code> on the first commit ran <code>dpkg-buildpackage</code>, installed the debs and ran every test with <code>verify-proof.sh run</code>. <code>184</code> failed on timing: its folder finished loading too early. Only <code>verify/184.sh</code> changed after that.</td><td class="ok">build OK, 47 of 48 pass</td></tr>
+    <tr data-k="c2"><td>The fix stops the crash</td><td>The building session, local sandbox: <code>verify-proof.sh run 184</code> on the final script, with the fixed build</td><td class="ok">pass, in 22–23 s</td></tr>
+    <tr data-k="c3"><td>The test catches the crash</td><td>The building session, local sandbox: the same script against a build of <code>thunar-standard-view.c</code> from <code>origin/main</code>. Thunar crashed right at the click, before Ctrl+V, and failed with “Thunar exited after the plain click on row 1”. It logged no <code>G_IS_OBJECT</code> criticals (your journal had them; what freed memory holds varies)</td><td class="ok">fails: segfault</td></tr>
+    <tr data-k="c4"><td>The Loading... row stays long enough</td><td>The building session, local sandbox: timed the listing. 150000 empty hidden files loaded in about 2 s, too fast (the first run failed). 30000 chained links took 69 s</td><td class="ok">6000 links: about 14 s</td></tr>
+    <tr data-k="c5"><td>Screenshots show what they claim</td><td>The building session, local sandbox: <code>/visual-verify</code> on the local shots. Before: Loading... and <code>top.txt</code> highlighted, status bar “Selection: 1 file: 4 bytes”. After: <code>new.txt</code> pasted and selected, no Loading... row</td><td class="ok">PASS</td></tr>
+    <tr data-k="c6"><td>CI build, tests, review and shot audit</td><td>Run by CI on each push; not run yet. Results appear in the PR's comments</td><td class="no">not run yet</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch at level high with <code>--fix</code>. It found 1 finding and fixed it, and skipped none. CI's own review of each push appears in the code review comment among <a href="https://github.com/alexhu98/thunar/pulls?q=is%3Apr+head%3A184-loading-row-paste-crash">the PR's comments</a>.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Test check:</b> <code>verify/184.sh</code> compared the targets of Thunar's open files with the folder's path as given, which can differ from the real path. It now compares with the resolved path.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code></td><td>CI runs all of <code>verify/</code> on each push to <code>main</code></td><td class="open">first merge</td></tr>
+    <tr data-k="a2"><td>Your own Thunar no longer crashes</td><td>The crash came from your installed build; it gets the fix only when the package is next built from <code>main</code></td><td class="open">next package build</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, with CI's summary, code review, verify and explainer comments: <a href="https://github.com/alexhu98/thunar/pulls?q=is%3Apr+head%3A184-loading-row-paste-crash">the PR for branch 184-loading-row-paste-crash</a></li>
+    <li data-k="l2">The issue, with the crash analysis: <a href="https://github.com/alexhu98/thunar/issues/184">#184</a></li>
+    <li data-k="l3">The test: <code>verify/184.sh</code>; its screenshots land on the <code>shots</code> branch after CI's verify run</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: no issue depends on it</h2>
+  <p class="intro" data-k="intro">No open issue says it depends on #184. #185 mentions it: with this merged, #185 needn't guard against a missing file. Two hardening ideas from the issue weren't done and can be offered separately.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR drops Loading... rows from the selected files; #185, copy full path, no longer needs its guard; two optional follow-ups, a NULL-safe path lookup and unselectable Loading... rows, are not built and not opened.">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">#184 rows dropped</text>
+      <text x="36" y="114" class="b">selected files hold</text>
+      <text x="36" y="134" class="b">only real files</text>
+    </g>
+    <text class="lane" x="270" y="44" style="fill:var(--future)">Related open issue</text>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">#185 copy path</text>
+      <text x="286" y="114" class="b">Ctrl+Shift+C reads</text>
+      <text x="286" y="134" class="b">the selection; no</text>
+      <text x="286" y="154" class="b">NULL guard needed</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <text class="lane" x="520" y="44" style="fill:var(--future)">Optional, not opened</text>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">NULL-safe lookup</text>
+      <text x="536" y="114" class="b">get_paths_for_files</text>
+      <text x="536" y="134" class="b">skips empty entries</text>
+    </g>
+    <g data-k="n4">
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Unselectable row</text>
+      <text x="786" y="114" class="b">a click outside the</text>
+      <text x="786" y="134" class="b">Name column can't</text>
+      <text x="786" y="154" class="b">select Loading...</text>
+    </g>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="issue-185">
+  <h3 class="sec">#185 Ctrl+Shift+C copies the full path of the selected files</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>What it adds.</b> A shortcut that copies the full paths of the selected files, in the current sort order.</li>
+    <li data-k="2"><b>How it uses this PR.</b> It reads the same selected files. Its issue says to skip NULL entries if #184 isn't merged first; once this is merged, there are none.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="followups">
+  <h3 class="sec">Optional follow-ups from the issue (not in this PR, not opened)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>NULL-safe lookup.</b> <code>thunar_tree_view_model_get_paths_for_files</code>, where the crash happened, could skip empty entries, like the list model's own NULL check. With this fix it no longer receives any.</li>
+    <li data-k="2"><b>Unselectable Loading... rows.</b> A click outside the Name column could refuse the row, as the keyboard and the Name column already do. That changes how clicks are handled, so it would be its own issue.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="loading"><dt>Loading... row</dt><dd>A placeholder child row shown under an expanded folder until its files are read; it has no file.</dd></div>
+    <div data-k="details"><dt>Detailed list</dt><dd>Thunar's view with columns (Name, Size, Type, Date); also called the details view.</dd></div>
+    <div data-k="expandable"><dt>Expandable folders</dt><dd>The setting that lets folders in the detailed list open in place as a tree.</dd></div>
+    <div data-k="selected"><dt>Selected files</dt><dd>Thunar's list of the files behind the selected rows, read by the status bar, copy, paste and menus.</dd></div>
+    <div data-k="path"><dt>Tree path</dt><dd>GTK's address of a row; Thunar turns each selected row's path into its file.</dd></div>
+    <div data-k="dangling"><dt>Freed pointer</dt><dd>An address of memory already given back; using it reads garbage or crashes.</dd></div>
+    <div data-k="link"><dt><code>g_list_delete_link</code></dt><dd>A GLib call that removes one entry from a list and frees it.</dd></div>
+    <div data-k="segfault"><dt>Segfault</dt><dd>A crash from reading memory the program may not touch.</dd></div>
+    <div data-k="critical"><dt><code>G_IS_OBJECT</code> critical</dt><dd>A GLib warning that something passed as an object isn't one, often a sign of freed memory.</dd></div>
+    <div data-k="fd"><dt>Open files (fds)</dt><dd>The files a process has open; the test watches Thunar's to see if <code>big</code> is still being read.</dd></div>
+    <div data-k="symlink"><dt>Symlink chain</dt><dd>Links that point to links; each one makes reading the folder slower, which keeps the row on screen.</dd></div>
+    <div data-k="split"><dt>Split view</dt><dd>Two panes side by side in one Thunar window.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
