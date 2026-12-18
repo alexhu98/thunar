@@ -285,7 +285,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran its checks in a local sandbox. CI built, tested and reviewed the first push, and its review led to one more round of fixes.</p>
+  <p class="intro" data-k="intro">The building session ran its checks in a local sandbox. CI built, tested and reviewed each push. Its first review led to one more round of fixes; its second raised three minor findings, accepted.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -309,7 +309,8 @@ explainers/
     <tr data-k="c6"><td>CI build and tests on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/50200991744">CI run 50200991744</a> on <code>a90b19df4d6c</code>: build, then the smoke test and <code>184</code>, a partial run (all tests run on the <code>Verify: full</code> commit before the merge). <code>184</code> took 26 s, the smoke test 19 s. Its explainer job rendered this page</td><td class="ok">build OK, 2 of 2 pass</td></tr>
     <tr data-k="c7"><td>CI's screenshots show what they claim</td><td><code>/visual-verify pr:186</code> on CI's shots for <code>a90b19df4d6c</code>, posted as a PR comment</td><td class="ok">PASS</td></tr>
     <tr data-k="c8"><td>Still passes after CI's fixes</td><td>The building session, local sandbox: rebuilt Thunar with CI's fix commit and the 45 s wait, then <code>verify-proof.sh run 184 118</code> (118 is the Loading... row test from #118): smoke, <code>184</code> in 24 s, <code>118</code> in 44 s</td><td class="ok">3 of 3 pass</td></tr>
-    <tr data-k="c9"><td>CI on the latest push</td><td>CI's build, tests and review of the push with the fixes; not run when this page was written. Results appear in the PR's comments</td><td class="no">not run yet</td></tr>
+    <tr data-k="c9"><td>CI build and tests on the push with the fixes</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/50202404715">CI run 50202404715</a> on <code>64962e927123</code>: build, then the smoke test and <code>184</code>, a partial run. <code>184</code> took 24 s, the smoke test 17 s</td><td class="ok">build OK, 2 of 2 pass</td></tr>
+    <tr data-k="c10"><td>Every test on the head that merges</td><td>CI runs all 48 tests on the <code>Verify: full</code> commit that carries this version of the page; its result came after this page was written and is in the PR's verify comment</td><td class="open">runs on the merge head</td></tr>
   </table>
   </div>
   </section>
@@ -324,7 +325,13 @@ explainers/
   <ul class="tight">
     <li data-k="ci1"><b>R1–R3, Loading... rows counted elsewhere:</b> the context menu check, Invert Selection and the status bar, fixed by CI's commit (see Part 1). The building session read that diff and confirmed it.</li>
     <li data-k="ci2"><b>R4, test claim:</b> the after shot of <code>verify/184.sh</code> said <code>new.txt</code> was selected, which the script doesn't check. CI's commit removed the claim.</li>
-    <li data-k="ci3"><b>R5, test time:</b> the 60 s wait for <code>big</code> to finish loading could push the script toward its 120 s limit. The next push waits at most 45 s.</li>
+    <li data-k="ci3"><b>R5, test time:</b> the 60 s wait for <code>big</code> to finish loading could push the script toward its 120 s limit. The building session's next commit waits at most 45 s and says “Fixes R5”; CI now lists R5 as unconfirmed.</li>
+  </ul>
+  <p data-k="ci-r2">CI's second review (<a href="https://github.com/alexhu98/thunar/actions/runs/50202404715">run 50202404715</a>, level high, on <code>64962e927123</code>, covering the commits since <code>a90b19df4d6c</code>) raised 3 new low findings, all plausible but not confirmed. Under <code>CLAUDE.md</code>'s CI review rules, a low finding after the first fix round that isn't confirmed is accepted unless it reads as a quick, confirmed bug. All 3 are accepted with a <code>Review-accept: R6, R7, R8</code> trailer on the commit that changes only this page.</p>
+  <ul class="tight">
+    <li data-k="r6"><b>R6, status bar text:</b> with only two or more Loading... rows selected, the status bar reads “Selection: 0 items”, while one Loading... row leaves it blank. Accepted: cosmetic. The only remaining way there is an untested Ctrl rubber band, and the multi-row code is the same as on <code>main</code>.</li>
+    <li data-k="r7"><b>R7, test message:</b> <code>verify/184.sh</code> says “after 45 s”, but 225 polls, each with a file scan and a 0.2 s sleep, can take a little longer. Accepted: cosmetic. The script stays under 120 s, and <code>verify-lib.sh</code> words its loops the same way.</li>
+    <li data-k="r8"><b>R8, unchecked lookup:</b> the status bar code doesn't check whether looking up a selected row's position succeeded. Accepted: it can't fail, since the rows come from the live selection, and the code is the same as on <code>main</code>.</li>
   </ul>
   </section>
 
@@ -346,6 +353,7 @@ explainers/
     <li data-k="l2">The issue, with the crash analysis: <a href="https://github.com/alexhu98/thunar/issues/184">#184</a></li>
     <li data-k="l3">The test: <code>verify/184.sh</code>; its screenshots are on the <code>shots</code> branch under <code>pr-186/</code></li>
     <li data-k="l4">CI's first run, with the build, tests, review and explainer: <a href="https://github.com/alexhu98/thunar/actions/runs/50200991744">run 50200991744</a></li>
+    <li data-k="l5">CI's second run, on the push with the fixes: <a href="https://github.com/alexhu98/thunar/actions/runs/50202404715">run 50202404715</a></li>
   </ul>
   </section>
   </section>
