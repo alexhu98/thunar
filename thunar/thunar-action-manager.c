@@ -3156,6 +3156,7 @@ thunar_action_manager_copy_text (ThunarActionManager *action_mgr,
   GString   *text;
   GList     *lp;
   gchar     *path;
+  gchar     *roundtrip;
   GFileInfo *info;
 
   _thunar_return_val_if_fail (THUNAR_IS_ACTION_MANAGER (action_mgr), FALSE);
@@ -3177,12 +3178,19 @@ thunar_action_manager_copy_text (ThunarActionManager *action_mgr,
       else if (thunar_file_is_local (THUNAR_FILE (lp->data)))
         {
           path = g_filename_to_utf8 (thunar_file_get_basename (THUNAR_FILE (lp->data)), -1, NULL, NULL, NULL);
+          roundtrip = path != NULL ? g_filename_from_utf8 (path, -1, NULL, NULL, NULL) : NULL;
+          if (g_strcmp0 (roundtrip, thunar_file_get_basename (THUNAR_FILE (lp->data))) != 0)
+            {
+              g_free (path);
+              path = NULL;
+            }
+          g_free (roundtrip);
           if (path == NULL)
             path = g_uri_escape_string (thunar_file_get_basename (THUNAR_FILE (lp->data)), G_URI_RESERVED_CHARS_ALLOWED_IN_PATH, TRUE);
           g_string_append (text, path);
           g_free (path);
         }
-      else if (!g_utf8_validate (thunar_file_get_basename (THUNAR_FILE (lp->data)), -1, NULL))
+      else if (!thunar_file_is_trashed (THUNAR_FILE (lp->data)) && !g_utf8_validate (thunar_file_get_basename (THUNAR_FILE (lp->data)), -1, NULL))
         {
           path = g_uri_escape_string (thunar_file_get_basename (THUNAR_FILE (lp->data)), G_URI_RESERVED_CHARS_ALLOWED_IN_PATH, TRUE);
           g_string_append (text, path);
