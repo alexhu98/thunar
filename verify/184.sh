@@ -16,6 +16,7 @@ BIG="$DEST/big"
 ERR="$WORK/thunar.err"
 
 mkdir -p "$BIG" "$WORK/src" "$WORK/slow/a"
+BIG_REAL=$(realpath "$BIG")
 echo top > "$DEST/top.txt"
 echo new > "$WORK/src/new.txt"
 echo end > "$WORK/slow/end"
@@ -63,7 +64,7 @@ keys() {
 big_is_loading() {
   local fd
   for fd in /proc/"$THUNAR_PID"/fd/*; do
-    [[ $(readlink "$fd" 2>/dev/null) == "$BIG" ]] && return 0
+    [[ $(readlink "$fd" 2>/dev/null) == "$BIG_REAL" ]] && return 0
   done
   return 1
 }
