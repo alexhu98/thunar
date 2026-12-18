@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #187 Copy Path</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #187: Ctrl+Shift+C copies full paths, Ctrl+Alt+C copies names</h1>
+  <p class="lead" data-k="lead">Branch <code>185-copy-full-path</code> → <code>main</code>, closes #185. Select files, press Ctrl+Shift+C or Ctrl+Alt+C, and their full paths or names land on the clipboard as plain text, one per line, in the order the view shows them.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: no issue depends on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">Two new actions, Copy Full Path and Copy Name, in <code>thunar/thunar-action-manager.c</code>, with their shortcuts and menu items. A new test, <code>verify/185.sh</code>, reads the clipboard after each one.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="You select files and press Ctrl+Shift+C or Ctrl+Alt+C; the new action builds one line per file in the view's order and puts it on the clipboard as plain text. When you re-sort with files selected, Thunar's existing code restores the selection in the new order, so the next copy follows it.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">① Copying paths or names</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Select files</text>
+      <text x="36" y="114" class="b">click, Shift+click</text>
+      <text x="36" y="134" class="b">or Ctrl+A in the</text>
+      <text x="36" y="154" class="b">file view</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-you" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Press a shortcut</text>
+      <text x="286" y="114" class="m">Ctrl+Shift+C: paths</text>
+      <text x="286" y="134" class="m">Ctrl+Alt+C: names</text>
+      <text x="286" y="154" class="b">or pick the menu item</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Build the text</text>
+      <text x="536" y="114" class="m">copy_text</text>
+      <text x="536" y="134" class="b">one line per file,</text>
+      <text x="536" y="154" class="b">in the view's order</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Plain text copied</text>
+      <text x="786" y="114" class="m">set_text</text>
+      <text x="786" y="134" class="b">no trailing newline,</text>
+      <text x="786" y="154" class="b">no files to paste</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--accent)">② Re-sorting with files selected</text>
+    <g data-k="5">
+      <rect class="box-you" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Change the sort</text>
+      <text x="786" y="314" class="b">click a column, or</text>
+      <text x="786" y="334" class="b">pick a sort order</text>
+      <text x="786" y="354" class="b">in the View menu</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-pr" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Selection kept</text>
+      <text x="536" y="314" class="m">restore_selection</text>
+      <text x="536" y="334" class="b">re-reads the rows</text>
+      <text x="536" y="354" class="b">in the new order</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M770,320 H734" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M625,260 V184" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>added by this PR</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>Thunar code this PR doesn't change</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Thunar's Copy (Ctrl+C) puts files on the clipboard: paste them in a file manager and you get copies of the files. Often you want only the text instead, a path for a terminal or a chat, or a list of names for a script. Until now that took a custom action set up by hand. The issue asked for Ctrl+Shift+C to copy full paths, and on Dec 18 you added Copy Name on Ctrl+Alt+C to the same PR.</p>
+  <div class="note" data-k="note">Both shortcuts put only plain text on the clipboard. Pasting it into a text field gives the lines; pressing Ctrl+V in Thunar's file view afterwards pastes no files.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--merge)">① Copying paths or names</div>
+  <ol class="steps">
+    <li data-k="1"><b>Select files.</b> Any selection in the file view works: one file, a range, or all of them. Thunar keeps the selected files in a list, in the order the view shows them.</li>
+    <li data-k="2"><b>Press a shortcut.</b> Ctrl+Shift+C runs Copy Full Path and Ctrl+Alt+C runs Copy Name. Both are also menu items, right after Copy, in the right-click menu and the Edit menu, and are hidden or greyed out when nothing is selected. Their underlined menu letters are Y and M. Neither key did anything in Thunar before.</li>
+    <li data-k="3"><b>Build the text.</b> The new <code>thunar_action_manager_copy_text</code> walks the selected files in order and joins them with a newline. A path comes from <code>g_file_get_parse_name</code>, the same as Thunar's existing path text. A name is the real file name for a local file, converted with <code>g_filename_to_utf8</code> (which honours <code>G_FILENAME_ENCODING</code>) and %-escaped unless it converts back to the same bytes, as for a path. A trash item gets the name the trash shows. For remote items it is the name GIO reports, never a launcher's <code>Name=</code>, %-escaped if it isn't valid UTF-8.</li>
+    <li data-k="4"><b>Plain text copied.</b> <code>gtk_clipboard_set_text</code> puts the text on the clipboard, with no newline after the last line. Unlike Copy, it offers no file list, so nothing treats it as files to paste.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--accent)">② Re-sorting with files selected</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Change the sort.</b> The issue asked whether the copied order would follow a new sort while files stay selected. Clicking a column header or choosing a sort order re-sorts the rows.</li>
+    <li data-k="6"><b>Selection kept.</b> Thunar already handles this: <code>thunar_standard_view_rows_reordered</code> schedules <code>restore_selection_idle</code>, which selects the same files again and so re-reads the selected rows in their new order. The next copy follows it; <code>verify/185.sh</code> checks this.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What gets copied</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Selection</th><th>Copy Full Path (Ctrl+Shift+C)</th><th>Copy Name (Ctrl+Alt+C)</th></tr>
+    <tr data-k="k1"><td>One file, <code>apple.txt</code></td><td><code>/…/files/apple.txt</code></td><td><code>apple.txt</code></td></tr>
+    <tr data-k="k2"><td>Four files, Name ascending</td><td>Four paths, <code>apple.txt</code> first, <code>my file.txt</code> last</td><td>Four names in the same order</td></tr>
+    <tr data-k="k3"><td>Same four, re-sorted to Name descending</td><td>Four paths, <code>my file.txt</code> first</td><td>Four names, <code>my file.txt</code> first</td></tr>
+    <tr data-k="k4"><td>A trusted launcher shown as “My Launcher”</td><td><code>/…/launch/app.desktop</code></td><td><code>app.desktop</code>, its file name, not the name shown</td></tr>
+    <tr data-k="k5"><td>An item in the trash (not tested)</td><td>Its <code>trash:///</code> address</td><td>Its name as the trash shows it, always, even if it isn't valid UTF-8</td></tr>
+    <tr data-k="k7"><td>An item on <code>sftp://</code> or <code>smb://</code> (not tested)</td><td>Its <code>sftp://</code> or <code>smb://</code> address</td><td>Its file name as GIO reports it, even for a launcher; %-escaped if it isn't valid UTF-8</td></tr>
+    <tr data-k="k6"><td>A local name that isn't valid UTF-8 (not tested)</td><td>A <code>file://</code> address with the odd bytes %-escaped</td><td>The name, %-escaped the same way, unless <code>G_FILENAME_ENCODING</code> converts it to UTF-8 and back to the same bytes, as for Copy Full Path</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="code">
+  <h3 class="sec">The new actions, in <code>thunar-action-manager.c</code></h3>
+<pre data-k="diff"><span class="add">{ …_COPY_PATH, "&lt;Actions&gt;/ThunarActionManager/copy-path", "&lt;Primary&gt;&lt;Shift&gt;C", …, N_ ("Cop_y Full Path"), … },</span>
+<span class="add">{ …_COPY_NAME, "&lt;Actions&gt;/ThunarActionManager/copy-name", "&lt;Primary&gt;&lt;Alt&gt;C",   …, N_ ("Copy Na_me"),      … },</span>
+…
+<span class="add">  for (lp = action_mgr-&gt;files_to_process; lp != NULL; lp = lp-&gt;next)</span>
+<span class="add">    {</span>
+<span class="add">      if (lp != action_mgr-&gt;files_to_process)</span>
+<span class="add">        g_string_append_c (text, '\n');</span>
+<span class="add">      if (full_path)        → g_file_get_parse_name (file)</span>
+<span class="add">      else if (local file)  → g_filename_to_utf8 (basename) if g_filename_from_utf8 gives the same bytes back,</span>
+<span class="add">                              else g_uri_escape_string (basename)</span>
+<span class="add">      else if (not trashed and not UTF-8) → g_uri_escape_string (basename)</span>
+<span class="add">      else                  → g_file_info_get_display_name (info)</span>
+<span class="add">    }</span>
+<span class="add">  gtk_clipboard_set_text (clipboard, text-&gt;str, text-&gt;len);</span></pre>
+  <div class="note" data-k="launcher">Why not always the display name: for a trusted <code>.desktop</code> launcher, Thunar shows its <code>Name=</code> entry, so <code>firefox.desktop</code> appears as “Firefox”. The local review caught that Copy Name copied “Firefox”; it now copies the file name. CI's review found the same for a launcher on <code>sftp://</code> or <code>smb://</code>; those now take GIO's display name, which never reads <code>Name=</code>.</div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The new test, <code>verify/185.sh</code></h3>
+  <p data-k="intro">Your setup: split view, detailed list, sorted by Name. Four files, one with a space in its name. It reads the clipboard with <code>xclip</code> after every shortcut, and an <code>xmessage</code> window shows the clipboard in the screenshots. In order, it checks:</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>#</th><th>Case</th><th>Expects</th></tr>
+    <tr data-k="t1"><td>1</td><td>One file selected</td><td>Its full path, then its name, with no trailing newline</td></tr>
+    <tr data-k="t2"><td>2</td><td>All four selected, Name ascending</td><td>Four paths, then four names, <code>apple.txt</code> first</td></tr>
+    <tr data-k="t3"><td>3</td><td>Re-sorted to Name descending</td><td>The same four still selected; paths and names in the new order</td></tr>
+    <tr data-k="t4"><td>4</td><td>Ctrl+V in an empty folder after Copy Full Path</td><td>No files pasted</td></tr>
+    <tr data-k="t5"><td>5</td><td>A trusted launcher shown as “My Launcher”</td><td>Copy Name gives <code>app.desktop</code>; Copy Full Path its full path</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="esc">Pasting text into the file view starts Thunar's type-ahead search, so the test presses Escape after Ctrl+V before it goes on.</div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+├── thunar-action-manager.c   # the two actions, their shortcuts and menu
+│                             # items, and copy_text, which builds the text
+├── thunar-action-manager.h   # their ids, COPY_PATH and COPY_NAME
+└── thunar-menu.c             # lists both right after Copy
+.github/scripts/
+└── verify-proof.sh           # installs xclip, so tests can read the clipboard
+verify/
+└── 185.sh                    # the five cases above, with screenshots
+explainers/
+├── 185-copy-full-path.html            # this page
+└── 185-copy-full-path.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Nothing is stored on disk, unless you change one of the two shortcuts, which Thunar saves in its <code>accels.scm</code>.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session built the package, ran the tests and audited the screenshots in a local sandbox. CI then built it, ran all 49 tests and reviewed it, fixed 4 of its 7 findings in its own commit, and passed all 49 tests again on that fix. A second CI review raised 5 more: CI fixed 3, and 2 are accepted. A third raised 3: CI fixed 2, passed all 49 tests on that fix, and 1 is accepted. A fourth raised 1, which is accepted.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Thunar's Copy action</h3><p><code>thunar_action_manager_action_copy</code> reads the same selected files; the new actions sit next to it and copy text instead of files.</p></div>
+    <div class="card" data-k="r2"><h3>Thunar's path text</h3><p><code>thunar_clipboard_manager_g_file_list_to_string</code> already writes paths with <code>g_file_get_parse_name</code>, a newline between them and none at the end. The new text matches it.</p></div>
+    <div class="card" data-k="r3"><h3>#184, already merged</h3><p>Its fix keeps “Loading...” rows out of the selected files, so the issue's guard against an empty entry isn't needed.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>Package builds; every test passes</td><td>The building session, local sandbox: <code>build-verify</code> on the first commit ran <code>dpkg-buildpackage</code>, installed the debs and ran every test. <code>185</code> took 19 s. This was before the Copy Name fix</td><td class="ok">build OK, 49 of 49 pass</td></tr>
+    <tr data-k="c2"><td>Builds and passes after the Copy Name fix</td><td>The building session, local sandbox: <code>build-verify</code> again on the fix. <code>185</code> failed on a mistake in the test itself: its new launcher block left the window in the wrong folder. The block moved to the end, and the test presses Escape after Ctrl+V</td><td class="ok">build OK, 48 of 49 pass</td></tr>
+    <tr data-k="c3"><td>The corrected test passes</td><td>The building session, local sandbox: <code>verify-proof.sh run 185</code> against the installed build of the fix: the smoke test and <code>185</code>, in 25 s</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c4"><td>Screenshots of the first run</td><td>The building session: the shot audit of the 6 shots from the first run</td><td class="ok">6 of 6 OK</td></tr>
+    <tr data-k="c5"><td>Screenshots of the last run</td><td>The building session: the shot audit of the 8 shots from the last local run. The clipboard windows show the exact lines in order, the re-sort pair keeps the same 4 files selected while the order flips, and the launcher is listed as “My Launcher” while Copy Name shows <code>app.desktop</code></td><td class="ok">8 of 8 OK</td></tr>
+    <tr data-k="ci1"><td>CI: package builds; every test passes</td><td>CI run 50212687547 on <code>d66b619e79dd</code>: the build, then verify on all 49 tests. <code>185</code> took 25 s. The explainer job rendered this page and found the narration current</td><td class="ok">build OK, 49 of 49 pass</td></tr>
+    <tr data-k="ci2"><td>CI: the same after its own fixes</td><td>CI run 50213899218 on <code>baed9d65ab48</code>, CI's fix commit: the build, then verify on all 49 tests. Not reviewed again, as it is CI's own fix</td><td class="ok">build OK, 49 of 49 pass</td></tr>
+    <tr data-k="ci3"><td>CI's screenshots of the fix</td><td>The main session: <code>/visual-verify pr:187</code> on the 8 shots CI saved for <code>baed9d65ab48</code></td><td class="ok">PASS, 8 of 8 OK</td></tr>
+    <tr data-k="ci4"><td>CI: build and tests on its second fix</td><td>CI run 50218484428 on <code>f8b283a4dacc</code>, CI's second fix commit: the build passed; verify was cancelled when the next push replaced that head</td><td class="no">build OK, verify cancelled</td></tr>
+    <tr data-k="ci5"><td>CI: build and tests on its third fix</td><td>CI run 50219864592 on <code>9328a0825c88</code>, CI's third fix commit: the build, then verify on all 49 tests. Not reviewed again, as it is CI's own fix</td><td class="ok">build OK, 49 of 49 pass</td></tr>
+    <tr data-k="c6"><td>Trash and remote items (<code>trash://</code>, <code>sftp://</code>), and names that aren't valid UTF-8</td><td>The test uses only local files with plain names; what these copy, CI's fixes R1, R3, R9, R10, R13 and R14 included, comes from reading the code</td><td class="no">not run</td></tr>
+    <tr data-k="c7"><td>Icon and compact views</td><td>The test runs only in the detailed list. CI's review feared a reversed order there (R5); its verifier disproved it from the code</td><td class="no">not run</td></tr>
+    <tr data-k="c8"><td>A text box has focus (location bar, rename)</td><td><code>verify/185.sh</code> doesn't press the shortcuts there. From the code, CI's verifier found the entry copies its own text on Ctrl+Shift+C (R6); Ctrl+Alt+C there wasn't checked</td><td class="no">not run</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch at level high with <code>--fix</code>. It raised 1 finding and fixed none itself; the building session confirmed the skipped one and fixed it.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Copy Name on a launcher (S1):</b> Copy Name copied Thunar's display name, which for a trusted <code>.desktop</code> launcher is its <code>Name=</code> entry, “Firefox” for <code>firefox.desktop</code>. It now copies the real file name for local files, and the test checks it on a launcher.</li>
+  </ul>
+  <p data-k="ci">CI then reviewed <code>d66b619e79dd</code> at level high in auto-fix mode, in 9 minutes, and raised 7 findings. Its commit <code>baed9d65ab48</code> fixed 4, which the main session checked:</p>
+  <ul class="tight">
+    <li data-k="f1"><b>Launchers on <code>sftp://</code> or <code>smb://</code> (R1, medium):</b> Copy Name still copied a trusted launcher's <code>Name=</code> there. It now takes GIO's display name.</li>
+    <li data-k="f2"><b>Menu letters (R2, low):</b> “Copy _Name” clashed with “U_nselect all Files”, and “Copy Full Pat_h” with “Restore and S_how”. They became “Copy _Full Path” and “Copy Na_me”; R8 below changed the first again.</li>
+    <li data-k="f3"><b>Names that aren't valid UTF-8 (R3, low):</b> Copy Name wrote a replacement character for the odd bytes. It now %-escapes them, as Copy Full Path does.</li>
+    <li data-k="f4"><b>Comments in the test (R4, low):</b> the explanatory comments in <code>verify/185.sh</code> were removed.</li>
+  </ul>
+  <p data-k="acc">CI's own verifier disproved the other 3 from the code and left them unfixed. You accepted them on Dec 18, and the push of <code>358caaebad7e</code> carried <code>Review-accept: R5, R6, R7</code>; CI now shows them as accepted.</p>
+  <ul class="tight">
+    <li data-k="d1"><b>Reverse order in icon and compact views (R5, medium):</b> no, <code>exo_icon_view_get_selected_items</code> ends with <code>g_list_reverse</code>, so the order is the view's.</li>
+    <li data-k="d2"><b>Ctrl+Shift+C in the location or search box (R6, medium):</b> no, the box gets the key first and treats it as its own Ctrl+C. Ctrl+Alt+C there probably still copies the selected files' names; that wasn't checked.</li>
+    <li data-k="d3"><b>Re-sorting during a search (R7, low):</b> no, changing the sort column rebuilds the selection in the new order.</li>
+  </ul>
+  <p data-k="ci2">CI reviewed again on <code>358caaebad7e</code> (run 50217771035), covering the commits since <code>d66b619e79dd</code>, in 5 minutes, and raised 5 new findings. Its commit <code>f8b283a4dacc</code> fixed 3, which the main session checked:</p>
+  <ul class="tight">
+    <li data-k="g1"><b>Menu letter F (R8, medium):</b> “Copy _Full Path” clashed with “Create _Folder...” in the shortcuts pane, tree view and location-button menus. It is now “Cop_y Full Path”.</li>
+    <li data-k="g2"><b>File-name encoding (R9, low):</b> Copy Name ignored <code>G_FILENAME_ENCODING</code> for local files. It now uses <code>g_filename_to_utf8</code>, and falls back to %-escaping.</li>
+    <li data-k="g3"><b>Remote names that aren't valid UTF-8 (R10, low):</b> for trash or remote files, Copy Name copied GIO's lossy display name. It now %-escapes them.</li>
+  </ul>
+  <p data-k="acc2">The other 2 were accepted by the push of <code>0fcca4f1a4fb</code>, which carried <code>Review-accept: R11, R12</code>; CI now shows them as accepted:</p>
+  <ul class="tight">
+    <li data-k="e1"><b>An escaped name can match a real one (R11, low, confirmed):</b> Copy Name's %-escaped form of a name that isn't valid UTF-8 can equal another file's literal name, as it has no <code>file://</code> marker. You accepted it on Dec 18: marking it would mean escaping every name with a %, which breaks plain names.</li>
+    <li data-k="e2"><b>Names with a newline (R12, low, plausible):</b> such a name can't be split back out. CI's verifier disproved it as a defect: the issue asks for one name per line, and Thunar's existing path text does the same. It is accepted under the rule for low findings not confirmed in a later review.</li>
+  </ul>
+  <p data-k="ci3">CI reviewed a third time on <code>0fcca4f1a4fb</code> (run 50219331289), covering the commits since <code>358caaebad7e</code>, in 4 minutes, and raised 3 new findings. Its commit <code>9328a0825c88</code> fixed 2, which the main session checked:</p>
+  <ul class="tight">
+    <li data-k="h1"><b>Trash names that aren't valid UTF-8 (R13, medium):</b> Copy Name %-escaped gvfs's internal trash key instead of the item's name. Trash items now always use the display name.</li>
+    <li data-k="h2"><b>When to escape a local name (R14, low):</b> Copy Name now converts the name to UTF-8 and back, as <code>g_file_get_parse_name</code> does, and %-escapes it when the bytes differ. So Copy Name and Copy Full Path agree on when to escape.</li>
+  </ul>
+  <p data-k="acc3">The last one was accepted by the push of <code>9d62104e6693</code>, which carried <code>Review-accept: R15</code>; CI now shows it as accepted:</p>
+  <ul class="tight">
+    <li data-k="e3"><b>Remote names in a legacy charset (R15, medium, plausible):</b> where a remote backend converts an old character set, Copy Name would escape the raw name instead of using the converted display name. CI's verifier found no common gvfs backend that does this: <code>smb://</code> names are already UTF-8, and the ftp and sftp display names are lossy fallbacks. You accepted it on Dec 18.</li>
+  </ul>
+  <p data-k="ci4">CI reviewed a fourth time on <code>9d62104e6693</code> (run 50221916414), covering the commits since CI's fix <code>9328a0825c88</code>, in 4 minutes, and raised 1 new finding. It isn't fixed; it is accepted on the final push with <code>Review-accept: R16</code>, under the rule for low findings not confirmed in a later review:</p>
+  <ul class="tight">
+    <li data-k="e4"><b>Trash names that aren't valid UTF-8, again (R16, low, plausible):</b> for such a name, Copy Name copies GIO's lossy display name (with a replacement character) in the trash, but the %-escaped form outside it. CI's verifier called this the intended trade-off of the R13 fix: the trash name is gvfs's internal key, and the issue asks for the name as shown.</li>
+  </ul>
+  <p data-k="link">All 16 are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Still to come, before and after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it hasn't run yet</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>CI on the final push</td><td>The last push, after this page, carries <code>Verify: full</code> and <code>Review-accept: R16</code>. It changes only <code>explainers/</code>, so CI won't review it again. Its CI run must be green before the merge</td><td class="open">the final push, before the merge</td></tr>
+    <tr data-k="a2"><td>The screenshot audit of the final head</td><td><code>/visual-verify pr:187</code> must audit the shots CI takes on the final push, and its verdict must be PASS</td><td class="open">after CI on the final push</td></tr>
+    <tr data-k="a4"><td>The shortcuts in your own Thunar</td><td>Your installed Thunar gets them only with the next package build from <code>main</code></td><td class="open">next package build</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The issue, with the Copy Name section added on Dec 18: <a href="https://github.com/alexhu98/thunar/issues/185">#185</a></li>
+    <li data-k="l2">The PR from branch <code>185-copy-full-path</code>, with CI's summary, code review, verify and explainer comments: <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a></li>
+    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/50212687547">50212687547</a> on <code>d66b619e79dd</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/50213899218">50213899218</a> on CI's fix, <code>baed9d65ab48</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50217771035">50217771035</a>, the second review, on <code>358caaebad7e</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50218484428">50218484428</a> on CI's second fix, <code>f8b283a4dacc</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50219331289">50219331289</a>, the third review, on <code>0fcca4f1a4fb</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50219864592">50219864592</a> on CI's third fix, <code>9328a0825c88</code>; and <a href="https://github.com/alexhu98/thunar/actions/runs/50221916414">50221916414</a>, the fourth review, on <code>9d62104e6693</code></li>
+    <li data-k="l5">The screenshot audit of CI's shots, PASS: <a href="https://github.com/alexhu98/thunar/pull/187#issuecomment-7828951700">its PR comment</a></li>
+    <li data-k="l3">The test: <code>verify/185.sh</code>; CI's screenshots are on the <code>shots</code> branch under <code>pr-187/</code></li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: no issue depends on it</h2>
+  <p class="intro" data-k="intro">No open issue depends on #185. After the merge and the next package build, the next step is yours: try the two shortcuts.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR adds Copy Full Path and Copy Name; then you try Ctrl+Shift+C and Ctrl+Alt+C in your own Thunar.">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR, then you</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">#185 two actions</text>
+      <text x="36" y="114" class="b">Copy Full Path and</text>
+      <text x="36" y="134" class="b">Copy Name, with</text>
+      <text x="36" y="154" class="b">shortcuts and menus</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-you" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Try the shortcuts</text>
+      <text x="286" y="114" class="b">select files, press</text>
+      <text x="286" y="134" class="b">a shortcut, paste</text>
+      <text x="286" y="154" class="b">into a terminal</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+
+  <section class="sub" id="yours">
+  <h3 class="sec">Your next step (next)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>Try them.</b> Once your Thunar is built from <code>main</code>, select a few files, press Ctrl+Shift+C or Ctrl+Alt+C, and paste into a terminal or editor. Re-sort and copy again to see the order follow.</li>
+    <li data-k="2"><b>Change a key if it clashes.</b> Both are ordinary Thunar shortcuts, <code>copy-path</code> and <code>copy-name</code>, so they can be changed like Thunar's other shortcuts.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="clipboard"><dt>Clipboard</dt><dd>Where copied content waits until it's pasted; it can hold files, text or both.</dd></div>
+    <div data-k="plain"><dt>Plain text</dt><dd>Clipboard content that is only text, so nothing pastes it as files.</dd></div>
+    <div data-k="path"><dt>Full path</dt><dd>A file's whole location, from <code>/</code> down to its name.</dd></div>
+    <div data-k="parse"><dt>Parse name</dt><dd>GLib's readable form of a location: a plain path for local files, an address like <code>sftp://</code> otherwise.</dd></div>
+    <div data-k="display"><dt>Display name</dt><dd>The name Thunar shows for an item; for a trusted launcher, its <code>Name=</code> entry.</dd></div>
+    <div data-k="launcher"><dt>Trusted launcher</dt><dd>An executable <code>.desktop</code> file Thunar has marked safe, shown under the name inside it.</dd></div>
+    <div data-k="sort"><dt>Sort order</dt><dd>The column and direction the file view is sorted by, such as Name ascending.</dd></div>
+    <div data-k="typeahead"><dt>Type-ahead search</dt><dd>Typing or pasting text in the file view opens a search box that jumps to matching files.</dd></div>
+    <div data-k="accel"><dt>Shortcut (accelerator)</dt><dd>A key combination bound to an action; Thunar saves changed ones in <code>accels.scm</code>.</dd></div>
+    <div data-k="xclip"><dt><code>xclip</code></dt><dd>A command-line tool that reads and writes the clipboard; the test uses it to read what was copied.</dd></div>
+    <div data-k="xmessage"><dt><code>xmessage</code></dt><dd>A tiny window that shows text; the test uses it to show the clipboard in screenshots.</dd></div>
+    <div data-k="split"><dt>Split view</dt><dd>Two panes side by side in one Thunar window.</dd></div>
+    <div data-k="mnemonic"><dt>Menu letter (mnemonic)</dt><dd>The underlined letter in a menu label; with the menu open, pressing it picks that item.</dd></div>
+    <div data-k="utf8"><dt>UTF-8</dt><dd>The text encoding Linux file names normally use; a name can hold bytes that aren't valid in it.</dd></div>
+    <div data-k="escape"><dt>%-escaping</dt><dd>Writing a byte as <code>%</code> and two hex digits, so any name survives as plain text.</dd></div>
+    <div data-k="fnenc"><dt><code>G_FILENAME_ENCODING</code></dt><dd>A setting that tells GLib which encoding file names use, when it isn't UTF-8.</dd></div>
+    <div data-k="gio"><dt>GIO</dt><dd>GLib's file library; Thunar asks it for each file's name and details.</dd></div>
+    <div data-k="raccept"><dt><code>Review-accept</code></dt><dd>A commit trailer that closes CI review findings kept on purpose.</dd></div>
+    <div data-k="vfull"><dt><code>Verify: full</code></dt><dd>A commit trailer that makes CI run every test, not only the PR's own.</dd></div>
+    <div data-k="details"><dt>Detailed list</dt><dd>Thunar's view with columns (Name, Size, Type, Date).</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
