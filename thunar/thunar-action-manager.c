@@ -229,6 +229,10 @@ thunar_action_manager_action_cut (ThunarActionManager *action_mgr);
 static gboolean
 thunar_action_manager_action_copy (ThunarActionManager *action_mgr);
 static gboolean
+thunar_action_manager_action_copy_path (ThunarActionManager *action_mgr);
+static gboolean
+thunar_action_manager_action_copy_name (ThunarActionManager *action_mgr);
+static gboolean
 thunar_action_manager_action_paste (ThunarActionManager *action_mgr);
 static gboolean
 thunar_action_manager_action_paste_into_folder (ThunarActionManager *action_mgr);
@@ -356,6 +360,8 @@ static XfceGtkActionEntry thunar_action_manager_action_entries[] =
     { THUNAR_ACTION_MANAGER_ACTION_PASTE_INTO_FOLDER,NULL,                                                   "",                  XFCE_GTK_IMAGE_MENU_ITEM, N_ ("_Paste Into Folder"),              N_ ("Move or copy files previously selected by a Cut or Copy command into the selected folder"), "edit-paste",           G_CALLBACK (thunar_action_manager_action_paste_into_folder),   },
     { THUNAR_ACTION_MANAGER_ACTION_COPY,              "<Actions>/ThunarActionManager/copy",                  "<Primary>C",        XFCE_GTK_IMAGE_MENU_ITEM, N_ ("_Copy"),                           NULL,                                                                                            "edit-copy",            G_CALLBACK (thunar_action_manager_action_copy),                },
     { THUNAR_ACTION_MANAGER_ACTION_COPY_ALT,          "<Actions>/ThunarActionManager/copy-2",                "<Primary>Insert",   XFCE_GTK_IMAGE_MENU_ITEM, NULL,                                   NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy),                },
+    { THUNAR_ACTION_MANAGER_ACTION_COPY_PATH,         "<Actions>/ThunarActionManager/copy-path",             "<Primary><Shift>C", XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Copy Full Pat_h"),                 NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy_path),           },
+    { THUNAR_ACTION_MANAGER_ACTION_COPY_NAME,         "<Actions>/ThunarActionManager/copy-name",             "<Primary><Alt>C",   XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Copy _Name"),                      NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_copy_name),           },
     { THUNAR_ACTION_MANAGER_ACTION_CUT,               "<Actions>/ThunarActionManager/cut",                   "<Primary>X",        XFCE_GTK_IMAGE_MENU_ITEM, N_ ("Cu_t"),                            NULL,                                                                                            "edit-cut",             G_CALLBACK (thunar_action_manager_action_cut),                 },
     { THUNAR_ACTION_MANAGER_ACTION_CUT_ALT,           "<Actions>/ThunarActionManager/cut-2",                 "",                  XFCE_GTK_IMAGE_MENU_ITEM, NULL,                                   NULL,                                                                                            NULL,                   G_CALLBACK (thunar_action_manager_action_cut),                 },
 
@@ -1907,6 +1913,22 @@ thunar_action_manager_append_menu_item (ThunarActionManager      *action_mgr,
         }
       return item;
 
+    case THUNAR_ACTION_MANAGER_ACTION_COPY_PATH:
+    case THUNAR_ACTION_MANAGER_ACTION_COPY_NAME:
+      show_item = action_mgr->files_are_selected;
+      if (!show_item && !force)
+        return NULL;
+      if (action_entry->id == THUNAR_ACTION_MANAGER_ACTION_COPY_PATH)
+        tooltip_text = ngettext ("Copy the full path of the selected file as text",
+                                 "Copy the full paths of the selected files as text, one per line", action_mgr->n_files_to_process);
+      else
+        tooltip_text = ngettext ("Copy the name of the selected file as text",
+                                 "Copy the names of the selected files as text, one per line", action_mgr->n_files_to_process);
+      item = xfce_gtk_image_menu_item_new_from_icon_name (action_entry->menu_item_label_text, tooltip_text, action_entry->accel_path,
+                                                          action_entry->callback, G_OBJECT (action_mgr), action_entry->menu_item_icon_name, menu);
+      gtk_widget_set_sensitive (item, show_item);
+      return item;
+
     case THUNAR_ACTION_MANAGER_ACTION_PASTE_INTO_FOLDER:
       if (!(action_mgr->single_directory_to_process && action_mgr->files_are_selected))
         return NULL;
@@ -3123,6 +3145,58 @@ thunar_action_manager_action_copy (ThunarActionManager *action_mgr)
 
   /* required in case of shortcut activation, in order to signal that the accel key got handled */
   return TRUE;
+}
+
+
+
+static gboolean
+thunar_action_manager_copy_text (ThunarActionManager *action_mgr,
+                                 gboolean             full_path)
+{
+  GString *text;
+  GList   *lp;
+  gchar   *path;
+
+  _thunar_return_val_if_fail (THUNAR_IS_ACTION_MANAGER (action_mgr), FALSE);
+
+  if (action_mgr->files_are_selected == FALSE)
+    return TRUE;
+
+  text = g_string_new (NULL);
+  for (lp = action_mgr->files_to_process; lp != NULL; lp = lp->next)
+    {
+      if (lp != action_mgr->files_to_process)
+        g_string_append_c (text, '\n');
+      if (full_path)
+        {
+          path = g_file_get_parse_name (thunar_file_get_file (THUNAR_FILE (lp->data)));
+          g_string_append (text, path);
+          g_free (path);
+        }
+      else
+        g_string_append (text, thunar_file_get_display_name (THUNAR_FILE (lp->data)));
+    }
+
+  gtk_clipboard_set_text (gtk_clipboard_get_for_display (gtk_widget_get_display (action_mgr->widget), GDK_SELECTION_CLIPBOARD), text->str, text->len);
+  g_string_free (text, TRUE);
+
+  return TRUE;
+}
+
+
+
+static gboolean
+thunar_action_manager_action_copy_path (ThunarActionManager *action_mgr)
+{
+  return thunar_action_manager_copy_text (action_mgr, TRUE);
+}
+
+
+
+static gboolean
+thunar_action_manager_action_copy_name (ThunarActionManager *action_mgr)
+{
+  return thunar_action_manager_copy_text (action_mgr, FALSE);
 }
 
 
