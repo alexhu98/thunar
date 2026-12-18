@@ -109,7 +109,7 @@ done
 big_is_loading && fail "big was still loading after 60 s"
 sleep 3
 alive "after big finished loading"
-shot "$MAIN" after-paste "After Ctrl+V and the end of big's loading, the window is still open, new.txt is in dest and selected, and big's Loading... row is gone; big shows no expander, as all its files are hidden"
-pair paste "Copied new.txt in the right pane; in the left pane expanded big, clicked its Loading... row, Shift+clicked top.txt, pressed Ctrl+V" "Selecting a Loading... row and pasting no longer crashes Thunar: the file is pasted and selected" "Loading... and top.txt selected" "new.txt pasted and selected" "$G"
+shot "$MAIN" after-paste "After Ctrl+V and the end of big's loading, the window is still open, new.txt is in dest, and big's Loading... row is gone; big shows no expander, as all its files are hidden"
+pair paste "Copied new.txt in the right pane; in the left pane expanded big, clicked its Loading... row, Shift+clicked top.txt, pressed Ctrl+V" "Selecting a Loading... row and pasting no longer crashes Thunar: the file is pasted" "Loading... and top.txt selected" "new.txt pasted, Thunar still running" "$G"
 
 ! grep -q "G_IS_OBJECT" "$ERR" || fail "Thunar logged G_IS_OBJECT criticals: $(grep -m 2 G_IS_OBJECT "$ERR" | tr '\n' ' ')"

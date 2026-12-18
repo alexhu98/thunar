@@ -2969,14 +2969,11 @@ thunar_standard_view_update_statusbar_text_idle (gpointer data)
 
       /* get the file for the given iter */
       file = thunar_standard_view_model_get_file (standard_view->model, &iter);
-      if (file == NULL)
+      if (file != NULL)
         {
-          g_list_free_full (selected_items_tree_path_list, (GDestroyNotify) gtk_tree_path_free);
-          return FALSE;
+          statusbar_text = thunar_util_get_statusbar_text_for_single_file (file);
+          g_object_unref (file);
         }
-
-      statusbar_text = thunar_util_get_statusbar_text_for_single_file (file);
-      g_object_unref (file);
     }
   else /* more than one item selected */
     {
@@ -4792,20 +4789,17 @@ thunar_standard_view_context_menu (ThunarStandardView *standard_view)
 {
   GtkWidget  *window;
   ThunarMenu *context_menu;
-  GList      *selected_items;
 
   _thunar_return_if_fail (THUNAR_IS_STANDARD_VIEW (standard_view));
 
   /* grab an additional reference on the view */
   g_object_ref (G_OBJECT (standard_view));
 
-  selected_items = (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->get_selected_items) (standard_view);
-
   window = gtk_widget_get_toplevel (GTK_WIDGET (standard_view));
 
   context_menu = g_object_new (THUNAR_TYPE_MENU, "menu-type", THUNAR_MENU_TYPE_CONTEXT_STANDARD_VIEW,
                                "action_mgr", thunar_window_get_action_manager (THUNAR_WINDOW (window)), NULL);
-  if (selected_items != NULL)
+  if (thunar_standard_view_has_selected_items (standard_view))
     {
       thunar_menu_add_sections (context_menu, THUNAR_MENU_SECTION_OPEN
                                               | THUNAR_MENU_SECTION_SENDTO
@@ -4843,8 +4837,6 @@ thunar_standard_view_context_menu (ThunarStandardView *standard_view)
     }
   else
     thunar_gtk_menu_run (GTK_MENU (context_menu));
-
-  g_list_free_full (selected_items, (GDestroyNotify) gtk_tree_path_free);
 
   /* release the additional reference on the view */
   g_object_unref (G_OBJECT (standard_view));
@@ -5657,11 +5649,26 @@ thunar_standard_view_transfer_selection (ThunarStandardView *standard_view,
 static gboolean
 thunar_standard_view_has_selected_items (ThunarStandardView *standard_view)
 {
-  GList *selected;
+  GList       *selected;
+  GList       *lp;
+  GtkTreeIter  iter;
+  ThunarFile  *file;
+  gboolean     has_file = FALSE;
 
   selected = (*THUNAR_STANDARD_VIEW_GET_CLASS (standard_view)->get_selected_items) (standard_view);
+  for (lp = selected; lp != NULL && !has_file; lp = lp->next)
+    {
+      if (!gtk_tree_model_get_iter (GTK_TREE_MODEL (standard_view->model), &iter, lp->data))
+        continue;
+      file = thunar_standard_view_model_get_file (standard_view->model, &iter);
+      if (file != NULL)
+        {
+          has_file = TRUE;
+          g_object_unref (file);
+        }
+    }
   g_list_free_full (selected, (GDestroyNotify) gtk_tree_path_free);
-  return selected != NULL;
+  return has_file;
 }
 
 
