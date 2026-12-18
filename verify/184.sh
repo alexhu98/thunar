@@ -101,12 +101,12 @@ for ((i = 0; i < 50; i++)); do
 done
 [[ -e $DEST/new.txt ]] || fail "Ctrl+V did not paste new.txt into dest"
 
-for ((i = 0; i < 300; i++)); do
+for ((i = 0; i < 225; i++)); do
   big_is_loading || break
   alive "while big was loading"
   sleep 0.2
 done
-big_is_loading && fail "big was still loading after 60 s"
+big_is_loading && fail "big was still loading after 45 s"
 sleep 3
 alive "after big finished loading"
 shot "$MAIN" after-paste "After Ctrl+V and the end of big's loading, the window is still open, new.txt is in dest, and big's Loading... row is gone; big shows no expander, as all its files are hidden"
