@@ -287,7 +287,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session built the package, ran the tests and audited the screenshots in a local sandbox. CI then built it, ran all 49 tests and reviewed it, fixed 4 of its 7 findings in its own commit, and passed all 49 tests again on that fix. A second CI review raised 5 more: CI fixed 3, and 2 are accepted. A third raised 3: CI fixed 2, passed all 49 tests on that fix, and 1 is accepted.</p>
+  <p class="intro" data-k="intro">The building session built the package, ran the tests and audited the screenshots in a local sandbox. CI then built it, ran all 49 tests and reviewed it, fixed 4 of its 7 findings in its own commit, and passed all 49 tests again on that fix. A second CI review raised 5 more: CI fixed 3, and 2 are accepted. A third raised 3: CI fixed 2, passed all 49 tests on that fix, and 1 is accepted. A fourth raised 1, which is accepted.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -355,11 +355,15 @@ explainers/
     <li data-k="h1"><b>Trash names that aren't valid UTF-8 (R13, medium):</b> Copy Name %-escaped gvfs's internal trash key instead of the item's name. Trash items now always use the display name.</li>
     <li data-k="h2"><b>When to escape a local name (R14, low):</b> Copy Name now converts the name to UTF-8 and back, as <code>g_file_get_parse_name</code> does, and %-escapes it when the bytes differ. So Copy Name and Copy Full Path agree on when to escape.</li>
   </ul>
-  <p data-k="acc3">The last one is accepted on the final push with <code>Review-accept: R15</code>:</p>
+  <p data-k="acc3">The last one was accepted by the push of <code>9d62104e6693</code>, which carried <code>Review-accept: R15</code>; CI now shows it as accepted:</p>
   <ul class="tight">
     <li data-k="e3"><b>Remote names in a legacy charset (R15, medium, plausible):</b> where a remote backend converts an old character set, Copy Name would escape the raw name instead of using the converted display name. CI's verifier found no common gvfs backend that does this: <code>smb://</code> names are already UTF-8, and the ftp and sftp display names are lossy fallbacks. You accepted it on Dec 18.</li>
   </ul>
-  <p data-k="link">All 15 are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a>.</p>
+  <p data-k="ci4">CI reviewed a fourth time on <code>9d62104e6693</code> (run 50221916414), covering the commits since CI's fix <code>9328a0825c88</code>, in 4 minutes, and raised 1 new finding. It isn't fixed; it is accepted on the final push with <code>Review-accept: R16</code>, under the rule for low findings not confirmed in a later review:</p>
+  <ul class="tight">
+    <li data-k="e4"><b>Trash names that aren't valid UTF-8, again (R16, low, plausible):</b> for such a name, Copy Name copies GIO's lossy display name (with a replacement character) in the trash, but the %-escaped form outside it. CI's verifier called this the intended trade-off of the R13 fix: the trash name is gvfs's internal key, and the issue asks for the name as shown.</li>
+  </ul>
+  <p data-k="link">All 16 are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -367,7 +371,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it hasn't run yet</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>CI on the final push</td><td>The last push, after this page, carries <code>Verify: full</code> and <code>Review-accept: R15</code>. Its CI run, which also reviews CI's fix <code>9328a0825c88</code>, must be green before the merge</td><td class="open">the final push, before the merge</td></tr>
+    <tr data-k="a1"><td>CI on the final push</td><td>The last push, after this page, carries <code>Verify: full</code> and <code>Review-accept: R16</code>. It changes only <code>explainers/</code>, so CI won't review it again. Its CI run must be green before the merge</td><td class="open">the final push, before the merge</td></tr>
     <tr data-k="a2"><td>The screenshot audit of the final head</td><td><code>/visual-verify pr:187</code> must audit the shots CI takes on the final push, and its verdict must be PASS</td><td class="open">after CI on the final push</td></tr>
     <tr data-k="a4"><td>The shortcuts in your own Thunar</td><td>Your installed Thunar gets them only with the next package build from <code>main</code></td><td class="open">next package build</td></tr>
   </table>
@@ -379,7 +383,7 @@ explainers/
   <ul class="tight">
     <li data-k="l1">The issue, with the Copy Name section added on Dec 18: <a href="https://github.com/alexhu98/thunar/issues/185">#185</a></li>
     <li data-k="l2">The PR from branch <code>185-copy-full-path</code>, with CI's summary, code review, verify and explainer comments: <a href="https://github.com/alexhu98/thunar/pull/187">PR #187</a></li>
-    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/50212687547">50212687547</a> on <code>d66b619e79dd</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/50213899218">50213899218</a> on CI's fix, <code>baed9d65ab48</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50217771035">50217771035</a>, the second review, on <code>358caaebad7e</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50218484428">50218484428</a> on CI's second fix, <code>f8b283a4dacc</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50219331289">50219331289</a>, the third review, on <code>0fcca4f1a4fb</code>; and <a href="https://github.com/alexhu98/thunar/actions/runs/50219864592">50219864592</a> on CI's third fix, <code>9328a0825c88</code></li>
+    <li data-k="l4">CI's runs: <a href="https://github.com/alexhu98/thunar/actions/runs/50212687547">50212687547</a> on <code>d66b619e79dd</code> and <a href="https://github.com/alexhu98/thunar/actions/runs/50213899218">50213899218</a> on CI's fix, <code>baed9d65ab48</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50217771035">50217771035</a>, the second review, on <code>358caaebad7e</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50218484428">50218484428</a> on CI's second fix, <code>f8b283a4dacc</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50219331289">50219331289</a>, the third review, on <code>0fcca4f1a4fb</code>; <a href="https://github.com/alexhu98/thunar/actions/runs/50219864592">50219864592</a> on CI's third fix, <code>9328a0825c88</code>; and <a href="https://github.com/alexhu98/thunar/actions/runs/50221916414">50221916414</a>, the fourth review, on <code>9d62104e6693</code></li>
     <li data-k="l5">The screenshot audit of CI's shots, PASS: <a href="https://github.com/alexhu98/thunar/pull/187#issuecomment-7828951700">its PR comment</a></li>
     <li data-k="l3">The test: <code>verify/185.sh</code>; CI's screenshots are on the <code>shots</code> branch under <code>pr-187/</code></li>
   </ul>
