@@ -7,9 +7,10 @@
 #            installed versions of everything apt and dpkg added. Prints cached=true|false (for $GITHUB_OUTPUT).
 #   run [<issue>...]
 #            runs the smoke test (Thunar is still running 10 s after launch) and each verify/<issue>.sh, or only the
-#            ones named, $JOBS at a time, each with its own Xvfb, xfwm4 and D-Bus session, a fresh HOME and XDG folders, and a $TIMEOUT s
-#            limit. A test that could end after $BUDGET s of the run's wall-clock time is reported as not run, and one
-#            that passes with a before/after pair that has no pair call fails. results.tsv keeps the serial order.
+#            ones named, $JOBS at a time, each with its own Xvfb, xfwm4 and D-Bus session, a fresh HOME and XDG folders,
+#            the owner's Thunar settings (verify-thunar.xml), and a $TIMEOUT s limit. A test that could end
+#            after $BUDGET s of the run's wall-clock time is reported as not run, and one that passes with a before/after
+#            pair that has no pair call fails. results.tsv keeps the serial order.
 #            Numbers the shots of the smoke test, of the tests in $OWN (space-separated issues; when it is unset, every
 #            test run; when empty, none) and of every test that failed, and makes each pair's 1920px image (verify-shots.py build). Writes
 #            the shots, $OUT/pairs/, the logs, $OUT/results.tsv, $OUT/scope ("all <total>" or "partial <reported> <total>"),
@@ -109,7 +110,8 @@ test_one() {  # name, command...
   local name=$1 dir="$OUT/run/$1" start pid status
   shift
   rm -rf "$dir" "$OUT/shots/$name"
-  mkdir -p "$dir/home" "$dir/work" "$dir/runtime" "$OUT/shots/$name"
+  mkdir -p "$dir/home" "$dir/work" "$dir/runtime" "$OUT/shots/$name" "$dir/home/.config/xfce4/xfconf/xfce-perchannel-xml"
+  cp "$HERE/verify-thunar.xml" "$dir/home/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
   chmod 700 "$dir/runtime"
   start=$SECONDS
   HOME=$dir/home XDG_CONFIG_HOME=$dir/home/.config XDG_CACHE_HOME=$dir/home/.cache XDG_DATA_HOME=$dir/home/.local/share \
