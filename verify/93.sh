@@ -122,7 +122,8 @@ capture_list() {
   xdotool mousemove --window "$MAIN" 380 $((H - 60))
   sleep 0.5
   import -window "$MAIN" "$WORK/$1.png"
-  convert "$WORK/$1.png" -crop "360x$((H - 130))+210+100" +repage "$WORK/$1.png"
+  convert "$WORK/$1.png" -crop 360x110+210+125 +repage "$WORK/$1.rgb"
+  [[ -s $WORK/$1.rgb ]] || fail "could not read the list in $1"
 }
 
 type_path "$WORK/wide/${LONG}2.txt"
@@ -133,16 +134,17 @@ capture_list wide-start
 xdotool click --repeat 12 --delay 50 6
 sleep 1
 capture_list wide-origin
-cmp -s <(convert "$WORK/wide-start.png" rgb:-) <(convert "$WORK/wide-origin.png" rgb:-) || fail "Enter on a file path left the start of the file's name out of view"
+cmp -s "$WORK/wide-start.rgb" "$WORK/wide-origin.rgb" || fail "Enter on a file path left the start of the file's name out of view"
 xdotool click --repeat 8 --delay 50 7
 sleep 1
 capture_list wide-scrolled
-! cmp -s <(convert "$WORK/wide-start.png" rgb:-) <(convert "$WORK/wide-scrolled.png" rgb:-) || fail "the list did not scroll sideways"
+! cmp -s "$WORK/wide-start.rgb" "$WORK/wide-scrolled.rgb" || fail "the list did not scroll sideways"
 type_path "$WORK/wide/${LONG}2.txt"
 xdotool key Return
 sleep 1.5
 capture_list wide-back
-cmp -s <(convert "$WORK/wide-start.png" rgb:-) <(convert "$WORK/wide-back.png" rgb:-) || fail "Enter on a file path did not scroll the list back sideways to the file's name"
+cmp -s "$WORK/wide-start.rgb" "$WORK/wide-back.rgb" || fail "Enter on a file path did not scroll the list back sideways to the file's name"
+selected_is "${LONG}2.txt"
 
 # A folder path still opens the folder
 type_path "$WORK/sub"
