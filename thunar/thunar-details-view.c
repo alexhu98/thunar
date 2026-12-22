@@ -842,10 +842,16 @@ thunar_details_view_scroll_to_path (ThunarStandardView *standard_view,
     gtk_adjustment_set_value (vadjustment, tree_y);
   else if (tree_y + rect.height > visible.y + visible.height)
     gtk_adjustment_set_value (vadjustment, tree_y + rect.height - visible.height);
-  if (use_align)
-    gtk_adjustment_set_value (hadjustment, tree_x - (visible.width - rect.width) * col_align);
-  else if (tree_x < visible.x || tree_x + rect.width > visible.x + visible.width)
+  if (rect.width > visible.width && gtk_widget_get_direction (GTK_WIDGET (tree_view)) == GTK_TEXT_DIR_RTL)
+    gtk_adjustment_set_value (hadjustment, tree_x + rect.width - visible.width);
+  else if (rect.width > visible.width)
     gtk_adjustment_set_value (hadjustment, tree_x);
+  else if (use_align)
+    gtk_adjustment_set_value (hadjustment, tree_x - (visible.width - rect.width) * col_align);
+  else if (tree_x < visible.x)
+    gtk_adjustment_set_value (hadjustment, tree_x);
+  else if (tree_x + rect.width > visible.x + visible.width)
+    gtk_adjustment_set_value (hadjustment, tree_x + rect.width - visible.width);
 }
 
 

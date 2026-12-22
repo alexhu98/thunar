@@ -130,6 +130,10 @@ xdotool key Return
 wait_title "$MAIN" wide
 sleep 1
 capture_list wide-start
+xdotool click --repeat 12 --delay 50 6
+sleep 1
+capture_list wide-origin
+cmp -s <(convert "$WORK/wide-start.png" rgb:-) <(convert "$WORK/wide-origin.png" rgb:-) || fail "Enter on a file path left the start of the file's name out of view"
 xdotool click --repeat 8 --delay 50 7
 sleep 1
 capture_list wide-scrolled
