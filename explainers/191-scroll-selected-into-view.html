@@ -91,6 +91,7 @@
   tr:last-child td { border-bottom: 0; }
   td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
   td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  #review td.ok, #review td.open, #checks td.ok { white-space: normal; }
   td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
   .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
   .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
@@ -115,7 +116,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">The detailed list's one scroll function, in <code>thunar/thunar-details-view.c</code>, now sets the scroll position itself, so there is no animation left to interrupt. <code>verify/93.sh</code> now checks that the selected row is really on screen.</p>
+  <p class="intro" data-k="intro">The detailed list's one scroll function, in <code>thunar/thunar-details-view.c</code>, now sets the scroll position itself, so there is no animation left to interrupt. It also brings the start of the file's name back into view when the list is scrolled sideways. <code>verify/93.sh</code> now checks both on screen.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="Enter on a file path opens the folder and selects the file, Thunar asks GTK to scroll to it, and Thunar now also sets the position at once so the row is in view; before, GTK animated the scroll, something interrupted it, and the list stopped short.">
@@ -198,7 +199,7 @@
   <ol class="steps">
     <li data-k="1"><b>Enter.</b> You type the path of a file, such as <code>many/file-55.txt</code>, in the location bar. Thunar opens the folder and selects the file.</li>
     <li data-k="2"><b>Ask GTK.</b> <code>thunar_details_view_scroll_to_path</code> calls <code>gtk_tree_view_scroll_to_cell</code>, as before. This is still needed for when GTK hasn't measured the rows yet.</li>
-    <li data-k="3"><b>Set position.</b> The same function then works out where the row is and sets the scroll position itself, at once. If the row is already fully in view, it leaves the position alone, unless the caller asked for a set place on screen.</li>
+    <li data-k="3"><b>Set position.</b> The same function then works out where the row is and sets the scroll position itself, at once, both up-down and sideways. If the row is already fully in view, it leaves the up-down position alone, unless the caller asked for a set place on screen. The sideways rules are in the next section.</li>
     <li data-k="4"><b>Row in view.</b> The list is already where it should be, so a layout or a second scroll request has no glide to cut off.</li>
   </ol>
   <div class="lane-h" style="color:var(--warn)">② Before</div>
@@ -210,17 +211,32 @@
   <div class="note" data-k="unknown"><b>Not pinned down:</b> which exact event ended the glide in that run. The third request fits the 50 ms timer that selects the file again after the list is re-sorted (<code>thunar_standard_view_restore_selection_idle</code>), but that comes from reading the code, not from the trace. The fix doesn't depend on it, because it leaves no glide to end.</div>
   </section>
 
+  <section class="sub" id="sideways">
+  <h3 class="sec">Sideways: the name's start stays in view</h3>
+  <p data-k="found">CI's code review found that the first version set only the up-down position and left the sideways scroll to GTK. The function now sets both.</p>
+  <div class="grid">
+    <div class="card" data-k="w1"><h3>Name wider than the pane</h3><p>The list shows the start of the name. On <code>main</code>, Enter on a very long name left the list 5 px past the start, out of a possible 389. Now it stops at the start.</p></div>
+    <div class="card" data-k="w2"><h3>Name column fits</h3><p>The list scrolls sideways only as far as needed to show the column, or to the place the caller asked for.</p></div>
+    <div class="card" data-k="w3"><h3>Right-to-left languages</h3><p>A name starts at the right there, so a Name column wider than the pane shows its right edge.</p></div>
+  </div>
+  </section>
+
   <section class="sub" id="fix">
   <h3 class="sec">The fix, in <code>thunar_details_view_scroll_to_path</code></h3>
 <pre data-k="diff">  gtk_tree_view_scroll_to_cell (tree_view, path, column, use_align, row_align, col_align);
-<span class="add">+ …                                            # find the row and the visible part</span>
+<span class="add">+ …                                             # find the row and the visible part</span>
 <span class="add">+ if (use_align)</span>
 <span class="add">+   gtk_adjustment_set_value (vadjustment, …);  # the place the caller asked for</span>
 <span class="add">+ else if (tree_y &lt; visible.y)</span>
 <span class="add">+   gtk_adjustment_set_value (vadjustment, …);  # row above: put it at the top</span>
 <span class="add">+ else if (tree_y + rect.height &gt; visible.y + visible.height)</span>
-<span class="add">+   gtk_adjustment_set_value (vadjustment, …);  # row below: put it at the bottom</span></pre>
-  <p data-k="prior">Shortened here; the <code>#</code> notes are only on this page. <code>thunar_details_view_get_path_rect</code>, in the same file, already sets the scroll position this way.</p>
+<span class="add">+   gtk_adjustment_set_value (vadjustment, …);  # row below: put it at the bottom</span>
+<span class="add">+ if (rect.width &gt; visible.width &amp;&amp; …RTL)       # Name too wide, right-to-left</span>
+<span class="add">+   gtk_adjustment_set_value (hadjustment, …);  # show its right edge</span>
+<span class="add">+ else if (rect.width &gt; visible.width)          # Name too wide</span>
+<span class="add">+   gtk_adjustment_set_value (hadjustment, …);  # show its start</span>
+<span class="add">+ else …                                        # Name fits: only as far as needed</span></pre>
+  <p data-k="prior">Shortened here; the <code>#</code> notes are only on this page. <code>thunar_details_view_get_path_rect</code>, in the same file, already sets the up-down position this way.</p>
   </section>
 
   <section class="sub" id="scope">
@@ -236,9 +252,12 @@
   <h3 class="sec">The test, <code>verify/93.sh</code></h3>
   <div class="panel">
   <ol class="steps">
-    <li data-k="1"><b>Learns the selection color.</b> It reads the color from its earlier screenshot of <code>target.txt</code> selected in a small folder.</li>
-    <li data-k="2"><b>Looks for that color.</b> After Enter on <code>file-55.txt</code> in a folder of 60 files, the color must be visible in the left pane's list.</li>
+    <li data-k="1"><b>Learns the selection color.</b> It reads the color from its earlier screenshot of <code>target.txt</code> selected in a small folder. It fails if it finds no such color, or if more or less than one row shows it.</li>
+    <li data-k="2"><b>Looks for that color.</b> After Enter on <code>file-55.txt</code> in a folder of 60 files, the color must fill the height of exactly one row in the left pane's list (15 to 40 px).</li>
     <li data-k="3"><b>Repeats it.</b> It does the same with 4 more long folders, each opened from the small folder with a file selected, because that is what triggers the bug.</li>
+    <li data-k="4"><b>Checks a very long name.</b> Enter on a file with a very long name must show the name's start. The test compares the list with the same list scrolled fully left.</li>
+    <li data-k="5"><b>Scrolls sideways, then Enter again.</b> Enter on the same path must bring the start of the name back.</li>
+    <li data-k="6"><b>Uses both location bar styles.</b> The test now starts with the text field style, then switches to the buttons style. Before, it used the buttons style both times.</li>
   </ol>
   </div>
   <p data-k="no191">There is no <code>verify/191.sh</code>: the issue asked for this check in <code>verify/93.sh</code>.</p>
@@ -249,7 +268,7 @@
 <pre data-k="tree">thunar/
 └── thunar-details-view.c   # the fix: set the scroll position at once
 verify/
-└── 93.sh                   # checks the selected row is on screen, 5 folders
+└── 93.sh                   # checks the row (5 folders) and the name's start
 explainers/
 ├── 191-scroll-selected-into-view.html            # this page
 └── 191-scroll-selected-into-view.narration.json  # its narration</pre>
@@ -261,7 +280,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">Every result here comes from the building session, in its cloud container. As of this writing the PR isn't open and CI has not run.</p>
+  <p class="intro" data-k="intro">Results come from the building session, in its cloud container, unless a row says CI. The fix changed after CI's review, so each row says which version it ran on.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -278,12 +297,17 @@ explainers/
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
     <tr data-k="c1"><td>The cause</td><td>A small preload library logged every scroll request and position in failing and passing runs on <code>main</code>'s build, read next to GTK's source</td><td class="ok">failing run stuck at 295 of at most 1129</td></tr>
     <tr data-k="c2"><td>How often it fails without the fix</td><td>16 short copies of the steps in <code>verify/93.sh</code>, 6 at a time, on <code>main</code>'s build</td><td class="no">row in view in 5 of 16</td></tr>
-    <tr data-k="c3"><td>The same with the fix</td><td>The same 16 copies, 8 at a time, on the fixed build</td><td class="ok">row in view in 16 of 16</td></tr>
+    <tr data-k="c3"><td>The same with the fix</td><td>The same 16 copies, 8 at a time, on the first version of the fix</td><td class="ok">row in view in 16 of 16</td></tr>
     <tr data-k="c4"><td>What triggers it</td><td><code>main</code>'s build, opening the long folder from an empty folder, then from the small folder with a file selected</td><td class="ok">in view 10 of 10 from empty, 2 of 30 from small</td></tr>
-    <tr data-k="c5"><td>The new check catches the bug</td><td>The final <code>verify/93.sh</code>, 6 copies, on <code>main</code>'s build</td><td class="ok">0 of 6 pass, all fail at the first long folder</td></tr>
-    <tr data-k="c6"><td>The new check passes with the fix</td><td>The final <code>verify/93.sh</code>, 6 copies with 5 long folders each, on the fixed build</td><td class="ok">6 of 6 pass, 30 of 30 in view</td></tr>
-    <tr data-k="c7"><td>Every test passes with the fix</td><td>The full suite, smoke test included, on the fixed build</td><td class="ok">51 of 51 pass</td></tr>
-    <tr data-k="c8"><td>The packages</td><td>The local runs put a rebuilt <code>thunar</code> program over <code>main</code>'s installed package. CI builds and installs the real packages</td><td class="open">CI has not run yet</td></tr>
+    <tr data-k="c5"><td>The new check catches the bug</td><td><code>verify/93.sh</code> as first pushed, before the sideways checks: 6 copies on <code>main</code>'s build</td><td class="ok">0 of 6 pass, all fail at the first long folder</td></tr>
+    <tr data-k="c6"><td>The new check passes with the fix</td><td>The same test, 6 copies with 5 long folders each, on the first version of the fix</td><td class="ok">6 of 6 pass, 30 of 30 in view</td></tr>
+    <tr data-k="c7"><td>Every test, run locally</td><td>The full suite, smoke test included, on the first version of the fix, before the sideways changes</td><td class="ok">51 of 51 pass</td></tr>
+    <tr data-k="c8"><td>The test on the final fix</td><td><code>verify/93.sh</code> as it was just before CI's last fix to it (R15 to R17 below), 3 copies, on the final C code</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c9"><td>The sideways check catches the bug</td><td>2 copies of <code>verify/93.sh</code>, on the build before the wide-column fix</td><td class="ok">0 of 2 pass, both fail at the sideways part</td></tr>
+    <tr data-k="c10"><td>Other scroll and rename tests</td><td>Ten related tests, not all rerun after every change. On the final C code: 175, 128, 129, 140, 143, 157, 178 and 96</td><td class="ok">8 of the 10 passed on it</td></tr>
+    <tr data-k="c11"><td>Right-to-left</td><td>Only locally: a preload library forced GTK's right-to-left mode. No CI test covers it</td><td class="ok">at 392 of 392, the right edge (build before: 339 of 391)</td></tr>
+    <tr data-k="c12"><td>The packages, in CI</td><td>The local runs put a rebuilt <code>thunar</code> program over the installed package. CI builds and installs the real packages, then runs the smoke test and <code>verify/93.sh</code>. Latest run: <code>1cfc56076a72</code>, which has CI's last fix to the test</td><td class="ok">build passed, 2 of 51 tests run, both pass</td></tr>
+    <tr data-k="c13"><td>Every test, in CI</td><td>Runs on the commit that carries this page, so the result can't be on it. The verify comment on <a href="https://github.com/alexhu98/thunar/pull/194">PR #194</a> has it</td><td class="open">see the verify comment</td></tr>
   </table>
   </div>
   <div class="note" data-k="firstloop">The first version of the test's loop went back to the empty folder each time. On <code>main</code>'s build it caught nothing after the first long folder, and 2 of 6 copies passed. So the loop now starts from the small folder with a file selected.</div>
@@ -292,7 +316,20 @@ explainers/
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
   <p data-k="summary">Before the first push, the branch was reviewed locally at level high. It had 0 findings.</p>
-  <p data-k="ci">CI's own review has not run yet. It reports in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/194">PR #194</a>.</p>
+  <p data-k="ci">CI then reviewed the PR's pushes and numbered 18 findings, R1 to R18, as of <code>1cfc56076a72</code>: 11 fixed and 7 accepted. The full list is in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/194">PR #194</a>.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Finding</th><th>What it said, and why it was closed</th><th>Outcome</th></tr>
+    <tr data-k="f1"><td>R1, R5</td><td>The sideways position was left to GTK's animation, first always, then for a Name column wider than the pane</td><td class="ok">fixed by CI</td></tr>
+    <tr data-k="f2"><td>R3, R4, R6, R9, R10, R12</td><td>Gaps in the test, such as the sampled color, the row's height, the sideways check and the images it compares</td><td class="ok">fixed by the building session</td></tr>
+    <tr data-k="f8"><td>R15, R16, R17<br>low, confirmed</td><td>In the test: a check that couldn't fail and a setting it didn't need, both removed, and the location bar's text field style, which was never really tested</td><td class="ok">fixed by CI</td></tr>
+    <tr data-k="f3"><td>4 with no number</td><td>One review job finished, but CI's bookkeeping rejected its record. Its four confirmed findings: the start of a wide column, the right-to-left edge, scrolling further than needed, and the test comparing the code only with itself</td><td class="ok">fixed</td></tr>
+    <tr data-k="f4"><td>R2<br>medium, not confirmed</td><td>If rows aren't measured yet, the jump could aim wrong for a moment. GTK's own delayed scroll sets the final position before anything is drawn</td><td class="open">accepted by you</td></tr>
+    <tr data-k="f5"><td>R11<br>medium, not confirmed</td><td>GTK's delayed scroll might undo the sideways position. In GTK 3.24.41's source, that delayed scroll sets only the up-down position</td><td class="open">accepted by you</td></tr>
+    <tr data-k="f6"><td>R13<br>low, confirmed</td><td>No CI test covers right-to-left, or the sideways position when the Name column fits the pane. Right-to-left was checked locally, as above</td><td class="open">accepted by you</td></tr>
+    <tr data-k="f7"><td>R7, R8, R14, R18<br>low, not confirmed</td><td>R7: the test can't tell if it sampled a wrong color, but CI's shots show the selection color clearly second. R8: there is no <code>verify/191.sh</code>, because the issue asks to extend <code>verify/93.sh</code>. R14: a one-line heading comment in the test, like the file's others. R18: the check that a captured image isn't empty can't notice a crop that misses the list</td><td class="open">accepted under the review rules</td></tr>
+  </table>
+  </div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -368,9 +405,10 @@ explainers/
     <div data-k="details"><dt>Detailed list</dt><dd>The view that shows one file per row, with columns such as size and date.</dd></div>
     <div data-k="gtk"><dt>GTK</dt><dd>The library that draws Thunar's windows, lists and buttons.</dd></div>
     <div data-k="treeview"><dt><code>GtkTreeView</code></dt><dd>The GTK widget behind the detailed list.</dd></div>
-    <div data-k="position"><dt>Scroll position</dt><dd>How many pixels the list is scrolled down; 0 is the top.</dd></div>
+    <div data-k="position"><dt>Scroll position</dt><dd>How many pixels the list is scrolled, down or sideways; 0 is the top or the left edge.</dd></div>
     <div data-k="layout"><dt>Layout</dt><dd>GTK working out the size and place of everything in the window.</dd></div>
-    <div data-k="preload"><dt>Preload library</dt><dd>A small add-on loaded into a program at start, used here to log its scroll calls.</dd></div>
+    <div data-k="preload"><dt>Preload library</dt><dd>A small add-on loaded into a program at start, used here to log its scroll calls and to force right-to-left mode.</dd></div>
+    <div data-k="rtl"><dt>Right-to-left</dt><dd>Languages such as Arabic and Hebrew, where text and columns start at the right.</dd></div>
     <div data-k="suite"><dt>Full suite</dt><dd>The smoke test and every <code>verify/&lt;issue&gt;.sh</code> test.</dd></div>
   </dl>
   </section>
