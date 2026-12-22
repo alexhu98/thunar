@@ -51,7 +51,7 @@ for want in misc-always-enable-split-view=true misc-open-new-windows-in-split-vi
   got=$(setting "${want%%=*}")
   [[ $got == "${want#*=}" ]] || fail "${want%%=*} is '$got' with Thunar running, expected '${want#*=}'"
 done
-shot "$WID" two-detailed-panes "With no setting changed by the test, a new window opens with two panes, with last-view set to the detailed list view"
+shot "$WID" two-detailed-panes "With no setting changed by the test, a new window opens with two panes, both in the detailed list view"
 
 click_pane $((W * 9 / 10))
 go "$DIR/right"
