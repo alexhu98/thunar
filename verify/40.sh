@@ -198,7 +198,7 @@ xdotool click 1
 xdotool mousemove --window "$WID" 500 5
 sleep 0.5
 wait_title "$WID" alpha
-shot "$WID" split-30-tabs "thunar -t a b --split 30 opened tabs a and b in the left pane, a in the right pane, split 30/70; the click in the right pane shows a in the title"
+shot "$WID" split-30-tabs "thunar -t alpha bravo --split 30 opened tabs alpha and bravo in the left pane, alpha in the right pane, split 30/70; the click in the right pane shows alpha in the title"
 
 xfconf-query -c thunar -p /misc-vertical-split-pane -n -t bool -s true
 open_thunar -w "$WORK/echo"

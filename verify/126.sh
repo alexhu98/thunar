@@ -58,7 +58,7 @@ first_is_a() {  # x folder
     [[ -n $got ]] && break
     sleep 0.2
   done
-  xdotool key ctrl+w
+  xdotool key ctrl+q
   sleep 0.5
   [[ -n $got ]] || fail "$2: nothing was pasted into check-$N, so the copy or paste failed"
   [[ $got == "a.txt " ]] || fail "$2: the first row is '$got', expected 'a.txt ' (Name ascending; z.txt first means Date Created)"

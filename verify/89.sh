@@ -67,7 +67,7 @@ row_is() {
     [[ $got == "$want " ]] && diff -rq "$DIR/$want" "$dest/$want" > /dev/null 2>&1 && break
     sleep 0.2
   done
-  xdotool key ctrl+w
+  xdotool key ctrl+q
   sleep 0.5
   WID=$MAIN
   [[ $got == "$want " ]] || fail "check $N: row $row is '$got', expected '$want'"

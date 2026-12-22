@@ -11,6 +11,8 @@ DIR="$WORK/files"
 
 mkdir -p "$DIR/left" "$DIR/right"
 echo hello > "$DIR/notes.txt"
+echo left > "$DIR/left/in-left.txt"
+echo right > "$DIR/right/in-right.txt"
 
 setting() { xfconf-query -c thunar -p "/$1" 2>/dev/null || echo unset; }
 
@@ -60,4 +62,4 @@ click_pane $((W * 9 / 10))
 wait_title "$WID" right
 click_pane $((W * 4 / 10))
 wait_title "$WID" left
-shot "$WID" panes-apart "The two panes are independent: the left one shows the folder left, the right one the folder right"
+shot "$WID" panes-apart "The two panes are independent: the left one shows folder left with in-left.txt, the right one folder right with in-right.txt"

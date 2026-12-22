@@ -5,6 +5,7 @@ set -euo pipefail
 
 ROW0=$((103 + (EUID == 0 ? 34 : 0)))
 NAME_X=230
+SCROLL_X=581
 DIR="$WORK/files"
 LONG="$WORK/long"
 LONGER="$WORK/longer"
@@ -150,11 +151,11 @@ sleep 0.5
 focus "$MAIN"
 xdotool key Home
 sleep 0.5
-xdotool mousemove --window "$MAIN" 995 160
+xdotool mousemove --window "$MAIN" "$SCROLL_X" 160
 sleep 0.5
 xdotool mousedown 1
 for y in 161 162 163 164; do
-  xdotool mousemove --window "$MAIN" 995 "$y"
+  xdotool mousemove --window "$MAIN" "$SCROLL_X" "$y"
   sleep 0.1
 done
 xdotool mouseup 1

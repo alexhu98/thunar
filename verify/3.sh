@@ -53,7 +53,7 @@ sleep 0.5
 shot "$WID" before-icon "Icon view shows folder charlie (delta, one.txt, two.txt, three.txt), with the path bar ending in charlie"
 blank_double_click "$BLANK_X" $((H - 120))
 wait_title "$WID" bravo
-shot "$WID" after-icon "Icon view now shows folder bravo, the parent of charlie, after a double-click on blank space"
+shot "$WID" after-icon "The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space"
 pair icon "Double-clicked the blank space in the lower right of the left pane's icon view" "A double-click on blank space in icon view opens the parent folder" "charlie, icon view" "bravo, the parent" "$V"
 
 # Compact view
@@ -61,7 +61,7 @@ reopen "$WORK/alpha/bravo/charlie" 3
 shot "$WID" before-compact "Compact view shows folder charlie, with the path bar ending in charlie"
 blank_double_click "$BLANK_X" $((H - 120))
 wait_title "$WID" bravo
-shot "$WID" after-compact "Compact view now shows folder bravo, the parent of charlie, after a double-click on blank space"
+shot "$WID" after-compact "The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space"
 pair compact "Double-clicked the blank space in the lower right of the left pane's compact view" "A double-click on blank space in compact view opens the parent folder" "charlie, compact view" "bravo, the parent" "$V"
 
 # Details view
@@ -104,10 +104,10 @@ focus "$WID"
 xdotool key ctrl+shift+a
 sleep 0.5
 shot "$WID" before-rubber-band "Icon view of folder charlie with nothing selected"
-xdotool mousemove --window "$WID" 300 260
+xdotool mousemove --window "$WID" 300 150
 sleep 1
 xdotool mousedown 1
-for y in 220 180 140 110; do
+for y in 140 130 120 110; do
   xdotool mousemove --window "$WID" 200 "$y"
   sleep 0.1
 done
