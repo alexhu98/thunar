@@ -43,6 +43,7 @@ N='No parent folder'
 O='Turning it off'
 
 xfconf-query -c thunar -p /misc-directory-specific-settings -s false
+echo "note: misc-directory-specific-settings is off until #188 is fixed" >&2
 open_thunar "$WORK/alpha/bravo/charlie"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" charlie

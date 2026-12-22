@@ -87,6 +87,7 @@ typed_checks() {  # check name
 }
 
 xfconf-query -c thunar -p /misc-expandable-folders -s false
+echo "note: misc-expandable-folders is off until #189 is fixed" >&2
 open_thunar "$DIR"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" files

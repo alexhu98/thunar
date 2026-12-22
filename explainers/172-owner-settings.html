@@ -228,7 +228,7 @@
     <li data-k="5"><b>First full run.</b> The old tests, unchanged, ran with your settings: 35 of 50 passed and 15 failed.</li>
     <li data-k="6"><b>Tests adapted.</b> 24 of the 48 old tests were edited: all 15 that failed, and 9 more that passed. 22 of the 24 then passed; <code>verify/3.sh</code> and <code>verify/135.sh</code> didn’t, because of bugs in Thunar.</li>
     <li data-k="7"><b>Real bugs.</b> Four problems were in Thunar, not in the tests. Each has its own issue, and none is fixed here, as #172 asked.</li>
-    <li data-k="8"><b>You decided.</b> Each of the two tests turns off only the setting behind its bug: <code>misc-directory-specific-settings</code> in <code>verify/3.sh</code> (#188) and <code>misc-expandable-folders</code> in <code>verify/135.sh</code> (#189). A comment there names the issue, and the bug’s fix removes the line. Both tests now pass locally.</li>
+    <li data-k="8"><b>You decided.</b> Each of the two tests turns off only the setting behind its bug: <code>misc-directory-specific-settings</code> in <code>verify/3.sh</code> (#188) and <code>misc-expandable-folders</code> in <code>verify/135.sh</code> (#189). Each script prints a <code>note:</code> line naming the issue, and the bug’s fix removes that line together with the setting. Both tests now pass locally.</li>
   </ol>
   </div>
   </section>
@@ -298,8 +298,8 @@ explainers/172-owner-settings.narration.json  # its narration</pre>
     <tr data-k="c1"><td>The old tests under the new settings</td><td>First full run of <code>verify-proof.sh run</code>: the smoke test, 48 unchanged tests and the new one</td><td class="no">35 of 50 pass</td></tr>
     <tr data-k="c2"><td>The 15 failures of that run</td><td>Tests 3, 15, 19, 21, 22, 40, 68, 93, 95, 96, 135, 140, 149, 165 and 167</td><td class="ok">all 15 pass after the edits</td></tr>
     <tr data-k="c3"><td>Every edited test</td><td>Each re-run after its edit, on its own or in a small group. The tests that weren’t edited passed in the first full run</td><td class="ok">24 of 24 pass</td></tr>
-    <tr data-k="c4"><td><code>verify/3.sh</code></td><td>With all your settings Thunar can crash (#188), and the test fails. It now runs with only <code>misc-directory-specific-settings</code> off</td><td class="ok">passes locally</td></tr>
-    <tr data-k="c5"><td><code>verify/135.sh</code></td><td>With all your settings the search skips the first match (#189), and the test fails. It now runs with only <code>misc-expandable-folders</code> off</td><td class="ok">passes locally</td></tr>
+    <tr data-k="c4"><td><code>verify/3.sh</code></td><td>With all your settings Thunar can crash (#188), and the test fails. It now runs with only <code>misc-directory-specific-settings</code> off</td><td class="ok">passes locally, 79 s</td></tr>
+    <tr data-k="c5"><td><code>verify/135.sh</code></td><td>With all your settings the search skips the first match (#189), and the test fails. It now runs with only <code>misc-expandable-folders</code> off</td><td class="ok">passes locally, 67 s</td></tr>
     <tr data-k="c6"><td>Time per test</td><td>The slowest edited tests against CI’s last run on <code>main</code>. The limit is 120 s a test</td><td class="ok">149: 97 s (CI 94 s)<br>165: 100 s (CI 97 s)</td></tr>
     <tr data-k="c7"><td>The screenshots</td><td>An independent audit of 150 shots. Most of the 12 came from clicks landing in the right pane; the rest were #189, #191, two unclear captions and views saved per folder</td><td class="no">12 of 150 didn’t show<br>what they claimed</td></tr>
     <tr data-k="c8"><td>The reworked screenshots</td><td>A second local audit of every reworked shot</td><td class="ok">all OK</td></tr>
@@ -313,13 +313,13 @@ explainers/172-owner-settings.narration.json  # its narration</pre>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">One local review at <code>high</code>, before the first push. 7 findings were fixed and 2 were left, S1 and S2. CI’s own review then had ten findings, R1 to R10: five are fixed and five accepted. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/192">PR #192</a>.</p>
+  <p data-k="summary">One local review at <code>high</code>, before the first push. 7 findings were fixed and 2 were left, S1 and S2. CI’s own review then had eleven findings, R1 to R11: six are fixed and five accepted. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/192">PR #192</a>.</p>
   <ul class="tight">
     <li data-k="b1"><b>Local, fixed, wrong key or place:</b> check windows closed with Ctrl+W instead of Ctrl+Q, the scroll bar drag in 15, and the rubber band in 3.</li>
     <li data-k="b2"><b>Local, fixed, shots:</b> two captions in 3, and the icon view in 132.</li>
     <li data-k="b3"><b>Local, S1:</b> 3 and 135 failed because of #188 and #189. Settled by your decision; CI raised the same thing as R1.</li>
     <li data-k="b4"><b>Local, S2, left:</b> the scroll in 93, which is #191.</li>
-    <li data-k="b5"><b>CI, fixed:</b> the two failing tests (R1), default-view lines that 15, 118 and 126 no longer need (R2), a caption in 172 (R3 and R7), and new comments in 40.sh and <code>verify-lib.sh</code> (R4).</li>
+    <li data-k="b5"><b>CI, fixed:</b> the two failing tests (R1), default-view lines that 15, 118 and 126 no longer need (R2), a caption in 172 (R3 and R7), and new comments in 40.sh and <code>verify-lib.sh</code> (R4). R11, a low one, flagged the new comments naming the bugs in 3.sh and 135.sh. CI removed them, and the building session put the notes back as printed lines.</li>
     <li data-k="b6"><b>CI, accepted by you:</b> 68 looks only at the toggle’s left edge for leftovers (R5); any pixel of the toggle or its gap still breaks the check. Its header-bar part uses the text location bar (R6), which owns the toggle and its gap.</li>
     <li data-k="b7"><b>CI, accepted too:</b> the header of <code>verify-lib.sh</code> names the settings file instead of listing the settings (R8). A comment this PR had added to 40.sh is gone, as the no-new-comments rule asks (R9). Only 3 of the tests dropped the unneeded default-view line, which is harmless (R10).</li>
     <li data-k="b8">All five accepted findings are low, and the review confirmed none of them.</li>
