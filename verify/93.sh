@@ -8,7 +8,9 @@ H=700
 
 RUNS=4
 
-mkdir -p "$WORK/start" "$WORK/sub" "$WORK/many"
+mkdir -p "$WORK/start" "$WORK/sub" "$WORK/many" "$WORK/wide"
+LONG=$(printf 'part%02d-' {1..16})
+for i in 1 2 3; do echo "$i" > "$WORK/wide/$LONG$i.txt"; done
 for f in alpha.txt beta.txt gamma.txt target.txt zulu.txt; do echo "$f" > "$WORK/sub/$f"; done
 for i in $(seq -w 1 60); do echo "$i" > "$WORK/many/file-$i.txt"; done
 for ((r = 1; r <= RUNS; r++)); do cp -r "$WORK/many" "$WORK/long-$r"; done
@@ -114,6 +116,29 @@ for ((r = 1; r <= RUNS; r++)); do
   sleep 1
   row_in_view "run $r, Enter on long-$r/file-55.txt"
 done
+
+# Enter on a file path scrolls a list that is scrolled sideways back to the file's name
+capture_list() {
+  xdotool mousemove --window "$MAIN" 380 $((H - 60))
+  sleep 0.5
+  import -window "$MAIN" "$WORK/$1.png"
+  convert "$WORK/$1.png" -crop "360x$((H - 130))+210+100" +repage "$WORK/$1.png"
+}
+
+type_path "$WORK/wide/${LONG}2.txt"
+xdotool key Return
+wait_title "$MAIN" wide
+sleep 1
+capture_list wide-start
+xdotool click --repeat 8 --delay 50 7
+sleep 1
+capture_list wide-scrolled
+! cmp -s <(convert "$WORK/wide-start.png" rgb:-) <(convert "$WORK/wide-scrolled.png" rgb:-) || fail "the list did not scroll sideways"
+type_path "$WORK/wide/${LONG}2.txt"
+xdotool key Return
+sleep 1.5
+capture_list wide-back
+cmp -s <(convert "$WORK/wide-start.png" rgb:-) <(convert "$WORK/wide-back.png" rgb:-) || fail "Enter on a file path did not scroll the list back sideways to the file's name"
 
 # A folder path still opens the folder
 type_path "$WORK/sub"
