@@ -6,9 +6,12 @@ set -euo pipefail
 W=1000
 H=700
 
+RUNS=4
+
 mkdir -p "$WORK/start" "$WORK/sub" "$WORK/many"
 for f in alpha.txt beta.txt gamma.txt target.txt zulu.txt; do echo "$f" > "$WORK/sub/$f"; done
 for i in $(seq -w 1 60); do echo "$i" > "$WORK/many/file-$i.txt"; done
+for ((r = 1; r <= RUNS; r++)); do cp -r "$WORK/many" "$WORK/long-$r"; done
 printf '#!/bin/sh\ntouch "%s/ran"\n' "$WORK" > "$WORK/sub/run-me.sh"
 chmod +x "$WORK/sub/run-me.sh"
 
@@ -55,6 +58,21 @@ others() {  # windows other than the main one
   done | grep -v '^$' || true
 }
 
+list_colors() {  # image; the color of every pixel down a blank column of the left pane's file list
+  convert "$1" -crop "1x$((H - 130))+300+100" +repage -depth 8 txt:- | grep -o '#[0-9A-F]\{6\}'
+}
+
+selected_rows_height() {  # pixel rows in the left pane's file list that have the selection color
+  import -window "$MAIN" "$WORK/view.png"
+  list_colors "$WORK/view.png" | grep -c "$SELECTED_COLOR" || true
+}
+
+row_in_view() {  # what
+  local height
+  height=$(selected_rows_height)
+  (( height >= 15 )) || fail "$1: the selected row is not in view ($height px of the selection color in the list)"
+}
+
 open_thunar "$WORK/start"
 MAIN=$WID
 xdotool windowsize --sync "$MAIN" "$W" "$H"
@@ -71,6 +89,8 @@ sleep 1.5
 shot "$MAIN" after-file "Thunar now shows folder sub with target.txt selected (status bar: \"target.txt\" selected), and no editor opened"
 pair file "Typed the path to sub/target.txt in the location bar and pressed Enter" "Enter on a file path opens its folder and selects the file instead of launching it" "on start, path to target.txt typed" "on sub, target.txt selected" "$F"
 [[ $(others) == "$BEFORE_OTHERS" ]] || fail "a new window opened after Enter on target.txt: $(others)"
+SELECTED_COLOR=$(list_colors "$SHOTS/after-file.png" | sort | uniq -c | sort -rn | awk 'NR == 2 { print $2 }')
+row_in_view "Enter on sub/target.txt"
 selected_is target.txt
 
 # A file far down a long folder is scrolled into view
@@ -79,7 +99,20 @@ xdotool key Return
 wait_title "$MAIN" many
 sleep 1.5
 shot "$MAIN" scrolled-into-view "Folder many in details view, scrolled down so that the selected file-55.txt row is in view"
+row_in_view "Enter on many/file-55.txt"
 selected_is file-55.txt
+
+for ((r = 1; r <= RUNS; r++)); do
+  type_path "$WORK/sub/target.txt"
+  xdotool key Return
+  wait_title "$MAIN" sub
+  sleep 1
+  type_path "$WORK/long-$r/file-55.txt"
+  xdotool key Return
+  wait_title "$MAIN" "long-$r"
+  sleep 1
+  row_in_view "run $r, Enter on long-$r/file-55.txt"
+done
 
 # A folder path still opens the folder
 type_path "$WORK/sub"
