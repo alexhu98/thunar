@@ -219,7 +219,7 @@
 <span class="add">+ g_signal_connect (G_OBJECT (view), "unrealize", G_CALLBACK (gtk_grab_remove), NULL);</span>
   gtk_container_add (GTK_CONTAINER (abstract_icon_view), view);</pre>
   <p data-k="scope">Icon and compact view share this code, so one line covers both. It isn't tied to going up: it runs whenever the view is removed, whatever removes it while the button is down. Only going up was tested.</p>
-  <div class="note warn" data-k="open"><b>Open question for you (CI review finding R2):</b> the line also runs when the view leaves its window but lives on, as when you detach a tab while still holding the button in a rubber band. The view isn't told that its rubber band ended, so the band could keep following the pointer until the next click. Without this fix, that case left the stale grab in the old window. This comes from reading the code, not from a run. The library has no public call to end a rubber band, and no code was changed for it.</div>
+  <div class="note" data-k="limit"><b>Known limitation, accepted (CI review finding R2):</b> the line also runs when the view leaves its window but lives on, as when you detach a tab while still holding the button in a rubber band. The view isn't told that its rubber band ended, so the band could keep following the pointer until the next click. Without this fix, that case left the stale grab in the old window. This comes from reading the code, not from a run. The library has no public call to end a rubber band, and you decided to accept this as it is.</div>
   </section>
 
   <section class="sub" id="choices">
@@ -266,7 +266,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran its checks in its cloud container. CI has reviewed the first push, with 4 low findings: 3 are fixed and 1 waits for your decision. CI's build and tests weren't finished when this page was written.</p>
+  <p class="intro" data-k="intro">The building session ran its checks in its cloud container. CI reviewed the PR twice and raised 6 low findings: 4 are fixed and 2 accepted. CI's run of all 51 tests on the final commit hadn't finished when this page was written.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -288,10 +288,12 @@ explainers/
     <tr data-k="c5"><td>Every test passes with the fix</td><td>The full suite against the fixed build, before the later edits to <code>verify/3.sh</code> and <code>verify/188.sh</code>. <code>188</code> took 30 s, <code>3</code> took 80 s</td><td class="ok">51 of 51 pass</td></tr>
     <tr data-k="c6"><td>It keeps passing</td><td>Repeat runs with the fix, because the crash was intermittent; also before those edits</td><td class="ok"><code>188</code> 3 of 3, <code>3</code> 1 of 1</td></tr>
     <tr data-k="c9"><td><code>verify/3.sh</code> passes with the moved click</td><td>The single-click section's double-click moved, against the fixed build, before the first push. No other test was rerun then</td><td class="ok">2 of 2 pass</td></tr>
-    <tr data-k="c11"><td>Both tests pass after the CI review fixes</td><td>The current <code>verify/188.sh</code> and <code>verify/3.sh</code> against the fixed build. No other test was rerun locally</td><td class="ok"><code>188</code> 2 of 2, <code>3</code> 1 of 1</td></tr>
+    <tr data-k="c11"><td>Both tests pass after the first CI review's fixes</td><td><code>verify/188.sh</code> and <code>verify/3.sh</code> as pushed in <code>4bf1d8b</code>, against the fixed build. No other test was rerun locally</td><td class="ok"><code>188</code> 2 of 2, <code>3</code> 1 of 1</td></tr>
     <tr data-k="c10"><td>Screenshots show what they claim</td><td>Before the first push, a local audit of every shot from <code>188</code> and <code>3</code> found one black frame, <code>after-single</code> from <code>3</code>. That pair was captured again after the edit and audited</td><td class="ok">all OK after the recapture</td></tr>
     <tr data-k="c12"><td>CI's explainer check</td><td>CI on the first push, <code>c60f7c5</code>, with an earlier version of this page</td><td class="ok">pass</td></tr>
-    <tr data-k="c7"><td>CI's build, tests and screenshots</td><td>Results, and the audit of the screenshots, go in the PR's comments</td><td class="no">not finished yet</td></tr>
+    <tr data-k="c13"><td>CI's build and the changed tests</td><td>CI on <code>8286c8b</code>, which has the final code and tests: a partial run of the smoke test, <code>188</code> and <code>3</code>. Its explainer check passed too</td><td class="ok">build OK, 3 of 3 pass</td></tr>
+    <tr data-k="c14"><td>CI's screenshots show what they claim</td><td>An independent audit of all 31 of CI's screenshots for <code>8286c8b</code>, including the new <code>details</code> pair</td><td class="ok">PASS, 31 of 31 OK</td></tr>
+    <tr data-k="c7"><td>All 51 tests in CI</td><td>CI runs them on the final commit, which comes after this version of the page. The result goes in the PR's verify comment</td><td class="open">not finished yet</td></tr>
     <tr data-k="c8"><td>Wayland, and a real mouse</td><td>The tests drive Thunar with simulated clicks (<code>xdotool</code>) on a virtual X display</td><td class="no">not run</td></tr>
   </table>
   </div>
@@ -300,12 +302,17 @@ explainers/
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
   <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high. It had 0 findings. The 30 px edit to <code>verify/3.sh</code> came after that review.</p>
-  <p data-k="ci">CI's first review (level high, on <code>c60f7c5</code>) raised 4 low findings and nothing medium or high. Three are fixed and one is open. CI's review of later pushes appears in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/193">PR #193</a>.</p>
+  <p data-k="ci">CI's first review (level high, on <code>c60f7c5</code>) raised 4 low findings and nothing medium or high. Three are fixed and one is accepted. Every finding is in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/193">PR #193</a>.</p>
   <ul class="tight">
     <li data-k="r1"><b>R1, code comments (confirmed, fixed):</b> <code>verify/188.sh</code> had new explanatory comments, which <code>CLAUDE.md</code> rules out. CI removed them in <code>87b4b3a</code>.</li>
-    <li data-k="r2"><b>R2, view that lives on (plausible, open):</b> the grab is released whenever the view leaves its window, but its rubber band isn't ended. Detaching a tab with the button held is the case found by reading the code. You decide; see “The fix” in Part 1.</li>
+    <li data-k="r2"><b>R2, view that lives on (plausible, accepted):</b> the grab is released whenever the view leaves its window, but its rubber band isn't ended. Detaching a tab with the button held is the case found by reading the code. You accepted it with no code change; see “The fix” in Part 1.</li>
     <li data-k="r3"><b>R3, missing direction (plausible, fixed):</b> the test never went up from the detailed list to a parent in icon view. It now does so once, with its own pair of screenshots.</li>
     <li data-k="r4"><b>R4, uneven click position (plausible, fixed):</b> one section of <code>verify/3.sh</code> clicked at a different height from the other icon-view click. Both now use the same position.</li>
+  </ul>
+  <p data-k="ci2">CI's second review (on <code>4bf1d8b</code>) raised 2 new low findings. One is fixed and one is accepted.</p>
+  <ul class="tight">
+    <li data-k="r5"><b>R5, needless key press (confirmed, fixed):</b> <code>verify/188.sh</code> pressed Ctrl+2 for the detailed list, although the folder already opens in it. CI removed that in <code>8286c8b</code>.</li>
+    <li data-k="r6"><b>R6, view type not checked (plausible, accepted):</b> after going up from the detailed list, the test checks the folder's name and that Thunar is running, not that icon view is shown. Accepted because the <code>after-details</code> screenshot shows icon view and is audited.</li>
   </ul>
   </section>
 
