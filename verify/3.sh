@@ -6,9 +6,9 @@ set -euo pipefail
 W=1000
 H=700
 ITEM_X=239
-ITEM_Y=130
 BLANK_X=$((W / 2 - 40))
 ROW_Y=$((103 + (EUID == 0 ? 34 : 0)))
+ITEM_Y=$((ROW_Y + 30))
 
 mkdir -p "$WORK/alpha/bravo/charlie/delta"
 for f in one two three; do echo "$f" > "$WORK/alpha/bravo/charlie/$f.txt"; done
@@ -42,8 +42,6 @@ P='Split view: each pane on its own'
 N='No parent folder'
 O='Turning it off'
 
-xfconf-query -c thunar -p /misc-directory-specific-settings -s false
-echo "note: misc-directory-specific-settings is off until #188 is fixed" >&2
 open_thunar "$WORK/alpha/bravo/charlie"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" charlie

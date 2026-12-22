@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #193 Double-click crash</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-old { fill: var(--panel); stroke: var(--warn); stroke-width: 2; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #193: Double-clicking blank space to go up no longer crashes Thunar</h1>
+  <p class="lead" data-k="lead">Branch <code>188-blank-double-click-crash</code> → <code>main</code>, closes #188. From icon or compact view, a double-click on blank space can open a parent folder that uses another view type without crashing Thunar.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: no issue depends on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">One new line in <code>thunar/thunar-abstract-icon-view.c</code> makes icon and compact view let go of the mouse before they are removed. A new test repeats the crash, and <code>verify/3.sh</code> runs with your settings again.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="The second press of a double-click grabs the mouse, the go-up replaces the view while the button is down, and the view now releases the grab before it leaves the window; before, the window kept a pointer to the freed view and crashed.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Now: double-click on blank space, icon or compact view</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Second press</text>
+      <text x="36" y="114" class="b">on blank space; view</text>
+      <text x="36" y="134" class="b">starts a rubber band</text>
+      <text x="36" y="154" class="b">and grabs the mouse</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Go up</text>
+      <text x="286" y="114" class="b">the double-click runs</text>
+      <text x="286" y="134" class="b">Open Parent, button</text>
+      <text x="286" y="154" class="b">still down</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">View replaced</text>
+      <text x="536" y="114" class="b">parent opens in another</text>
+      <text x="536" y="134" class="b">view type; the old view</text>
+      <text x="536" y="154" class="b">is taken out</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Grab released</text>
+      <text x="786" y="114" class="m">gtk_grab_remove</text>
+      <text x="786" y="134" class="b">runs on “unrealize”,</text>
+      <text x="786" y="154" class="b">still in the window</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-old" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Wrong group</text>
+      <text x="536" y="314" class="b">GTK cleans up too late;</text>
+      <text x="536" y="334" class="b">the window keeps a</text>
+      <text x="536" y="354" class="b">pointer to a freed view</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-old" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Crash</text>
+      <text x="786" y="314" class="b">the next event or</text>
+      <text x="786" y="334" class="b">redraw reads the</text>
+      <text x="786" y="354" class="b">freed view</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M625,180 V256" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="324" style="fill:var(--warn)">② Before: without step 4</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>added by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>what happened before</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Since #3, double-clicking blank space goes to the parent folder. With your “remember view settings for each folder” option on, the parent can open in a different view type, so Thunar swaps the whole view in the middle of the click. Coming from icon or compact view, that often crashed it. #172 found this when it ran <code>verify/3.sh</code> with your settings.</p>
+  <div class="note" data-k="note">While you hold the button on blank space, icon and compact view “grab” the mouse to draw a selection rectangle. The crash came from removing the view without ending that grab properly.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Now</div>
+  <ol class="steps">
+    <li data-k="1"><b>Second press.</b> The second press of the double-click lands on blank space. The icon view widget (<code>ExoIconView</code>) starts a rubber band and calls <code>gtk_grab_add</code>, so GTK sends it all mouse events.</li>
+    <li data-k="2"><b>Go up.</b> The same press then counts as a double-click, and <code>thunar-standard-view.c</code> runs Open Parent at once. The button is still down, so the grab is still held.</li>
+    <li data-k="3"><b>View replaced.</b> The parent uses another view type, so <code>thunar_window_replace_view</code> inserts a new view and removes the old one.</li>
+    <li data-k="4"><b>Grab released.</b> GTK sends “unrealize” to the old view while it is still inside its window. The new line answers with <code>gtk_grab_remove</code>, which clears the grab from the right place.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--warn)">② Before</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Wrong group.</b> GTK keeps grabs per window group, and Thunar gives each window its own. GTK's own cleanup ran after the view had left the window, so it looked in the default group. The window's group kept a pointer to the freed view.</li>
+    <li data-k="6"><b>Crash.</b> The next event or redraw that read that pointer crashed Thunar. When it didn't crash, clicks could be swallowed.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="fix">
+  <h3 class="sec">The fix, in <code>thunar_abstract_icon_view_init</code></h3>
+<pre data-k="diff">  g_signal_connect_swapped (G_OBJECT (view), "selection-changed", …);
+<span class="add">+ g_signal_connect (G_OBJECT (view), "unrealize", G_CALLBACK (gtk_grab_remove), NULL);</span>
+  gtk_container_add (GTK_CONTAINER (abstract_icon_view), view);</pre>
+  <p data-k="scope">Icon and compact view share this code, so one line covers both. It isn't tied to going up: it runs whenever the view is removed, whatever removes it while the button is down. Only going up was tested.</p>
+  <div class="note" data-k="limit"><b>Known limitation, accepted (CI review finding R2):</b> the line also runs when the view leaves its window but lives on, as when you detach a tab while still holding the button in a rubber band. The view isn't told that its rubber band ended, so the band could keep following the pointer until the next click. Without this fix, that case left the stale grab in the old window. This comes from reading the code, not from a run. The library has no public call to end a rubber band, and you decided to accept this as it is.</div>
+  </section>
+
+  <section class="sub" id="choices">
+  <h3 class="sec">What was considered and left alone</h3>
+  <div class="grid">
+    <div class="card" data-k="c1"><h3>Going up a moment later</h3><p>The issue proposed running Open Parent from an idle callback. That can still run between press and release, with the grab held, so it was rejected.</p></div>
+    <div class="card" data-k="c2"><h3>Detailed list</h3><p>Its widget (<code>GtkTreeView</code>) doesn't call <code>gtk_grab_add</code>, so it needs no change. The test goes up from it once.</p></div>
+    <div class="card" data-k="c3"><h3>Double-click on a tab</h3><p>The tab bar handles it (#24), so the view starts no rubber band and takes no grab. Checked by reading the code only.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The test, <code>verify/188.sh</code></h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>Goes up eleven times.</b> Five times from icon view and five from compact view, each time to a parent that opens in the detailed list. Then once the other way, from the detailed list to a parent saved in icon view.</li>
+    <li data-k="2"><b>Short and held presses.</b> In the first ten, the second press alternates between 0.05 s and 0.4 s, because the grab lasts as long as the button is down. The last one is held for 0.4 s.</li>
+    <li data-k="3"><b>Checks each time.</b> Thunar must still be running and show the parent. At the end, its error output must have no <code>GTK_IS_WIDGET</code> warnings. It takes three before/after pairs of screenshots.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="test3">
+  <h3 class="sec">The change to <code>verify/3.sh</code></h3>
+  <p data-k="why3">This test now keeps your per-folder settings on, which showed a problem in the test itself. In single-click mode it double-clicks the folder <code>delta</code>. The first click opens <code>delta</code> in the detailed list, and the second landed on <code>inside.txt</code> and opened it. In the sandbox that started LibreOffice, which covered Thunar and made the “after” screenshot black, although the test passed.</p>
+  <div class="note" data-k="fix3">Both double-clicks on <code>delta</code> in icon view are now 30 px below the height of the list's first row, so the second click lands on blank space. This was not the crash: tracing showed no leftover grab.</div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-abstract-icon-view.c   # the one-line fix
+verify/
+├── 188.sh                        # new: goes up 11 times by double-click
+└── 3.sh                          # per-folder settings stay on; icon-view clicks on delta moved down
+explainers/
+├── 188-blank-double-click-crash.html            # this page
+└── 188-blank-double-click-crash.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Nothing is stored on disk. The crash comes back, and <code>verify/3.sh</code> again needs per-folder settings off.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session ran its checks in its cloud container. CI reviewed the PR twice and raised 6 low findings: 4 are fixed and 2 accepted. CI's run of all 51 tests on the final commit hadn't finished when this page was written.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Unfixed <code>main</code></h3><p>Built from <code>9443277</code>, the commit this branch starts from. The new test had to fail there.</p></div>
+    <div class="card" data-k="r2"><h3>Crash dumps</h3><p>Three core dumps from that build, one read with GTK 3.24.41's symbols, to replace the issue's guess with the real cause.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The cause</td><td>Three core dumps from <code>main</code> with debug info, using a draft of the test. The one read with GTK's symbols crashed in <code>gtk_widget_get_toplevel</code>, called from <code>gtk_main_do_event</code> on a redraw event</td><td class="ok">window's grab list held the freed view</td></tr>
+    <tr data-k="c2"><td>The new test catches the crash</td><td><code>verify/188.sh</code> as first pushed, against <code>main</code>'s build. Not repeated with the version changed after CI's review</td><td class="ok">crashed, 3 of 3 runs</td></tr>
+    <tr data-k="c3"><td><code>verify/3.sh</code> fails without the fix</td><td><code>verify/3.sh</code> with per-folder settings on, against <code>main</code>'s build</td><td class="ok">timed out at 120 s, 1 run</td></tr>
+    <tr data-k="c4"><td>Package builds</td><td><code>dpkg-buildpackage</code> with the fix</td><td class="ok">OK, no warnings in changed files</td></tr>
+    <tr data-k="c5"><td>Every test passes with the fix</td><td>The full suite against the fixed build, before the later edits to <code>verify/3.sh</code> and <code>verify/188.sh</code>. <code>188</code> took 30 s, <code>3</code> took 80 s</td><td class="ok">51 of 51 pass</td></tr>
+    <tr data-k="c6"><td>It keeps passing</td><td>Repeat runs with the fix, because the crash was intermittent; also before those edits</td><td class="ok"><code>188</code> 3 of 3, <code>3</code> 1 of 1</td></tr>
+    <tr data-k="c9"><td><code>verify/3.sh</code> passes with the moved click</td><td>The single-click section's double-click moved, against the fixed build, before the first push. No other test was rerun then</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c11"><td>Both tests pass after the first CI review's fixes</td><td><code>verify/188.sh</code> and <code>verify/3.sh</code> as pushed in <code>4bf1d8b</code>, against the fixed build. No other test was rerun locally</td><td class="ok"><code>188</code> 2 of 2, <code>3</code> 1 of 1</td></tr>
+    <tr data-k="c10"><td>Screenshots show what they claim</td><td>Before the first push, a local audit of every shot from <code>188</code> and <code>3</code> found one black frame, <code>after-single</code> from <code>3</code>. That pair was captured again after the edit and audited</td><td class="ok">all OK after the recapture</td></tr>
+    <tr data-k="c12"><td>CI's explainer check</td><td>CI on the first push, <code>c60f7c5</code>, with an earlier version of this page</td><td class="ok">pass</td></tr>
+    <tr data-k="c13"><td>CI's build and the changed tests</td><td>CI on <code>8286c8b</code>, which has the final code and tests: a partial run of the smoke test, <code>188</code> and <code>3</code>. Its explainer check passed too</td><td class="ok">build OK, 3 of 3 pass</td></tr>
+    <tr data-k="c14"><td>CI's screenshots show what they claim</td><td>An independent audit of all 31 of CI's screenshots for <code>8286c8b</code>, including the new <code>details</code> pair</td><td class="ok">PASS, 31 of 31 OK</td></tr>
+    <tr data-k="c7"><td>All 51 tests in CI</td><td>CI runs them on the final commit, which comes after this version of the page. The result goes in the PR's verify comment</td><td class="open">not finished yet</td></tr>
+    <tr data-k="c8"><td>Wayland, and a real mouse</td><td>The tests drive Thunar with simulated clicks (<code>xdotool</code>) on a virtual X display</td><td class="no">not run</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high. It had 0 findings. The 30 px edit to <code>verify/3.sh</code> came after that review.</p>
+  <p data-k="ci">CI's first review (level high, on <code>c60f7c5</code>) raised 4 low findings and nothing medium or high. Three are fixed and one is accepted. Every finding is in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/193">PR #193</a>.</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, code comments (confirmed, fixed):</b> <code>verify/188.sh</code> had new explanatory comments, which <code>CLAUDE.md</code> rules out. CI removed them in <code>87b4b3a</code>.</li>
+    <li data-k="r2"><b>R2, view that lives on (plausible, accepted):</b> the grab is released whenever the view leaves its window, but its rubber band isn't ended. Detaching a tab with the button held is the case found by reading the code. You accepted it with no code change; see “The fix” in Part 1.</li>
+    <li data-k="r3"><b>R3, missing direction (plausible, fixed):</b> the test never went up from the detailed list to a parent in icon view. It now does so once, with its own pair of screenshots.</li>
+    <li data-k="r4"><b>R4, uneven click position (plausible, fixed):</b> one section of <code>verify/3.sh</code> clicked at a different height from the other icon-view click. Both now use the same position.</li>
+  </ul>
+  <p data-k="ci2">CI's second review (on <code>4bf1d8b</code>) raised 2 new low findings. One is fixed and one is accepted.</p>
+  <ul class="tight">
+    <li data-k="r5"><b>R5, needless key press (confirmed, fixed):</b> <code>verify/188.sh</code> pressed Ctrl+2 for the detailed list, although the folder already opens in it. CI removed that in <code>8286c8b</code>.</li>
+    <li data-k="r6"><b>R6, view type not checked (plausible, accepted):</b> after going up from the detailed list, the test checks the folder's name and that Thunar is running, not that icon view is shown. Accepted because the <code>after-details</code> screenshot shows icon view and is audited.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code></td><td>CI runs them all on each push to <code>main</code></td><td class="open">the merge</td></tr>
+    <tr data-k="a2"><td>Your own Thunar, with your mouse</td><td>Your installed Thunar gets the fix only with a package built from the new <code>main</code></td><td class="open">next package install</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, its changes and CI's comments: <a href="https://github.com/alexhu98/thunar/pull/193">PR #193</a></li>
+    <li data-k="l2">The issue, with how to reproduce the crash: <a href="https://github.com/alexhu98/thunar/issues/188">#188</a></li>
+    <li data-k="l3">By hand, once installed: with per-folder view settings on, switch a folder to icon view (Ctrl+1), then double-click its blank space.</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: no issue depends on it</h2>
+  <p class="intro" data-k="intro">No open issue builds on #188. What is left is getting the fix into your installed Thunar.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR fixes the crash and lets verify/3.sh run with the owner's settings; the owner then installs a package built from main.">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Crash fixed</text>
+      <text x="36" y="114" class="b">the grab ends before</text>
+      <text x="36" y="134" class="b">the view is removed</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Workaround gone</text>
+      <text x="286" y="114" class="b">verify/3.sh keeps</text>
+      <text x="286" y="134" class="b">per-folder settings on</text>
+    </g>
+    <text class="lane" x="520" y="44">After the merge</text>
+    <g data-k="n3">
+      <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Install it</text>
+      <text x="536" y="114" class="b">a package built from</text>
+      <text x="536" y="134" class="b">the new main</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="viewtype"><dt>View type</dt><dd>How a folder is shown: icon view, compact view or the detailed list.</dd></div>
+    <div data-k="perfolder"><dt>Per-folder settings</dt><dd>The option that remembers each folder's own view type (<code>misc-directory-specific-settings</code>).</dd></div>
+    <div data-k="rubber"><dt>Rubber band</dt><dd>The selection rectangle you drag from blank space.</dd></div>
+    <div data-k="grab"><dt>Grab</dt><dd>GTK sending all mouse events to one widget until it lets go.</dd></div>
+    <div data-k="group"><dt>Window group</dt><dd>GTK's list of windows that share grabs; Thunar makes one per window.</dd></div>
+    <div data-k="unrealize"><dt>Unrealize</dt><dd>The signal a widget gets when it loses its place on screen, before it leaves its window.</dd></div>
+    <div data-k="freed"><dt>Freed view</dt><dd>A view whose memory was given back; reading it gives garbage or a crash.</dd></div>
+    <div data-k="idle"><dt>Idle callback</dt><dd>Code GTK runs a little later, when it has nothing else to do.</dd></div>
+    <div data-k="exo"><dt><code>ExoIconView</code></dt><dd>The library widget behind icon and compact view.</dd></div>
+    <div data-k="core"><dt>Core dump</dt><dd>A snapshot of a program's memory at the moment it crashed.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
