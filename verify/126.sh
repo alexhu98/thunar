@@ -18,7 +18,6 @@ ZB=$(stat -c %W "$WORK/alpha/z.txt")
 AB=$(stat -c %W "$WORK/alpha/a.txt")
 (( ZB > 0 && ZB < AB )) || fail "the filesystem under $WORK records no distinct birth times, so Date Created would sort like Name"
 
-xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /last-sort-column -n -t string -s THUNAR_COLUMN_NAME
 xfconf-query -c thunar -p /last-sort-order -n -t string -s GTK_SORT_ASCENDING
 
