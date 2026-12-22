@@ -58,7 +58,7 @@ selected_is() {
     [[ $got == "$want" ]] && break
     sleep 0.2
   done
-  xdotool key ctrl+w
+  xdotool key ctrl+q
   sleep 0.5
   WID=$MAIN
   [[ $got == "$want" ]] || fail "check $N: the selection held '$got', expected '$want'"

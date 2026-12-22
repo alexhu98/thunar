@@ -5,6 +5,7 @@ set -euo pipefail
 
 ROW0=$((103 + (EUID == 0 ? 34 : 0)))
 NAME_X=230
+SCROLL_X=581
 DIR="$WORK/files"
 LONG="$WORK/long"
 LONGER="$WORK/longer"
@@ -24,7 +25,6 @@ Exec=true
 EOF
 echo dbus > "$APPS/notes.txt"
 echo first > "$APPS/zz-first.txt"
-xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /misc-rename-in-place -n -t bool -s false
 
 P='Rename popover in the details view'
@@ -150,11 +150,11 @@ sleep 0.5
 focus "$MAIN"
 xdotool key Home
 sleep 0.5
-xdotool mousemove --window "$MAIN" 995 160
+xdotool mousemove --window "$MAIN" "$SCROLL_X" 160
 sleep 0.5
 xdotool mousedown 1
 for y in 161 162 163 164; do
-  xdotool mousemove --window "$MAIN" 995 "$y"
+  xdotool mousemove --window "$MAIN" "$SCROLL_X" "$y"
   sleep 0.1
 done
 xdotool mouseup 1
@@ -252,7 +252,7 @@ focus "$MAIN"
 xdotool key Return
 exists "$APPS/from-first-window.txt" "Enter in the first window's popover after the second window's rename: the typed name was lost"
 focus "$SECOND"
-xdotool key ctrl+w
+xdotool key ctrl+q
 sleep 1
 WID=$MAIN
 

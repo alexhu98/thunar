@@ -61,34 +61,9 @@ open_thunar "$WORK/leftdir"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_start leftdir
 focus "$WID"
-xdotool key ctrl+2
-sleep 0.5
-
-# Split view off: F6 goes on to GTK, which moves the focus from the file list to the side pane.
-# Down and Return then open a side pane place; with the focus still in the file list they would open sub.
-click_at $((W * 3 / 4)) $((H - 80))
-sleep 0.5
-xdotool key F6
-sleep 1
-xdotool key Down
-sleep 0.5
-xdotool key Return
-for ((i = 0; i < 50; i++)); do
-  starts leftdir || break
-  sleep 0.2
-done
-sleep 0.5
-if starts leftdir || starts sub; then
-  fail "with split view off, F6 then Down and Return left the window at '$(title)': F6 did not move the focus to the side pane"
-fi
-shot "$WID" split-off "Split view off: F6 moved the focus to the side pane, so Down and Return opened $(title | sed 's/ - Thunar$//') from it, not sub from leftdir (the script asserts the title)"
-xdotool key alt+Left
-wait_start leftdir
 
 xdotool key F9
 sleep 0.5
-xdotool key F3
-sleep 1
 goto $((W * 3 / 4)) rightdir
 
 click_at $((W / 4)) $((H - 80))
@@ -122,3 +97,29 @@ wait_file "$WORK/rightdir/b2.txt" absent
 [[ -e $WORK/rightdir/b1.txt && -d $WORK/leftdir/sub ]] || fail "End and F2 after F6 renamed the wrong item"
 sleep 1
 shot "$WID" focus-right "After F6, End and F2 renamed b2.txt in the right pane to renamed, so the keyboard focus is in the right pane's file list (the script asserts the files)"
+
+# F3 turns split view off: F6 then goes on to GTK, which moves the focus from the file list to the side pane.
+# Down and Return then open a side pane place; with the focus still in the file list they would open sub.
+click_at $((W / 4)) $((H - 80))
+wait_start leftdir
+xdotool key F9
+sleep 0.5
+xdotool key F3
+sleep 1
+click_at $((W * 3 / 4)) $((H - 80))
+sleep 0.5
+wait_start leftdir
+xdotool key F6
+sleep 1
+xdotool key Down
+sleep 0.5
+xdotool key Return
+for ((i = 0; i < 50; i++)); do
+  starts leftdir || break
+  sleep 0.2
+done
+sleep 0.5
+if starts leftdir || starts sub; then
+  fail "with split view off, F6 then Down and Return left the window at '$(title)': F6 did not move the focus to the side pane"
+fi
+shot "$WID" split-off "Split view off: F6 moved the focus to the side pane, so Down and Return opened $(title | sed 's/ - Thunar$//') from it, not sub from leftdir (the script asserts the title)"

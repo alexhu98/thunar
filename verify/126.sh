@@ -18,7 +18,6 @@ ZB=$(stat -c %W "$WORK/alpha/z.txt")
 AB=$(stat -c %W "$WORK/alpha/a.txt")
 (( ZB > 0 && ZB < AB )) || fail "the filesystem under $WORK records no distinct birth times, so Date Created would sort like Name"
 
-xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /last-sort-column -n -t string -s THUNAR_COLUMN_NAME
 xfconf-query -c thunar -p /last-sort-order -n -t string -s GTK_SORT_ASCENDING
 
@@ -58,7 +57,7 @@ first_is_a() {  # x folder
     [[ -n $got ]] && break
     sleep 0.2
   done
-  xdotool key ctrl+w
+  xdotool key ctrl+q
   sleep 0.5
   [[ -n $got ]] || fail "$2: nothing was pasted into check-$N, so the copy or paste failed"
   [[ $got == "a.txt " ]] || fail "$2: the first row is '$got', expected 'a.txt ' (Name ascending; z.txt first means Date Created)"

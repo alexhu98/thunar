@@ -55,7 +55,6 @@ open_thunar "$DIR"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" many
 focus "$WID"
-xdotool key ctrl+2
 sleep 2
 
 select_a

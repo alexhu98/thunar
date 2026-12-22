@@ -18,6 +18,7 @@ go() {  # path
   focus "$WID"
   xdotool key ctrl+l
   sleep 0.3
+  xdotool key Home shift+End
   xdotool type --delay 5 "$1"
   xdotool key Return
   wait_title "$WID" "$(basename "$1")"
@@ -88,7 +89,6 @@ open_thunar "$WORK/top"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" top
 focus "$WID"
-xdotool key ctrl+2
 sleep 0.5
 
 S='Ctrl+F and Ctrl+Shift+F choose the search scope'

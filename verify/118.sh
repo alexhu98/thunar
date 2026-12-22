@@ -17,7 +17,6 @@ echo s1 > "$DIR/a/sub/s1.txt"
 echo b1 > "$DIR/b/b1.txt"
 echo top > "$DIR/top.txt"
 
-xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
 xfconf-query -c thunar -p /misc-expandable-folders -n -t bool -s true
 
 click_row() {
@@ -55,7 +54,7 @@ selected_is() {
     [[ $got == "$want" ]] && break
     sleep 0.2
   done
-  xdotool key ctrl+w
+  xdotool key ctrl+q
   sleep 0.5
   WID=$MAIN
   [[ $got == "$want" ]] || fail "check $N: the selection held '$got', expected '$want'"

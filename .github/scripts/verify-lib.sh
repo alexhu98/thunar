@@ -10,7 +10,8 @@
 #                           BEFORE and AFTER bars, and the heading it is grouped under. Adds a row to $SHOTS/pairs.tsv.
 #                           Every pair needs exactly one; a test that passes without it fails.
 #   fail MESSAGE            prints MESSAGE and exits 1
-# verify-proof.sh run sets DISPLAY, HOME and the XDG folders, WORK (an empty folder for the test's files) and SHOTS.
+# verify-proof.sh run sets DISPLAY, HOME and the XDG folders, WORK (an empty folder for the test's files), SHOTS
+# and the owner's Thunar settings (verify-thunar.xml).
 # Shot names are lowercase letters, digits and -; a pair is before-<what> and after-<what>.
 # Shots are numbered in the order they are saved, a pair as one number.
 
