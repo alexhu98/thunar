@@ -6,13 +6,18 @@ set -euo pipefail
 W=1000
 H=700
 
-mkdir -p "$WORK/start" "$WORK/sub" "$WORK/many"
+RUNS=4
+
+mkdir -p "$WORK/start" "$WORK/sub" "$WORK/many" "$WORK/wide"
+LONG=$(printf 'part%02d-' {1..16})
+for i in 1 2 3; do echo "$i" > "$WORK/wide/$LONG$i.txt"; done
 for f in alpha.txt beta.txt gamma.txt target.txt zulu.txt; do echo "$f" > "$WORK/sub/$f"; done
 for i in $(seq -w 1 60); do echo "$i" > "$WORK/many/file-$i.txt"; done
+for ((r = 1; r <= RUNS; r++)); do cp -r "$WORK/many" "$WORK/long-$r"; done
 printf '#!/bin/sh\ntouch "%s/ran"\n' "$WORK" > "$WORK/sub/run-me.sh"
 chmod +x "$WORK/sub/run-me.sh"
 
-xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
+xfconf-query -c thunar -p /last-location-bar -n -t string -s ThunarLocationEntry
 
 F='Enter on a file path selects the file'
 O='Folder paths and scripts'
@@ -55,6 +60,21 @@ others() {  # windows other than the main one
   done | grep -v '^$' || true
 }
 
+list_colors() {
+  convert "$1" -crop "1x$((H - 130))+300+100" +repage -depth 8 txt:- | grep -o '#[0-9A-F]\{6\}'
+}
+
+selected_rows_height() {
+  import -window "$MAIN" "$WORK/view.png"
+  list_colors "$WORK/view.png" | grep -c "$SELECTED_COLOR" || true
+}
+
+row_in_view() {
+  local height
+  height=$(selected_rows_height)
+  (( height >= 15 && height <= 40 )) || fail "$1: the list shows $height px of the selection color, not the one selected row"
+}
+
 open_thunar "$WORK/start"
 MAIN=$WID
 xdotool windowsize --sync "$MAIN" "$W" "$H"
@@ -71,6 +91,9 @@ sleep 1.5
 shot "$MAIN" after-file "Thunar now shows folder sub with target.txt selected (status bar: \"target.txt\" selected), and no editor opened"
 pair file "Typed the path to sub/target.txt in the location bar and pressed Enter" "Enter on a file path opens its folder and selects the file instead of launching it" "on start, path to target.txt typed" "on sub, target.txt selected" "$F"
 [[ $(others) == "$BEFORE_OTHERS" ]] || fail "a new window opened after Enter on target.txt: $(others)"
+SELECTED_COLOR=$(list_colors "$SHOTS/after-file.png" | sort | uniq -c | sort -rn | awk 'NR == 2 { print $2 }')
+[[ -n $SELECTED_COLOR ]] || fail "no selection color in the shot after-file"
+row_in_view "Enter on sub/target.txt"
 selected_is target.txt
 
 # A file far down a long folder is scrolled into view
@@ -79,7 +102,48 @@ xdotool key Return
 wait_title "$MAIN" many
 sleep 1.5
 shot "$MAIN" scrolled-into-view "Folder many in details view, scrolled down so that the selected file-55.txt row is in view"
+row_in_view "Enter on many/file-55.txt"
 selected_is file-55.txt
+
+for ((r = 1; r <= RUNS; r++)); do
+  type_path "$WORK/sub/target.txt"
+  xdotool key Return
+  wait_title "$MAIN" sub
+  sleep 1
+  type_path "$WORK/long-$r/file-55.txt"
+  xdotool key Return
+  wait_title "$MAIN" "long-$r"
+  sleep 1
+  row_in_view "run $r, Enter on long-$r/file-55.txt"
+done
+
+# Enter on a file path scrolls a list that is scrolled sideways back to the file's name
+capture_list() {
+  xdotool mousemove --window "$MAIN" 380 $((H - 60))
+  sleep 0.5
+  import -window "$MAIN" "$WORK/$1.png"
+  convert "$WORK/$1.png" -crop 360x110+210+125 +repage "$WORK/$1.rgb"
+  [[ -s $WORK/$1.rgb ]] || fail "could not read the list in $1"
+}
+
+type_path "$WORK/wide/${LONG}2.txt"
+xdotool key Return
+wait_title "$MAIN" wide
+sleep 1
+capture_list wide-start
+xdotool click --repeat 12 --delay 50 6
+sleep 1
+capture_list wide-origin
+cmp -s "$WORK/wide-start.rgb" "$WORK/wide-origin.rgb" || fail "Enter on a file path left the start of the file's name out of view"
+xdotool click --repeat 8 --delay 50 7
+sleep 1
+capture_list wide-scrolled
+! cmp -s "$WORK/wide-start.rgb" "$WORK/wide-scrolled.rgb" || fail "the list did not scroll sideways"
+type_path "$WORK/wide/${LONG}2.txt"
+xdotool key Return
+sleep 1.5
+capture_list wide-back
+cmp -s "$WORK/wide-start.rgb" "$WORK/wide-back.rgb" || fail "Enter on a file path did not scroll the list back sideways to the file's name"
 
 # A folder path still opens the folder
 type_path "$WORK/sub"

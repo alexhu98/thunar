@@ -809,17 +809,49 @@ thunar_details_view_scroll_to_path (ThunarStandardView *standard_view,
                                     gfloat              row_align,
                                     gfloat              col_align)
 {
+  GtkTreeView       *tree_view = GTK_TREE_VIEW (gtk_bin_get_child (GTK_BIN (standard_view)));
   GtkTreeViewColumn *column;
+  GtkAdjustment     *vadjustment;
+  GtkAdjustment     *hadjustment;
+  GdkRectangle       rect;
+  GdkRectangle       visible;
+  gint               tree_x;
+  gint               tree_y;
 
   _thunar_return_if_fail (THUNAR_IS_DETAILS_VIEW (standard_view));
 
   /* sometimes StandardView can trigger this before the model has been set in the view */
-  if (gtk_tree_view_get_model (GTK_TREE_VIEW (gtk_bin_get_child (GTK_BIN (standard_view)))) == NULL)
+  if (gtk_tree_view_get_model (tree_view) == NULL)
     return;
 
   /* tell the tree view to scroll to the given row */
   column = THUNAR_DETAILS_VIEW (standard_view)->columns[THUNAR_COLUMN_NAME];
-  gtk_tree_view_scroll_to_cell (GTK_TREE_VIEW (gtk_bin_get_child (GTK_BIN (standard_view))), path, column, use_align, row_align, col_align);
+  gtk_tree_view_scroll_to_cell (tree_view, path, column, use_align, row_align, col_align);
+
+  if (!gtk_widget_get_realized (GTK_WIDGET (tree_view)))
+    return;
+
+  vadjustment = gtk_scrollable_get_vadjustment (GTK_SCROLLABLE (tree_view));
+  hadjustment = gtk_scrollable_get_hadjustment (GTK_SCROLLABLE (tree_view));
+  gtk_tree_view_get_background_area (tree_view, path, column, &rect);
+  gtk_tree_view_get_visible_rect (tree_view, &visible);
+  gtk_tree_view_convert_bin_window_to_tree_coords (tree_view, rect.x, rect.y, &tree_x, &tree_y);
+  if (use_align)
+    gtk_adjustment_set_value (vadjustment, tree_y - (visible.height - rect.height) * row_align);
+  else if (tree_y < visible.y)
+    gtk_adjustment_set_value (vadjustment, tree_y);
+  else if (tree_y + rect.height > visible.y + visible.height)
+    gtk_adjustment_set_value (vadjustment, tree_y + rect.height - visible.height);
+  if (rect.width > visible.width && gtk_widget_get_direction (GTK_WIDGET (tree_view)) == GTK_TEXT_DIR_RTL)
+    gtk_adjustment_set_value (hadjustment, tree_x + rect.width - visible.width);
+  else if (rect.width > visible.width)
+    gtk_adjustment_set_value (hadjustment, tree_x);
+  else if (use_align)
+    gtk_adjustment_set_value (hadjustment, tree_x - (visible.width - rect.width) * col_align);
+  else if (tree_x < visible.x)
+    gtk_adjustment_set_value (hadjustment, tree_x);
+  else if (tree_x + rect.width > visible.x + visible.width)
+    gtk_adjustment_set_value (hadjustment, tree_x + rect.width - visible.width);
 }
 
 
