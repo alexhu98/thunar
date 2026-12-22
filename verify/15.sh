@@ -252,7 +252,7 @@ focus "$MAIN"
 xdotool key Return
 exists "$APPS/from-first-window.txt" "Enter in the first window's popover after the second window's rename: the typed name was lost"
 focus "$SECOND"
-xdotool key ctrl+w
+xdotool key ctrl+q
 sleep 1
 WID=$MAIN
 

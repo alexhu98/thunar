@@ -24,6 +24,7 @@ windows() { xdotool search --all --onlyvisible --pid "$THUNAR_PID" --class Thuna
 
 # Finds the two empty file views (runs of one colour at least 80 px long) along a row at 3/4 of the window's height (h) or the column at its middle
 # (v), and sets POS (the divider, from the first view's start) and SIZE (from the first view's start to the second's end).
+# The divider is the pixel before the right view; in a column, each view has a header above it, which counts as its view.
 measure() {  # png h|v
   local w h crop out
   read -r w h < <(identify -format '%w %h\n' "$1")
@@ -38,7 +39,12 @@ measure() {  # png h|v
     END { if (i + 1 - start >= 80) runs = runs " " start " " i; print runs }')
   read -r S1 E1 S2 E2 EXTRA <<<"$out"
   [[ -n ${E2:-} && -z ${EXTRA:-} ]] || fail "expected two empty file views along the $2 line of $1, found runs:$out"
-  POS=$(((E1 + S2) / 2 - S1))
+  if [[ $2 == h ]]; then
+    POS=$((S2 - 1 - S1))
+  else
+    S1=$((S1 - (S2 - E1 - 2)))
+    POS=$((E1 + 1 - S1))
+  fi
   SIZE=$((E2 - S1 + 1))
 }
 
@@ -72,8 +78,10 @@ drag_divider() {  # from-x to-x
   xdotool mousemove --window "$WID" 500 5
 }
 
-f3() {
+resplit() {  # closes the split view the window opened with, then opens a new one
   focus "$WID"
+  xdotool key F3
+  sleep 1
   xdotool key F3
   sleep 1
 }
@@ -89,7 +97,7 @@ shot "$WID" split-60-cold "With Thunar not running, thunar --split 60 left opene
 xfconf-query -c thunar -p /misc-remember-split-position -n -t bool -s true
 open_thunar -w "$WORK/alpha"
 wait_title "$WID" alpha
-f3
+resplit
 grab remember
 pos_is 300 "F3 with misc-remember-split-position on"
 shot "$WID" before-split-centered "With misc-remember-split-position on, F3 opened split view at the saved 300 px, left of the center"
@@ -101,7 +109,7 @@ xfconf-query -c thunar -p /misc-remember-split-position -s false
 # #40 by default
 open_thunar -w "$WORK/bravo"
 wait_title "$WID" bravo
-f3
+resplit
 grab centered
 ratio_is 50 "F3 with last-splitview-separator-position at 300"
 shot "$WID" after-split-centered "By default, F3 opened split view with the two panes of equal width, though the saved position is still 300 px"
@@ -122,7 +130,7 @@ shot "$WID" drag-kept-with-tab "After dragging the divider to about 280 px and o
 
 open_thunar -w "$WORK/charlie"
 wait_title "$WID" charlie
-f3
+resplit
 grab centered-again
 ratio_is 50 "F3 in a new window after a drag in another"
 [[ $(saved) == 300 ]] || fail "last-splitview-separator-position is $(saved) after a drag, expected 300"
@@ -150,7 +158,7 @@ WID=$SPLIT
 
 open_thunar -w "$WORK/echo"
 wait_title "$WID" echo
-f3
+resplit
 grab after-split-option
 ratio_is 50 "F3 in a new window after thunar --split 60"
 
@@ -195,7 +203,7 @@ shot "$WID" split-30-tabs "thunar -t a b --split 30 opened tabs a and b in the l
 xfconf-query -c thunar -p /misc-vertical-split-pane -n -t bool -s true
 open_thunar -w "$WORK/echo"
 wait_title "$WID" echo
-f3
+resplit
 grab vertical v
 ratio_is 50 "F3 with misc-vertical-split-pane on"
 open_thunar --split 60 "$WORK/echo"

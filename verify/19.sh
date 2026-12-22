@@ -65,8 +65,6 @@ open_thunar "$WORK/alpha"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_start alpha
 focus "$WID"
-xdotool key ctrl+2
-sleep 0.5
 xdotool key F9
 sleep 0.5
 xdotool key ctrl+t
@@ -80,15 +78,15 @@ xdotool key Escape ctrl+Page_Up
 wait_start alpha
 sleep 0.5
 
-# Find the tab row: click upward from the middle of the window at 3/4 of the width until beta's tab is hit
+# Find the left pane's tab row: click upward from the middle of the window at 3/8 of the width until beta's tab is hit
 TY=''
 for ((y = H / 2; y > 40; y -= 6)); do
-  click_at $((W * 3 / 4)) "$y"
+  click_at $((W * 3 / 8)) "$y"
   sleep 0.3
   if starts beta; then TY=$((y - 6)); break; fi
 done
 [[ -n $TY ]] || fail "could not find the tab bar"
-BX=$((W * 3 / 4))
+BX=$((W * 3 / 8))
 AX=''
 for ((x = 30; x < W / 2; x += 30)); do
   click_at "$x" "$TY"
@@ -99,7 +97,7 @@ done
 echo "tab row y=$TY, alpha tab x=$AX, beta tab x=$BX"
 
 # 19: drag moved.txt from alpha's view onto beta's tab label
-shot "$WID" before-tab-drop "Two tabs, alpha (current, details view, showing moved.txt) and beta; beta's folder is empty"
+shot "$WID" before-tab-drop "The left pane has two tabs, alpha (current, showing moved.txt) and beta; beta's folder is empty"
 dropped=''
 for ((ry = TY + 20; ry < TY + 120; ry += 6)); do
   focus "$WID"
@@ -131,7 +129,7 @@ pair tab-drop "Dragged moved.txt from alpha's file list and dropped it on beta's
 click_at "$AX" "$TY"
 wait_start alpha
 sleep 0.5
-shot "$WID" before-tab-up "Two tabs, alpha (current) and beta; the window shows alpha"
+shot "$WID" before-tab-up "The left pane has two tabs, alpha (current) and beta, and shows alpha"
 double_at "$BX" "$TY"
 wait_start "$TOP"
 shot "$WID" after-tab-up "A double-click on beta's tab switched to it and took it up to $TOP, the parent folder (it shows alpha and beta)"
@@ -139,12 +137,10 @@ pair tab-up "Double-clicked the label of the beta tab while alpha was current" "
 click_at "$AX" "$TY"
 wait_start alpha
 
-# 24: split view, with always-show-tabs turned on in Preferences
-xdotool key F3
-sleep 1
+# 24: the right pane, with always-show-tabs turned on in Preferences
 click_at $((W * 3 / 4)) $((H - 80))
 sleep 0.5
-starts alpha || fail "the new right pane is on '$(title)', expected alpha"
+starts alpha || fail "the right pane is on '$(title)', expected alpha"
 shot "$WID" before-always-tabs "Split view: the left pane has two tabs and a tab bar; the right pane has one tab and no tab bar"
 open_prefs
 shot "$PREFS" before-pref-always "Preferences, Behavior tab, Tabs and Windows: Always show tabs, even with only one open is unticked"

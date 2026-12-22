@@ -16,6 +16,7 @@ go() {  # path
   focus "$WID"
   xdotool key ctrl+l
   sleep 0.3
+  xdotool key Home shift+End
   xdotool type --delay 5 "$1"
   xdotool key Return
   wait_title "$WID" "$(basename "$1")"
@@ -89,7 +90,6 @@ open_thunar "$DIR"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" files
 focus "$WID"
-xdotool key ctrl+2
 sleep 0.5
 
 search apple

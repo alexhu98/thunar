@@ -7,6 +7,7 @@ W=1000
 H=700
 ITEM_X=239
 ITEM_Y=130
+BLANK_X=$((W / 2 - 40))
 ROW_Y=$((103 + (EUID == 0 ? 34 : 0)))
 
 mkdir -p "$WORK/alpha/bravo/charlie/delta"
@@ -21,8 +22,11 @@ blank_double_click() {  # x y, relative to the window
 }
 
 reopen() {  # path, view key (1 icon, 2 details, 3 compact), expected title
+  sleep 1
+  focus "$WID"
   xdotool key ctrl+l
   sleep 0.3
+  xdotool key Home shift+End
   xdotool type --delay 5 "$1"
   xdotool key Return
   wait_title "$WID" "${3:-$(basename "$1")}"
@@ -47,23 +51,23 @@ focus "$WID"
 xdotool key ctrl+1
 sleep 0.5
 shot "$WID" before-icon "Icon view shows folder charlie (delta, one.txt, two.txt, three.txt), with the path bar ending in charlie"
-blank_double_click $((W - 120)) $((H - 120))
+blank_double_click "$BLANK_X" $((H - 120))
 wait_title "$WID" bravo
 shot "$WID" after-icon "Icon view now shows folder bravo, the parent of charlie, after a double-click on blank space"
-pair icon "Double-clicked the blank space in the lower right of the icon view" "A double-click on blank space in icon view opens the parent folder" "charlie, icon view" "bravo, the parent" "$V"
+pair icon "Double-clicked the blank space in the lower right of the left pane's icon view" "A double-click on blank space in icon view opens the parent folder" "charlie, icon view" "bravo, the parent" "$V"
 
 # Compact view
 reopen "$WORK/alpha/bravo/charlie" 3
 shot "$WID" before-compact "Compact view shows folder charlie, with the path bar ending in charlie"
-blank_double_click $((W - 120)) $((H - 120))
+blank_double_click "$BLANK_X" $((H - 120))
 wait_title "$WID" bravo
 shot "$WID" after-compact "Compact view now shows folder bravo, the parent of charlie, after a double-click on blank space"
-pair compact "Double-clicked the blank space in the lower right of the compact view" "A double-click on blank space in compact view opens the parent folder" "charlie, compact view" "bravo, the parent" "$V"
+pair compact "Double-clicked the blank space in the lower right of the left pane's compact view" "A double-click on blank space in compact view opens the parent folder" "charlie, compact view" "bravo, the parent" "$V"
 
 # Details view
 reopen "$WORK/alpha/bravo/charlie" 2
 shot "$WID" before-details "Details view shows folder charlie as rows, with the path bar ending in charlie"
-blank_double_click $((W - 120)) $((H - 120))
+blank_double_click "$BLANK_X" $((H - 120))
 wait_title "$WID" bravo
 shot "$WID" after-details "Details view now shows folder bravo, the parent of charlie, after a double-click on the blank space below the rows"
 pair details "Double-clicked the blank space below the rows" "A double-click below the rows in details view opens the parent folder" "charlie, details view" "bravo, the parent" "$V"
@@ -117,8 +121,6 @@ wait_title "$WID" delta
 
 # Split view: each pane goes up on its own
 reopen "$WORK/alpha/bravo/charlie" 1
-xdotool key F3
-sleep 1
 focus "$WID"
 xdotool mousemove --window "$WID" $((W - 80)) $((H - 120)) click 1
 sleep 1
@@ -143,14 +145,16 @@ xdotool mousemove --window "$WID" $((W - 80)) $((H - 120))
 sleep 1
 xdotool click 1
 wait_title "$WID" alpha
-xdotool key F3
-sleep 0.5
+xdotool mousemove --window "$WID" "$BLANK_X" $((H - 120))
+sleep 1
+xdotool click 1
+wait_title "$WID" bravo
 
 # At / nothing happens
 reopen / 1 "File System"
 before=$(title)
 shot root before-root "The whole screen: Thunar shows the root folder / in icon view and no other window is open"
-blank_double_click $((W - 60)) $((H - 60))
+blank_double_click "$BLANK_X" $((H - 60))
 sleep 2
 [[ $(title) == "$before" ]] || fail "title changed at / from '$before' to '$(title)'"
 [[ $(xdotool search --all --onlyvisible --pid "$THUNAR_PID" --class Thunar | wc -l) -eq 1 ]] || fail "a dialog opened at /"
@@ -181,7 +185,7 @@ xdotool key Escape
 sleep 0.5
 
 shot "$WID" before-off "With the checkbox unticked, the same running Thunar shows folder charlie in icon view"
-blank_double_click $((W - 120)) $((H - 120))
+blank_double_click "$BLANK_X" $((H - 120))
 sleep 2
 [[ $(title) == *charlie* ]] || fail "with the setting off, the title changed to '$(title)'"
 shot "$WID" after-off "With the setting off, a double-click on blank space left the window on folder charlie"

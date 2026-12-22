@@ -61,7 +61,6 @@ xdotool windowmove --sync "$WID" 0 0
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" files
 focus "$WID"
-xdotool key ctrl+2
 sleep 1
 
 clear_selection

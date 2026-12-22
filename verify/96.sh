@@ -58,11 +58,7 @@ open_thunar "$WORK/left"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_start left
 focus "$WID"
-xdotool key ctrl+2
-sleep 0.5
 xdotool key F9
-sleep 0.5
-xdotool key F3
 sleep 1
 goto $((W * 3 / 4)) right
 

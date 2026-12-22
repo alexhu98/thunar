@@ -112,12 +112,12 @@ measure() {  # png, where, [gap to the search button, default 5]: sets TOG_X, TO
 }
 
 no_toggle() {  # png, where: fails unless, in some row of the toggle measured while searching, one colour runs from inside
-               # the entry's border then to inside the toggle's place, as the entry does when it reaches over that place
+               # the entry's border then to inside the toggle's place, as the location bar does when it reaches over that place
   local clean
-  clean=$(convert "$1" -crop "$((TOG_END - ENTRY_END + 2))x$TOG_ROWS+$((ENTRY_END - 4))+$TOG_TOP" +repage -depth 8 txt:- \
+  clean=$(convert "$1" -crop "$((TOG_START - ENTRY_END + 6))x$TOG_ROWS+$((ENTRY_END - 4))+$TOG_TOP" +repage -depth 8 txt:- \
     | awk 'NR > 1 { split($1, p, /[,:]/); y = p[2]; if (!(y in c)) c[y] = $2; else if ($2 != c[y]) bad[y] = 1 }
         END { for (y in c) if (!(y in bad)) n++; print n + 0 }')
-  (( clean > 0 )) || fail "$2: no row of x=$((ENTRY_END - 4))-$((TOG_END - 3)), y=$TOG_TOP-$((TOG_TOP + TOG_ROWS - 1)) is one colour, so the entry doesn't reach over the Include subfolders toggle's place and the toggle shows although no search is running"
+  (( clean > 0 )) || fail "$2: no row of x=$((ENTRY_END - 4))-$((TOG_START + 1)), y=$TOG_TOP-$((TOG_TOP + TOG_ROWS - 1)) is one colour, so the location bar doesn't reach over the Include subfolders toggle's place and the toggle shows although no search is running"
 }
 
 crop() {  # shot name, what it shows: keeps the right end of the toolbar around the toggle, enlarged 4 times so the gaps
@@ -145,7 +145,7 @@ measure "$WORK/released.png" "menu bar shown, toggle released"
 PART="[30x20+$((TOG_X - 15))+$((TOG_Y - 10))]"
 [[ $(compare -metric AE "$SHOTS/after-toggle-gap.png$PART" "$WORK/released.png$PART" null: 2>&1 || true) =~ ^[1-9][0-9]*$ ]] \
   || fail "clicking the Include subfolders toggle did not change how it looks"
-crop before-toggle-gap "no Include subfolders toggle; the script checked that the entry reaches over its place"
+crop before-toggle-gap "no Include subfolders toggle; the script checked that the location bar reaches over its place"
 crop after-toggle-gap "a gap of toolbar background on each side of the pressed toggle, measured as $SHOWN_GAPS"
 xdotool mousemove --window "$WID" $((W / 2)) $((H - 100)) click 1
 sleep 0.5
@@ -186,6 +186,7 @@ measure "$SHOTS/menubar-hidden-gap.png" "menu bar hidden"
 no_toggle "$WORK/hidden-idle.png" "menu bar hidden, not searching"
 crop menubar-hidden-gap "a gap on each side of the pressed toggle, measured as $GAPS"
 
+xfconf-query -c thunar -p /last-location-bar -s ThunarLocationEntry
 restart_thunar csd misc-use-csd true
 capture "$WORK/csd-idle.png"
 search
