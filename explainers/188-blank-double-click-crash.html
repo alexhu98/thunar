@@ -219,13 +219,14 @@
 <span class="add">+ g_signal_connect (G_OBJECT (view), "unrealize", G_CALLBACK (gtk_grab_remove), NULL);</span>
   gtk_container_add (GTK_CONTAINER (abstract_icon_view), view);</pre>
   <p data-k="scope">Icon and compact view share this code, so one line covers both. It isn't tied to going up: it runs whenever the view is removed, whatever removes it while the button is down. Only going up was tested.</p>
+  <div class="note warn" data-k="open"><b>Open question for you (CI review finding R2):</b> the line also runs when the view leaves its window but lives on, as when you detach a tab while still holding the button in a rubber band. The view isn't told that its rubber band ended, so the band could keep following the pointer until the next click. Without this fix, that case left the stale grab in the old window. This comes from reading the code, not from a run. The library has no public call to end a rubber band, and no code was changed for it.</div>
   </section>
 
   <section class="sub" id="choices">
   <h3 class="sec">What was considered and left alone</h3>
   <div class="grid">
     <div class="card" data-k="c1"><h3>Going up a moment later</h3><p>The issue proposed running Open Parent from an idle callback. That can still run between press and release, with the grab held, so it was rejected.</p></div>
-    <div class="card" data-k="c2"><h3>Detailed list</h3><p>Its widget (<code>GtkTreeView</code>) doesn't call <code>gtk_grab_add</code>, so it needs no change.</p></div>
+    <div class="card" data-k="c2"><h3>Detailed list</h3><p>Its widget (<code>GtkTreeView</code>) doesn't call <code>gtk_grab_add</code>, so it needs no change. The test goes up from it once.</p></div>
     <div class="card" data-k="c3"><h3>Double-click on a tab</h3><p>The tab bar handles it (#24), so the view starts no rubber band and takes no grab. Checked by reading the code only.</p></div>
   </div>
   </section>
@@ -234,9 +235,9 @@
   <h3 class="sec">The test, <code>verify/188.sh</code></h3>
   <div class="panel">
   <ol class="steps">
-    <li data-k="1"><b>Goes up ten times.</b> Five times from icon view and five from compact view, each time to a parent that opens in the detailed list.</li>
-    <li data-k="2"><b>Short and held presses.</b> The second press alternates between 0.05 s and 0.4 s, because the grab lasts as long as the button is down.</li>
-    <li data-k="3"><b>Checks each time.</b> Thunar must still be running and show the parent. At the end, its error output must have no <code>GTK_IS_WIDGET</code> warnings. It takes two before/after pairs of screenshots.</li>
+    <li data-k="1"><b>Goes up eleven times.</b> Five times from icon view and five from compact view, each time to a parent that opens in the detailed list. Then once the other way, from the detailed list to a parent saved in icon view.</li>
+    <li data-k="2"><b>Short and held presses.</b> In the first ten, the second press alternates between 0.05 s and 0.4 s, because the grab lasts as long as the button is down. The last one is held for 0.4 s.</li>
+    <li data-k="3"><b>Checks each time.</b> Thunar must still be running and show the parent. At the end, its error output must have no <code>GTK_IS_WIDGET</code> warnings. It takes three before/after pairs of screenshots.</li>
   </ol>
   </div>
   </section>
@@ -244,7 +245,7 @@
   <section class="sub" id="test3">
   <h3 class="sec">The change to <code>verify/3.sh</code></h3>
   <p data-k="why3">This test now keeps your per-folder settings on, which showed a problem in the test itself. In single-click mode it double-clicks the folder <code>delta</code>. The first click opens <code>delta</code> in the detailed list, and the second landed on <code>inside.txt</code> and opened it. In the sandbox that started LibreOffice, which covered Thunar and made the “after” screenshot black, although the test passed.</p>
-  <div class="note" data-k="fix3">The double-click is now 30 px below the row, so the second click lands on blank space. This was not the crash: tracing showed no leftover grab.</div>
+  <div class="note" data-k="fix3">Both double-clicks on <code>delta</code> in icon view are now 30 px below the height of the list's first row, so the second click lands on blank space. This was not the crash: tracing showed no leftover grab.</div>
   </section>
 
   <section class="sub" id="files">
@@ -252,8 +253,8 @@
 <pre data-k="tree">thunar/
 └── thunar-abstract-icon-view.c   # the one-line fix
 verify/
-├── 188.sh                        # new: goes up 10 times by double-click
-└── 3.sh                          # per-folder settings stay on; one double-click moved 30 px down
+├── 188.sh                        # new: goes up 11 times by double-click
+└── 3.sh                          # per-folder settings stay on; icon-view clicks on delta moved down
 explainers/
 ├── 188-blank-double-click-crash.html            # this page
 └── 188-blank-double-click-crash.narration.json  # its narration</pre>
@@ -265,7 +266,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran everything below in its cloud container, before the PR was opened. CI hadn't run yet when this page was written; its results go in the PR's comments.</p>
+  <p class="intro" data-k="intro">The building session ran its checks in its cloud container. CI has reviewed the first push, with 4 low findings: 3 are fixed and 1 waits for your decision. CI's build and tests weren't finished when this page was written.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -281,14 +282,16 @@ explainers/
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
     <tr data-k="c1"><td>The cause</td><td>Three core dumps from <code>main</code> with debug info, using a draft of the test. The one read with GTK's symbols crashed in <code>gtk_widget_get_toplevel</code>, called from <code>gtk_main_do_event</code> on a redraw event</td><td class="ok">window's grab list held the freed view</td></tr>
-    <tr data-k="c2"><td>The new test catches the crash</td><td>Final <code>verify/188.sh</code> against <code>main</code>'s build</td><td class="ok">crashed, 3 of 3 runs</td></tr>
+    <tr data-k="c2"><td>The new test catches the crash</td><td><code>verify/188.sh</code> as first pushed, against <code>main</code>'s build. Not repeated with the version changed after CI's review</td><td class="ok">crashed, 3 of 3 runs</td></tr>
     <tr data-k="c3"><td><code>verify/3.sh</code> fails without the fix</td><td><code>verify/3.sh</code> with per-folder settings on, against <code>main</code>'s build</td><td class="ok">timed out at 120 s, 1 run</td></tr>
     <tr data-k="c4"><td>Package builds</td><td><code>dpkg-buildpackage</code> with the fix</td><td class="ok">OK, no warnings in changed files</td></tr>
-    <tr data-k="c5"><td>Every test passes with the fix</td><td>The full suite against the fixed build, before the last edit to <code>verify/3.sh</code>. <code>188</code> took 30 s, <code>3</code> took 80 s</td><td class="ok">51 of 51 pass</td></tr>
-    <tr data-k="c6"><td>It keeps passing</td><td>Repeat runs with the fix, because the crash was intermittent; also before that edit</td><td class="ok"><code>188</code> 3 of 3, <code>3</code> 1 of 1</td></tr>
-    <tr data-k="c9"><td><code>verify/3.sh</code> passes after its last edit</td><td><code>verify/3.sh</code> with the double-click moved, against the fixed build. No other test was rerun, because the edit touches only this file</td><td class="ok">2 of 2 pass</td></tr>
-    <tr data-k="c10"><td>Screenshots show what they claim</td><td>A local audit of every shot from <code>188</code> and <code>3</code> found one black frame, <code>after-single</code> from <code>3</code>. That pair was captured again after the edit and audited</td><td class="ok">all OK after the recapture</td></tr>
-    <tr data-k="c7"><td>CI's build, tests, review and screenshots</td><td>The PR wasn't open when this page was written. CI's results, and the audit of its screenshots, will be posted as comments on the PR</td><td class="no">not run yet</td></tr>
+    <tr data-k="c5"><td>Every test passes with the fix</td><td>The full suite against the fixed build, before the later edits to <code>verify/3.sh</code> and <code>verify/188.sh</code>. <code>188</code> took 30 s, <code>3</code> took 80 s</td><td class="ok">51 of 51 pass</td></tr>
+    <tr data-k="c6"><td>It keeps passing</td><td>Repeat runs with the fix, because the crash was intermittent; also before those edits</td><td class="ok"><code>188</code> 3 of 3, <code>3</code> 1 of 1</td></tr>
+    <tr data-k="c9"><td><code>verify/3.sh</code> passes with the moved click</td><td>The single-click section's double-click moved, against the fixed build, before the first push. No other test was rerun then</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c11"><td>Both tests pass after the CI review fixes</td><td>The current <code>verify/188.sh</code> and <code>verify/3.sh</code> against the fixed build. No other test was rerun locally</td><td class="ok"><code>188</code> 2 of 2, <code>3</code> 1 of 1</td></tr>
+    <tr data-k="c10"><td>Screenshots show what they claim</td><td>Before the first push, a local audit of every shot from <code>188</code> and <code>3</code> found one black frame, <code>after-single</code> from <code>3</code>. That pair was captured again after the edit and audited</td><td class="ok">all OK after the recapture</td></tr>
+    <tr data-k="c12"><td>CI's explainer check</td><td>CI on the first push, <code>c60f7c5</code>, with an earlier version of this page</td><td class="ok">pass</td></tr>
+    <tr data-k="c7"><td>CI's build, tests and screenshots</td><td>Results, and the audit of the screenshots, go in the PR's comments</td><td class="no">not finished yet</td></tr>
     <tr data-k="c8"><td>Wayland, and a real mouse</td><td>The tests drive Thunar with simulated clicks (<code>xdotool</code>) on a virtual X display</td><td class="no">not run</td></tr>
   </table>
   </div>
@@ -296,7 +299,14 @@ explainers/
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high. It had 0 findings. The 30 px edit to <code>verify/3.sh</code> came after that review. CI's own review will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/193">PR #193</a>.</p>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch against <code>origin/main</code> at level high. It had 0 findings. The 30 px edit to <code>verify/3.sh</code> came after that review.</p>
+  <p data-k="ci">CI's first review (level high, on <code>c60f7c5</code>) raised 4 low findings and nothing medium or high. Three are fixed and one is open. CI's review of later pushes appears in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/193">PR #193</a>.</p>
+  <ul class="tight">
+    <li data-k="r1"><b>R1, code comments (confirmed, fixed):</b> <code>verify/188.sh</code> had new explanatory comments, which <code>CLAUDE.md</code> rules out. CI removed them in <code>87b4b3a</code>.</li>
+    <li data-k="r2"><b>R2, view that lives on (plausible, open):</b> the grab is released whenever the view leaves its window, but its rubber band isn't ended. Detaching a tab with the button held is the case found by reading the code. You decide; see “The fix” in Part 1.</li>
+    <li data-k="r3"><b>R3, missing direction (plausible, fixed):</b> the test never went up from the detailed list to a parent in icon view. It now does so once, with its own pair of screenshots.</li>
+    <li data-k="r4"><b>R4, uneven click position (plausible, fixed):</b> one section of <code>verify/3.sh</code> clicked at a different height from the other icon-view click. Both now use the same position.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">

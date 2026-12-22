@@ -18,6 +18,9 @@ for view in icon compact; do
     echo note > "$dir/note-$i.txt"
   done
 done
+leaf="$(find "$WORK/icon" -type d -name "icon-$LEVELS")/leaf"
+mkdir "$leaf"
+echo note > "$leaf/note-leaf.txt"
 
 alive() {
   kill -0 "$THUNAR_PID" 2>/dev/null || fail "Thunar crashed $1; its stderr: $(tail -n 5 "$ERR" | tr '\n' ' ')"
@@ -71,7 +74,7 @@ for view in icon compact; do
     xdotool mousemove --window "$WID" "$BLANK_X" "$BLANK_Y"
     sleep 0.6
     if (( i == LEVELS )); then
-      shot "$WID" "before-$view" "The left pane shows folder $view-$LEVELS (note-$LEVELS.txt) in $view view; the right pane is in the detailed list"
+      shot "$WID" "before-$view" "The left pane shows folder $view-$LEVELS (note-$LEVELS.txt$([[ $view == icon ]] && echo " and folder leaf")) in $view view; the right pane is in the detailed list"
     fi
     (( i % 2 )) && held=0.4 || held=0.05
     go_up "$view-$((i - 1))" "$held"
@@ -81,5 +84,15 @@ for view in icon compact; do
   done
   pair "$view" "Double-clicked the blank space below the file in the left pane" "Going up from $view view to a parent that opens in the detailed list no longer crashes Thunar" "$view-$LEVELS in $view view" "parent $view-$((LEVELS - 1)) in the detailed list" "The parent folder opens in another view type"
 done
+
+open_folder "$leaf"
+xdotool key ctrl+2
+sleep 0.5
+xdotool mousemove --window "$WID" "$BLANK_X" "$BLANK_Y"
+sleep 0.6
+shot "$WID" before-details "The left pane shows folder leaf (note-leaf.txt) in the detailed list"
+go_up "icon-$LEVELS" 0.4
+shot "$WID" after-details "Thunar is still running and the left pane shows the parent folder icon-$LEVELS (folder leaf and note-$LEVELS.txt) in icon view"
+pair details "Double-clicked the blank space below the row in the left pane, holding the second press for 0.4 s" "Going up from the detailed list to a parent saved in icon view works too" "leaf in the detailed list" "parent icon-$LEVELS in icon view" "The parent folder opens in another view type"
 
 ! grep -q "GTK_IS_WIDGET" "$ERR" || fail "GTK still used a destroyed widget: $(grep -m 2 GTK_IS_WIDGET "$ERR" | tr '\n' ' ')"

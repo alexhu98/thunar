@@ -6,9 +6,9 @@ set -euo pipefail
 W=1000
 H=700
 ITEM_X=239
-ITEM_Y=130
 BLANK_X=$((W / 2 - 40))
 ROW_Y=$((103 + (EUID == 0 ? 34 : 0)))
+ITEM_Y=$((ROW_Y + 30))
 
 mkdir -p "$WORK/alpha/bravo/charlie/delta"
 for f in one two three; do echo "$f" > "$WORK/alpha/bravo/charlie/$f.txt"; done
@@ -197,7 +197,7 @@ xfconf-query -c thunar -p /misc-single-click -n -t bool -s true
 reopen "$WORK/alpha/bravo/charlie" 1
 shot "$WID" before-single "Single-click mode, blank double-click turned back on: icon view shows folder charlie with delta first"
 focus "$WID"
-xdotool mousemove --window "$WID" "$ITEM_X" $((ROW_Y + 30))
+xdotool mousemove --window "$WID" "$ITEM_X" "$ITEM_Y"
 sleep 1
 xdotool click --repeat 2 --delay 80 1
 wait_title "$WID" delta
