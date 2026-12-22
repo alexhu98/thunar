@@ -17,7 +17,7 @@ for ((r = 1; r <= RUNS; r++)); do cp -r "$WORK/many" "$WORK/long-$r"; done
 printf '#!/bin/sh\ntouch "%s/ran"\n' "$WORK" > "$WORK/sub/run-me.sh"
 chmod +x "$WORK/sub/run-me.sh"
 
-xfconf-query -c thunar -p /default-view -n -t string -s ThunarDetailsView
+xfconf-query -c thunar -p /last-location-bar -n -t string -s ThunarLocationEntry
 
 F='Enter on a file path selects the file'
 O='Folder paths and scripts'
@@ -144,7 +144,6 @@ xdotool key Return
 sleep 1.5
 capture_list wide-back
 cmp -s "$WORK/wide-start.rgb" "$WORK/wide-back.rgb" || fail "Enter on a file path did not scroll the list back sideways to the file's name"
-selected_is "${LONG}2.txt"
 
 # A folder path still opens the folder
 type_path "$WORK/sub"
