@@ -86,8 +86,6 @@ for view in icon compact; do
 done
 
 open_folder "$leaf"
-xdotool key ctrl+2
-sleep 0.5
 xdotool mousemove --window "$WID" "$BLANK_X" "$BLANK_Y"
 sleep 0.6
 shot "$WID" before-details "The left pane shows folder leaf (note-leaf.txt) in the detailed list"
