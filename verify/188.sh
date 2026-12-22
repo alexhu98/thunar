@@ -23,7 +23,7 @@ alive() {
   kill -0 "$THUNAR_PID" 2>/dev/null || fail "Thunar crashed $1; its stderr: $(tail -n 5 "$ERR" | tr '\n' ' ')"
 }
 
-open_folder() {  # path
+open_folder() {
   focus "$WID"
   xdotool key ctrl+l
   sleep 0.3
@@ -35,7 +35,7 @@ open_folder() {  # path
   sleep 0.3
 }
 
-double_click() {  # seconds the button stays down on the second press
+double_click() {
   xdotool click 1
   sleep 0.08
   xdotool mousedown 1
@@ -43,7 +43,7 @@ double_click() {  # seconds the button stays down on the second press
   xdotool mouseup 1
 }
 
-go_up() {  # expected folder, seconds the button stays down
+go_up() {
   local i
   double_click "$2"
   for ((i = 0; i < 50; i++)); do
