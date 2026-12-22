@@ -24,7 +24,6 @@ windows() { xdotool search --all --onlyvisible --pid "$THUNAR_PID" --class Thuna
 
 # Finds the two empty file views (runs of one colour at least 80 px long) along a row at 3/4 of the window's height (h) or the column at its middle
 # (v), and sets POS (the divider, from the first view's start) and SIZE (from the first view's start to the second's end).
-# The divider is the pixel before the right view; in a column, each view has a header above it, which counts as its view.
 measure() {  # png h|v
   local w h crop out
   read -r w h < <(identify -format '%w %h\n' "$1")
@@ -78,7 +77,7 @@ drag_divider() {  # from-x to-x
   xdotool mousemove --window "$WID" 500 5
 }
 
-resplit() {  # closes the split view the window opened with, then opens a new one
+resplit() {
   focus "$WID"
   xdotool key F3
   sleep 1
