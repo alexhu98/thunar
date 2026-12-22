@@ -313,7 +313,7 @@ explainers/172-owner-settings.narration.json  # its narration</pre>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">One local review at <code>high</code>, before the first push. 7 findings were fixed and 2 were left, S1 and S2. CI’s own review then had eleven findings, R1 to R11: six are fixed and five accepted. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/192">PR #192</a>.</p>
+  <p data-k="summary">One local review at <code>high</code>, before the first push. 7 findings were fixed and 2 were left, S1 and S2. CI’s own review then had twelve findings, R1 to R12: six are fixed and six accepted. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/192">PR #192</a>.</p>
   <ul class="tight">
     <li data-k="b1"><b>Local, fixed, wrong key or place:</b> check windows closed with Ctrl+W instead of Ctrl+Q, the scroll bar drag in 15, and the rubber band in 3.</li>
     <li data-k="b2"><b>Local, fixed, shots:</b> two captions in 3, and the icon view in 132.</li>
@@ -321,8 +321,8 @@ explainers/172-owner-settings.narration.json  # its narration</pre>
     <li data-k="b4"><b>Local, S2, left:</b> the scroll in 93, which is #191.</li>
     <li data-k="b5"><b>CI, fixed:</b> the two failing tests (R1), default-view lines that 15, 118 and 126 no longer need (R2), a caption in 172 (R3 and R7), and new comments in 40.sh and <code>verify-lib.sh</code> (R4). R11, a low one, flagged the new comments naming the bugs in 3.sh and 135.sh. CI removed them, and the building session put the notes back as printed lines.</li>
     <li data-k="b6"><b>CI, accepted by you:</b> 68 looks only at the toggle’s left edge for leftovers (R5); any pixel of the toggle or its gap still breaks the check. Its header-bar part uses the text location bar (R6), which owns the toggle and its gap.</li>
-    <li data-k="b7"><b>CI, accepted too:</b> the header of <code>verify-lib.sh</code> names the settings file instead of listing the settings (R8). A comment this PR had added to 40.sh is gone, as the no-new-comments rule asks (R9). Only 3 of the tests dropped the unneeded default-view line, which is harmless (R10).</li>
-    <li data-k="b8">All five accepted findings are low, and the review confirmed none of them.</li>
+    <li data-k="b7"><b>CI, accepted too:</b> the header of <code>verify-lib.sh</code> names the settings file instead of listing the settings (R8). A comment this PR had added to 40.sh is gone, as the no-new-comments rule asks (R9). Only 3 of the tests dropped the unneeded default-view line, which is harmless (R10). The printed notes in 3.sh and 135.sh put back the explanation that R11’s fix had removed as comments (R12). They stay because your decision included a note naming the issue, and a printed line keeps it without a code comment.</li>
+    <li data-k="b8">All six accepted findings are low, and the review confirmed none of them.</li>
   </ul>
   </section>
 
