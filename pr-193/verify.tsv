@@ -1,30 +1,32 @@
 sha	num	test	result	shot	file	proves
-87b4b3a2e778566f61e6e0ea154bac4e83663080	1	188	pass	before-icon	verify-188-before-icon.png	The left pane shows folder icon-6 (note-6.txt) in icon view; the right pane is in the detailed list
-87b4b3a2e778566f61e6e0ea154bac4e83663080	1	188	pass	after-icon	verify-188-after-icon.png	Thunar is still running and the left pane shows the parent folder icon-5 (folder icon-6 and note-5.txt) in the detailed list
-87b4b3a2e778566f61e6e0ea154bac4e83663080	2	188	pass	before-compact	verify-188-before-compact.png	The left pane shows folder compact-6 (note-6.txt) in compact view; the right pane is in the detailed list
-87b4b3a2e778566f61e6e0ea154bac4e83663080	2	188	pass	after-compact	verify-188-after-compact.png	Thunar is still running and the left pane shows the parent folder compact-5 (folder compact-6 and note-5.txt) in the detailed list
-87b4b3a2e778566f61e6e0ea154bac4e83663080	3	3	pass	before-icon	verify-3-before-icon.png	Icon view shows folder charlie (delta, one.txt, two.txt, three.txt), with the path bar ending in charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	3	3	pass	after-icon	verify-3-after-icon.png	The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space
-87b4b3a2e778566f61e6e0ea154bac4e83663080	4	3	pass	before-compact	verify-3-before-compact.png	Compact view shows folder charlie, with the path bar ending in charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	4	3	pass	after-compact	verify-3-after-compact.png	The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space
-87b4b3a2e778566f61e6e0ea154bac4e83663080	5	3	pass	before-details	verify-3-before-details.png	Details view shows folder charlie as rows, with the path bar ending in charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	5	3	pass	after-details	verify-3-after-details.png	Details view now shows folder bravo, the parent of charlie, after a double-click on the blank space below the rows
-87b4b3a2e778566f61e6e0ea154bac4e83663080	6	3	pass	before-details-folder	verify-3-before-details-folder.png	Details view shows folder charlie with delta as its first row
-87b4b3a2e778566f61e6e0ea154bac4e83663080	6	3	pass	after-details-folder	verify-3-after-details-folder.png	A double-click on the delta row opened delta (inside.txt shown) and did not go back up to charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	7	3	pass	before-folder	verify-3-before-folder.png	Icon view shows folder charlie with the delta folder as its first item
-87b4b3a2e778566f61e6e0ea154bac4e83663080	7	3	pass	after-folder	verify-3-after-folder.png	A double-click on the delta folder opened delta (inside.txt shown), not the parent folder
-87b4b3a2e778566f61e6e0ea154bac4e83663080	8	3	pass	before-rubber-band	verify-3-before-rubber-band.png	Icon view of folder charlie with nothing selected
-87b4b3a2e778566f61e6e0ea154bac4e83663080	8	3	pass	after-rubber-band	verify-3-after-rubber-band.png	A drag from blank space selected only the delta folder and left the window on charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	9	3	pass	before-split-right	verify-3-before-split-right.png	Split view with both panes on folder charlie, the right pane active
-87b4b3a2e778566f61e6e0ea154bac4e83663080	9	3	pass	after-split-right	verify-3-after-split-right.png	Two double-clicks in the right pane took it up twice to alpha: the active right pane shows folder bravo, alpha's only item
-87b4b3a2e778566f61e6e0ea154bac4e83663080	10	3	pass	before-split-left	verify-3-before-split-left.png	Split view with the left pane active on folder charlie (delta, one.txt, three.txt, two.txt)
-87b4b3a2e778566f61e6e0ea154bac4e83663080	10	3	pass	after-split-left	verify-3-after-split-left.png	A double-click in the left pane took only that pane up to bravo (it shows folder charlie)
-87b4b3a2e778566f61e6e0ea154bac4e83663080	11	3	pass	before-root	verify-3-before-root.png	The whole screen: Thunar shows the root folder / in icon view and no other window is open
-87b4b3a2e778566f61e6e0ea154bac4e83663080	11	3	pass	after-root	verify-3-after-root.png	The whole screen after a double-click on blank space at /: Thunar still shows / and no dialog opened
-87b4b3a2e778566f61e6e0ea154bac4e83663080	12	3	pass	before-pref	verify-3-before-pref.png	Preferences, Behavior tab: the checkbox Double-click on a blank area to open the parent folder is ticked
-87b4b3a2e778566f61e6e0ea154bac4e83663080	12	3	pass	after-pref	verify-3-after-pref.png	After Alt+P the checkbox Double-click on a blank area to open the parent folder is unticked (the script asserts xfconf then reads false)
-87b4b3a2e778566f61e6e0ea154bac4e83663080	13	3	pass	before-off	verify-3-before-off.png	With the checkbox unticked, the same running Thunar shows folder charlie in icon view
-87b4b3a2e778566f61e6e0ea154bac4e83663080	13	3	pass	after-off	verify-3-after-off.png	With the setting off, a double-click on blank space left the window on folder charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	14	3	pass	before-single	verify-3-before-single.png	Single-click mode, blank double-click turned back on: icon view shows folder charlie with delta first
-87b4b3a2e778566f61e6e0ea154bac4e83663080	14	3	pass	after-single	verify-3-after-single.png	In single-click mode a double-click on delta left the window on delta (inside.txt), not back on charlie
-87b4b3a2e778566f61e6e0ea154bac4e83663080	15	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	1	188	pass	before-icon	verify-188-before-icon.png	The left pane shows folder icon-6 (note-6.txt and folder leaf) in icon view; the right pane is in the detailed list
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	1	188	pass	after-icon	verify-188-after-icon.png	Thunar is still running and the left pane shows the parent folder icon-5 (folder icon-6 and note-5.txt) in the detailed list
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	2	188	pass	before-compact	verify-188-before-compact.png	The left pane shows folder compact-6 (note-6.txt) in compact view; the right pane is in the detailed list
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	2	188	pass	after-compact	verify-188-after-compact.png	Thunar is still running and the left pane shows the parent folder compact-5 (folder compact-6 and note-5.txt) in the detailed list
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	3	188	pass	before-details	verify-188-before-details.png	The left pane shows folder leaf (note-leaf.txt) in the detailed list
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	3	188	pass	after-details	verify-188-after-details.png	Thunar is still running and the left pane shows the parent folder icon-6 (folder leaf and note-6.txt) in icon view
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	4	3	pass	before-icon	verify-3-before-icon.png	Icon view shows folder charlie (delta, one.txt, two.txt, three.txt), with the path bar ending in charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	4	3	pass	after-icon	verify-3-after-icon.png	The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	5	3	pass	before-compact	verify-3-before-compact.png	Compact view shows folder charlie, with the path bar ending in charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	5	3	pass	after-compact	verify-3-after-compact.png	The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	6	3	pass	before-details	verify-3-before-details.png	Details view shows folder charlie as rows, with the path bar ending in charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	6	3	pass	after-details	verify-3-after-details.png	Details view now shows folder bravo, the parent of charlie, after a double-click on the blank space below the rows
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	7	3	pass	before-details-folder	verify-3-before-details-folder.png	Details view shows folder charlie with delta as its first row
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	7	3	pass	after-details-folder	verify-3-after-details-folder.png	A double-click on the delta row opened delta (inside.txt shown) and did not go back up to charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	8	3	pass	before-folder	verify-3-before-folder.png	Icon view shows folder charlie with the delta folder as its first item
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	8	3	pass	after-folder	verify-3-after-folder.png	A double-click on the delta folder opened delta (inside.txt shown), not the parent folder
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	9	3	pass	before-rubber-band	verify-3-before-rubber-band.png	Icon view of folder charlie with nothing selected
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	9	3	pass	after-rubber-band	verify-3-after-rubber-band.png	A drag from blank space selected only the delta folder and left the window on charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	10	3	pass	before-split-right	verify-3-before-split-right.png	Split view with both panes on folder charlie, the right pane active
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	10	3	pass	after-split-right	verify-3-after-split-right.png	Two double-clicks in the right pane took it up twice to alpha: the active right pane shows folder bravo, alpha's only item
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	11	3	pass	before-split-left	verify-3-before-split-left.png	Split view with the left pane active on folder charlie (delta, one.txt, three.txt, two.txt)
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	11	3	pass	after-split-left	verify-3-after-split-left.png	A double-click in the left pane took only that pane up to bravo (it shows folder charlie)
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	12	3	pass	before-root	verify-3-before-root.png	The whole screen: Thunar shows the root folder / in icon view and no other window is open
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	12	3	pass	after-root	verify-3-after-root.png	The whole screen after a double-click on blank space at /: Thunar still shows / and no dialog opened
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	13	3	pass	before-pref	verify-3-before-pref.png	Preferences, Behavior tab: the checkbox Double-click on a blank area to open the parent folder is ticked
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	13	3	pass	after-pref	verify-3-after-pref.png	After Alt+P the checkbox Double-click on a blank area to open the parent folder is unticked (the script asserts xfconf then reads false)
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	14	3	pass	before-off	verify-3-before-off.png	With the checkbox unticked, the same running Thunar shows folder charlie in icon view
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	14	3	pass	after-off	verify-3-after-off.png	With the setting off, a double-click on blank space left the window on folder charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	15	3	pass	before-single	verify-3-before-single.png	Single-click mode, blank double-click turned back on: icon view shows folder charlie with delta first
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	15	3	pass	after-single	verify-3-after-single.png	In single-click mode a double-click on delta left the window on delta (inside.txt), not back on charlie
+8286c8b965f7a1055f1bceaa8be652546f8fd18a	16	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
