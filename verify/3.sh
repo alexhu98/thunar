@@ -197,7 +197,7 @@ xfconf-query -c thunar -p /misc-single-click -n -t bool -s true
 reopen "$WORK/alpha/bravo/charlie" 1
 shot "$WID" before-single "Single-click mode, blank double-click turned back on: icon view shows folder charlie with delta first"
 focus "$WID"
-xdotool mousemove --window "$WID" "$ITEM_X" "$ITEM_Y"
+xdotool mousemove --window "$WID" "$ITEM_X" $((ROW_Y + 30))
 sleep 1
 xdotool click --repeat 2 --delay 80 1
 wait_title "$WID" delta
