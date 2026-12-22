@@ -58,19 +58,19 @@ others() {  # windows other than the main one
   done | grep -v '^$' || true
 }
 
-list_colors() {  # image; the color of every pixel down a blank column of the left pane's file list
+list_colors() {
   convert "$1" -crop "1x$((H - 130))+300+100" +repage -depth 8 txt:- | grep -o '#[0-9A-F]\{6\}'
 }
 
-selected_rows_height() {  # pixel rows in the left pane's file list that have the selection color
+selected_rows_height() {
   import -window "$MAIN" "$WORK/view.png"
   list_colors "$WORK/view.png" | grep -c "$SELECTED_COLOR" || true
 }
 
-row_in_view() {  # what
+row_in_view() {
   local height
   height=$(selected_rows_height)
-  (( height >= 15 )) || fail "$1: the selected row is not in view ($height px of the selection color in the list)"
+  (( height >= 15 && height <= 40 )) || fail "$1: the list shows $height px of the selection color, not the one selected row"
 }
 
 open_thunar "$WORK/start"
@@ -90,6 +90,7 @@ shot "$MAIN" after-file "Thunar now shows folder sub with target.txt selected (s
 pair file "Typed the path to sub/target.txt in the location bar and pressed Enter" "Enter on a file path opens its folder and selects the file instead of launching it" "on start, path to target.txt typed" "on sub, target.txt selected" "$F"
 [[ $(others) == "$BEFORE_OTHERS" ]] || fail "a new window opened after Enter on target.txt: $(others)"
 SELECTED_COLOR=$(list_colors "$SHOTS/after-file.png" | sort | uniq -c | sort -rn | awk 'NR == 2 { print $2 }')
+[[ -n $SELECTED_COLOR ]] || fail "no selection color in the shot after-file"
 row_in_view "Enter on sub/target.txt"
 selected_is target.txt
 
