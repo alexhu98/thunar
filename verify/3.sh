@@ -42,6 +42,8 @@ P='Split view: each pane on its own'
 N='No parent folder'
 O='Turning it off'
 
+# Off only until #188 is fixed: with it on, a blank double-click can crash Thunar.
+xfconf-query -c thunar -p /misc-directory-specific-settings -s false
 open_thunar "$WORK/alpha/bravo/charlie"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" charlie

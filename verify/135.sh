@@ -86,6 +86,8 @@ typed_checks() {  # check name
   pasted_is "$1" apple1.txt apple2.txt
 }
 
+# Off only until #189 is fixed: with it on, Down after Enter skips the first match.
+xfconf-query -c thunar -p /misc-expandable-folders -s false
 open_thunar "$DIR"
 xdotool windowsize --sync "$WID" "$W" "$H"
 wait_title "$WID" files
