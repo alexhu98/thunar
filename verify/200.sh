@@ -12,13 +12,13 @@ echo there > "$DIR/files/there.txt"
 press() {
   focus "$WID"
   xdotool key "$1"
-  sleep 0.5
+  sleep 0.3
 }
 
 type_text() {
   focus "$WID"
-  xdotool type --delay 20 "$1"
-  sleep 1
+  xdotool type --delay 5 "$1"
+  sleep 0.5
 }
 
 running() {
@@ -29,7 +29,7 @@ running() {
 copied_text() {
   focus "$WID"
   xdotool key ctrl+a ctrl+c
-  sleep 0.5
+  sleep 0.3
   xclip -o -selection clipboard 2>/dev/null || true
 }
 
@@ -39,6 +39,15 @@ open_path() {  # path
   xdotool key Return
   wait_title "$WID" "$(basename "$1")"
   press Escape
+}
+
+rename_last() {  # new name
+  press End
+  press F2
+  xdotool key ctrl+a
+  type_text "$1"
+  xdotool key Return
+  sleep 1
 }
 
 finish_typing() {
@@ -90,25 +99,34 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
 
   press ctrl+l
   shot "$WID" "before-rename-$what" "Ctrl+L selected the whole path of the open folder start, and nothing is typed"
-  mv "$DIR/start" "$DIR/start2"
-  wait_title "$WID" start2
-  running "renaming the open folder, with the $label style"
-  shot "$WID" "after-rename-$what" "The open folder is now start2 and the path in the location bar follows it"
-  pair "rename-$what" "Renamed the open folder start to start2" "A path nobody is typing in still follows a rename of the open folder" \
+  first=$WID
+  open_thunar "$DIR"
+  wait_title "$WID" work
+  sleep 0.5
+  rename_last start2
+  [[ -d $DIR/start2 ]] || fail "renaming start in the second window did not rename it on disk"
+  xdotool key ctrl+w
+  WID=$first
+  running "renaming the open folder in another window, with the $label style"
+  focus "$WID"
+  shot "$WID" "after-rename-$what" "The open folder was renamed to start2 in another window and the path in the location bar now ends in start2"
+  pair "rename-$what" "Renamed the open folder start to start2 in a second Thunar window" "A path nobody is typing in still follows a rename of the open folder" \
     "Path of start selected" "Path now ends in start2" "$G"
   text=$(copied_text)
   [[ $text == "$DIR/start2/" ]] || fail "the location bar shows '$text' after start was renamed to start2, with the $label style"
   press Escape
+  open_path "$DIR/files"
   mv "$DIR/start2" "$DIR/start"
-  wait_title "$WID" start
-  sleep 0.5
 done
 
 press ctrl+l
 type_text "$DIR/fil"
-xdotool mousemove --window "$WID" 400 450 click 1
+xdotool mousemove --window "$WID" 256 380 click 1
+sleep 0.7
+xdotool mousemove --window "$WID" 256 330 click 1
 sleep 0.5
+[[ $(copied_text) != "$DIR/fil" ]] || fail "the focus is still in the location entry after clicking in the file list"
 touch "$DIR/fil"
 running "touching the folder whose path was typed, with the focus in the file list"
 shot "$WID" "unfocused-entry" "fil was touched after a click in the file list left its path in the location entry, and Thunar is still running"
-open_path "$DIR/files"
+open_path "$DIR/start"
