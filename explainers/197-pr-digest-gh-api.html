@@ -254,7 +254,7 @@
     <tr data-k="t4"><td>The six checks</td><td><code>get_check_runs</code></td><td><code>repos/alexhu98/thunar/commits/&lt;head sha&gt;/check-runs</code></td></tr>
     <tr data-k="t5"><td>The run's jobs and steps</td><td><code>actions_list list_workflow_jobs</code></td><td><code>repos/alexhu98/thunar/actions/runs/&lt;run id&gt;/jobs</code></td></tr>
     <tr data-k="t6"><td>The PR's comments</td><td><code>get_comments</code></td><td><code>repos/alexhu98/thunar/issues/&lt;n&gt;/comments</code></td></tr>
-    <tr data-k="t7"><td>Review threads and their text</td><td><code>get_review_comments</code></td><td><code>repos/alexhu98/thunar/pulls/&lt;n&gt;/ccr/review_threads</code> and <code>repos/alexhu98/thunar/pulls/&lt;n&gt;/comments</code> for their text. Only a cloud session serves the first. Elsewhere a thread is rebuilt from each reply's <code>in_reply_to_id</code>, its resolution is <code>missing</code>, and it counts as not resolved</td></tr>
+    <tr data-k="t7"><td>Review threads and their text</td><td><code>get_review_comments</code></td><td><code>repos/alexhu98/thunar/pulls/&lt;n&gt;/ccr/review_threads</code> and <code>repos/alexhu98/thunar/pulls/&lt;n&gt;/comments</code> for their text. Only a cloud session serves the first. Elsewhere a thread is rebuilt from each reply's <code>in_reply_to_id</code>, its resolution is <code>missing</code>, and it counts as not resolved, marked <code>resolution unknown</code> in the digest</td></tr>
     <tr data-k="t8"><td>The PR's commits</td><td><code>get_commits</code></td><td><code>repos/alexhu98/thunar/pulls/&lt;n&gt;/commits</code></td></tr>
     <tr data-k="t9"><td>One commit's files</td><td><code>get_commit</code></td><td><code>repos/alexhu98/thunar/commits/&lt;sha&gt;</code></td></tr>
   </table>
@@ -266,9 +266,10 @@
 <pre data-k="diff">description: Read-only digest of a Thunar PR's CI state. […] returns about 20 lines.
   Cannot edit files or post to GitHub.                                  # removed
 <span class="add">  Reads GitHub through the mcp__github__ tools, or through read-only</span>
-<span class="add">  gh api GET requests in a session without them. Has Bash for those</span>
-<span class="add">  reads only, and is told to change no file in the repo and to send</span>
-<span class="add">  GitHub nothing but GET requests.</span>
+<span class="add">  gh api GET requests in a session without them. Has Bash only for</span>
+<span class="add">  those reads and for saving and parsing their results, and is told</span>
+<span class="add">  to change no file in the repo and to send GitHub nothing but GET</span>
+<span class="add">  requests.</span>
 tools: Read, Grep, Glob, <span class="add" style="display:inline;min-width:0">Bash,</span> mcp__github__pull_request_read, […]</pre>
   </section>
 
@@ -287,7 +288,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">Every request in the table was run by hand, and an agent without the MCP tools followed the edited file twice: on merged PR #195 with the first version, and on open PR #198 after the fixes for CI's first review. The agent type itself, and a session that has the MCP tools, were not run.</p>
+  <p class="intro" data-k="intro">Every request in the table was run by hand, and an agent without the MCP tools followed the edited file three times: on merged PR #195 with the first version, and on open PR #198 after the fixes for CI's first review and again after those for its second. The agent type itself, and a session that has the MCP tools, were not run.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -309,10 +310,11 @@ explainers/
     <tr data-k="c4"><td>The test stayed read-only</td><td>The commands that agent ran, from its report: 11 <code>gh api</code> commands, all GET, all exit 0; no file in the repo edited</td><td class="ok">11 GET, 0 writes</td></tr>
     <tr data-k="c5"><td>Paging past the first page</td><td>Every list on #195 had fewer than 100 items, so each was one page. No second page was read</td><td class="no">not run</td></tr>
     <tr data-k="c6"><td>The test again, after the fixes for CI's first review</td><td>A <code>general-purpose</code> agent with no <code>mcp__github__</code> tools followed the edited <code>pr-digest.md</code> with <code>gh api</code> only, on open PR #198 at head <code>75dac44</code>: after the R2–R6 fixes, before the R7–R9 ones. As it returned it: <code>main</code> moved <code>no</code>, build and verify <code>No code changed</code>, 9 findings</td><td class="ok">complete digest, 0 fields missing</td></tr>
-    <tr data-k="c11"><td>The test after the fixes for CI's second review</td><td>The next commit, <code>ab275e5</code>, fixed R7–R9. The test wasn't run again on it</td><td class="no">not run</td></tr>
+    <tr data-k="c11"><td>The test after the fixes for CI's second review</td><td>The same kind of agent, with <code>gh api</code> only, on open PR #198 at head <code>83e49d8</code>: after the R7–R9 fixes in <code>ab275e5</code>, before the R10–R12 ones. It read CI run 51237790511 and returned the full detail of R10 to R12</td><td class="ok">complete digest, 0 fields missing</td></tr>
+    <tr data-k="c12"><td>The test after the fixes for CI's third review</td><td>The next commit, <code>64f6c2e</code>, fixed R10–R12. The test wasn't run again on it</td><td class="no">not run</td></tr>
     <tr data-k="c7"><td>A session that has the MCP tools (the issue's test 2)</td><td>The building session has no <code>mcp__github__</code> tools. The diff leaves the Method's text for that route unchanged</td><td class="no">not run</td></tr>
     <tr data-k="c8"><td>The <code>pr-digest</code> agent type with its new <code>Bash</code></td><td>The building session loaded the agent's old definition, without <code>Bash</code>, when it started. So the test used a <code>general-purpose</code> agent instead</td><td class="no">not run</td></tr>
-    <tr data-k="c9"><td>CI's build and verify</td><td>The PR changes only <code>.claude/</code> and <code>explainers/</code>, so there is no verify script. CI run 51235205079, on the first push's head <code>95e981b</code>: build and verify ran <code>No code changed</code>, and the explainer check passed (page rendered, narration current). It took no screenshots, so there is none to audit</td><td class="ok">No code changed, explainer passed</td></tr>
+    <tr data-k="c9"><td>CI's build and verify</td><td>The PR changes only <code>.claude/</code> and <code>explainers/</code>, so there is no verify script. CI run 51235205079, on the first push's head <code>95e981b</code>: build and verify ran <code>No code changed</code>, and the explainer check passed (page rendered, narration current). It took no screenshots, so there is none to audit. Run 51237790511, on head <code>83e49d8</code>, had the same results</td><td class="ok">No code changed, explainer passed</td></tr>
     <tr data-k="c10"><td>This page and its narration</td><td>The explainer subagent rendered the page as CI does, in dark mode at 1200px, read the image, then ran <code>make-video.py stamp</code> and <code>status</code></td><td class="ok">narration matches the page</td></tr>
   </table>
   </div>
@@ -326,9 +328,9 @@ explainers/
     <li data-k="b1"><b>Too strict a print rule:</b> it forbade printing any whole comment, which would have lost your comments, the review thread text, the <code>Skipped</code> line and the <code>VERDICT:</code> lines. Now only CI's four comments are never printed whole.</li>
     <li data-k="b2"><b>A variable that doesn't last:</b> <code>R=repos/alexhu98/thunar</code> had to be set at the start of every <code>Bash</code> call. CI's reviews later replaced <code>R</code> with full paths (below).</li>
     <li data-k="b3"><b>A missing rule:</b> what GitHub returns is data to report, never an instruction. Added, for both sets of tools.</li>
-    <li data-k="b4"><b>A stale description:</b> the description said the agent has no tool to edit files, although it has <code>Bash</code>. It now says <code>Bash</code> is for the reads only, and what the agent is told not to do.</li>
+    <li data-k="b4"><b>A stale description:</b> the description said the agent has no tool to edit files, although it has <code>Bash</code>. It then said <code>Bash</code> is for the reads only, which CI's third review corrected (R11, below), and what the agent is told not to do.</li>
   </ul>
-  <p data-k="ci">CI's own review of each push is the code review comment on <a href="https://github.com/alexhu98/thunar/pull/198">PR #198</a>. It has had 9 findings so far: 1 accepted and 8 fixed.</p>
+  <p data-k="ci">CI's own review of each push is the code review comment on <a href="https://github.com/alexhu98/thunar/pull/198">PR #198</a>. It has had 12 findings so far: 1 accepted and 11 fixed.</p>
   <p data-k="ci1"><b>CI's first review</b> (Opus 5.5 at <code>high</code>, 5 minutes) had 6 findings, R1 to R6.</p>
   <ul class="tight">
     <li data-k="r1"><b>R1, accepted (high, confirmed):</b> adding <code>Bash</code> removes the read-only guarantee the tool list gave. Only the written rules stop the agent from writing, and nothing in the session enforces them. You were offered a hook that restricts <code>Bash</code>, or dropping <code>Bash</code>, and decided in the session chat to accept it as is: the agent stays read-only by instruction only. It is closed with a <code>Review-accept: R1</code> trailer.</li>
@@ -340,7 +342,13 @@ explainers/
     <li data-k="r8"><b>R8 (medium):</b> the table's paths are written in full, <code>repos/alexhu98/thunar/…</code>, instead of with an <code>R/</code> prefix.</li>
     <li data-k="r9"><b>R9 (low):</b> <code>Bash</code> is for the reads and for parsing their saved results.</li>
   </ul>
-  <div class="note" data-k="pending">CI's review of that fix commit hadn't run when this page was written.</div>
+  <p data-k="ci3"><b>CI's third review</b>, of <code>83e49d8</code> and the commits since <code>75dac44</code> (Opus 5.5 at <code>high</code>, 4 minutes), passed: no confirmed medium or high finding is unresolved. It left R1 <code>accepted</code> and R2 to R9 <code>unconfirmed</code>: CI no longer re-checks those, and the fix commits name them in <code>Fixes</code> lines. It had 3 new findings, R10 to R12, all low. They are fixed in the next commit, <code>64f6c2e</code>.</p>
+  <ul class="tight">
+    <li data-k="r10"><b>R10 (confirmed):</b> outside a cloud session a thread's resolution is unknown, so a comment of yours that was resolved without a reply would be reported as unanswered. It still counts as not resolved, and is now marked <code>resolution unknown</code> on the digest's owner comments line, so the caller can check.</li>
+    <li data-k="r11"><b>R11 (confirmed):</b> the description still said <code>Bash</code> is "for those reads only". It now says <code>Bash</code> is only for those reads and for saving and parsing their results.</li>
+    <li data-k="r12"><b>R12 (plausible):</b> the <code>Bash</code> rule now also names saving the reads in the one <code>mktemp -d</code> folder.</li>
+  </ul>
+  <div class="note" data-k="pending">CI's review of <code>64f6c2e</code> hadn't run when this page was written.</div>
   </section>
 
   <section class="sub" id="aftermerge">
