@@ -764,10 +764,7 @@ static void
 thunar_path_entry_file_changed (ThunarPathEntry *path_entry,
                                 ThunarFile      *file)
 {
-  gboolean has_focus = gtk_widget_is_focus (GTK_WIDGET (path_entry));
-
-  if ((has_focus && path_entry->current_folder != file)
-      || (!has_focus && g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), path_entry->current_file_text) != 0))
+  if (g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), path_entry->current_file_text) != 0)
     {
       thunar_path_entry_changed (GTK_EDITABLE (path_entry));
       thunar_path_entry_update_icon (path_entry);

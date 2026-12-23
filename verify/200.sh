@@ -56,7 +56,7 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
   if [[ $style == ThunarLocationButtons ]]; then what=buttons label='path bar'; else what=entry label='location entry'; fi
   G="Location bar style: $label"
   DIR=$(realpath "$WORK")/$what
-  mkdir -p "$DIR/start" "$DIR/fil" "$DIR/files"
+  mkdir -p "$DIR/start" "$DIR/fil" "$DIR/files" "$HOME/fil"
   echo here > "$DIR/start/here.txt"
   echo there > "$DIR/files/there.txt"
   xfconf-query -c thunar -p /last-location-bar -s "$style"
@@ -96,17 +96,29 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
   mv "$DIR/fil2" "$DIR/fil"
   open_path "$DIR/start"
 
+  press ctrl+l
+  type_text "~/fil/"
+  touch "$HOME/fil"
+  running "touching the folder whose path is typed as ~/fil/, with the $label style"
+  text=$(copied_text)
+  [[ $text == "~/fil/" ]] || fail "touching ~/fil changed the typed path from '~/fil/' to '$text', with the $label style"
+  open_path "$DIR/start"
+
   if [[ $what == entry ]]; then
     press ctrl+l
     type_text "$DIR/fil"
-    xdotool mousemove --window "$WID" 256 380 click 1
+    eval "$(xdotool getwindowgeometry --shell "$WID")"
+    xdotool mousemove --window "$WID" $((WIDTH * 2 / 5)) $((HEIGHT - 100)) click 1
     sleep 0.7
-    xdotool mousemove --window "$WID" 256 330 click 1
+    xdotool mousemove --window "$WID" $((WIDTH * 2 / 5)) $((HEIGHT - 150)) click 1
     sleep 0.5
     [[ $(copied_text) != "$DIR/fil" ]] || fail "the focus is still in the location entry after clicking in the file list"
     touch "$DIR/fil"
     running "touching the folder whose path was typed, with the focus in the file list"
-    shot "$WID" "unfocused-entry" "fil was touched after a click in the file list left its path in the location entry, and Thunar is still running"
+    shot "$WID" "unfocused-entry" "fil was touched with the focus in the file list: Thunar is still running and the location entry still shows the typed path, ending in fil"
+    xdotool mousemove --window "$WID" $((WIDTH * 5 / 8)) 45 click 1
+    text=$(copied_text)
+    [[ $text == "$DIR/fil" ]] || fail "touching fil with the focus in the file list changed the typed path to '$text'"
     open_path "$DIR/start"
   fi
 
