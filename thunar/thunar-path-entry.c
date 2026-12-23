@@ -1379,7 +1379,8 @@ thunar_path_entry_set_current_file (ThunarPathEntry *path_entry,
   g_free (text);
 
   /* setup the entry text */
-  if (path_entry->has_completion || g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), unescaped) != 0)
+  if (!gtk_widget_is_focus (GTK_WIDGET (path_entry)) || path_entry->has_completion
+      || g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), unescaped) != 0)
     {
       gtk_entry_set_text (GTK_ENTRY (path_entry), unescaped);
       gtk_editable_set_position (GTK_EDITABLE (path_entry), -1);

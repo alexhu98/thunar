@@ -17,6 +17,18 @@ press() {
   sleep 0.5
 }
 
+is_location_entry() {
+  local text
+  focus "$WID"
+  xdotool mousemove --window "$WID" 400 45 click 1
+  sleep 0.3
+  xdotool key ctrl+a ctrl+c
+  sleep 0.5
+  text=$(xclip -o -selection clipboard 2>/dev/null) || true
+  [[ $text == "$DIR/" ]] || fail "a click in the location bar and Ctrl+A Ctrl+C copied '$text', expected '$DIR/': it is not a location entry"
+  press Escape
+}
+
 type_path() {  # path
   focus "$WID"
   xdotool type --delay 5 "$1"
@@ -32,15 +44,15 @@ search() {  # query
   sleep 2
 }
 
-open_thunar "$DIR"
-wait_title "$WID" files
-sleep 0.5
-
 for style in ThunarLocationButtons ThunarLocationEntry; do
   if [[ $style == ThunarLocationButtons ]]; then what=buttons label='path bar'; else what=entry label='location entry'; fi
   G="Location bar style: $label"
   xfconf-query -c thunar -p /last-location-bar -s "$style"
   sleep 1
+  open_thunar "$DIR"
+  wait_title "$WID" files
+  sleep 0.5
+  [[ $what == buttons ]] || is_location_entry
 
   search apple
   shot "$WID" "before-search-$what" "A search for apple is open in files, with the $label style"
