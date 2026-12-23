@@ -1,0 +1,10 @@
+sha	num	test	result	shot	file	proves
+7a71ce046c9d834681ab51b7d552a372488a31af	1	135	pass	before-enter	verify-135-before-enter.png	Searching files for apple lists apple1.txt and apple2.txt, with the focus in the search box and no file selected
+7a71ce046c9d834681ab51b7d552a372488a31af	1	135	pass	after-enter	verify-135-after-enter.png	After Enter, Down in the search box, apple1.txt, the first match, is selected in the result list and the search still shows both matches
+7a71ce046c9d834681ab51b7d552a372488a31af	2	135	pass	buttons-bar	verify-135-buttons-bar.png	With the path-buttons location bar, after Ctrl+L, Ctrl+F, apple and Enter, the search box still shows Search: apple above the two apple results
+7a71ce046c9d834681ab51b7d552a372488a31af	3	189	pass	before-search-down	verify-189-before-search-down.png	Searching files for apple lists apple1.txt and apple2.txt; Enter moved the focus to the results and nothing is selected
+7a71ce046c9d834681ab51b7d552a372488a31af	3	189	pass	after-search-down	verify-189-after-search-down.png	Down selected apple1.txt, the first match, not apple2.txt; the search is still open
+7a71ce046c9d834681ab51b7d552a372488a31af	4	189	pass	before-blank-down	verify-189-before-blank-down.png	Home and Down selected apple1.txt in the left pane, then a click on blank space cleared the selection: no row is selected
+7a71ce046c9d834681ab51b7d552a372488a31af	4	189	pass	after-blank-down	verify-189-after-blank-down.png	Down selected apple1.txt, the file at the cursor, instead of apple2.txt below it
+7a71ce046c9d834681ab51b7d552a372488a31af	5	189	pass	expanded-child	verify-189-expanded-child.png	In the expanded folder adir, Down after a blank-space click selected inner.txt, the row the cursor was on
+7a71ce046c9d834681ab51b7d552a372488a31af	6	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
