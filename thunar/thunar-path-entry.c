@@ -105,6 +105,9 @@ thunar_path_entry_activate (GtkEntry *entry);
 static void
 thunar_path_entry_changed (GtkEditable *editable);
 static void
+thunar_path_entry_file_changed (ThunarPathEntry *path_entry,
+                                ThunarFile      *file);
+static void
 thunar_path_entry_update_icon (ThunarPathEntry *path_entry);
 static void
 thunar_path_entry_do_insert_text (GtkEditable *editable,
@@ -323,7 +326,7 @@ thunar_path_entry_finalize (GObject *object)
   /* release the current-file reference */
   if (G_LIKELY (path_entry->current_file != NULL))
     {
-      g_signal_handlers_disconnect_by_func (G_OBJECT (path_entry->current_file), thunar_path_entry_set_current_file, path_entry);
+      g_signal_handlers_disconnect_by_func (G_OBJECT (path_entry->current_file), thunar_path_entry_file_changed, path_entry);
       g_object_unref (G_OBJECT (path_entry->current_file));
     }
 
@@ -723,14 +726,14 @@ thunar_path_entry_changed (GtkEditable *editable)
     {
       if (G_UNLIKELY (path_entry->current_file != NULL))
         {
-          g_signal_handlers_disconnect_by_func (G_OBJECT (path_entry->current_file), thunar_path_entry_set_current_file, path_entry);
+          g_signal_handlers_disconnect_by_func (G_OBJECT (path_entry->current_file), thunar_path_entry_file_changed, path_entry);
           g_object_unref (G_OBJECT (path_entry->current_file));
         }
       path_entry->current_file = current_file;
       if (G_UNLIKELY (current_file != NULL))
         {
           g_object_ref (G_OBJECT (current_file));
-          g_signal_connect_swapped (G_OBJECT (current_file), "changed", G_CALLBACK (thunar_path_entry_set_current_file), path_entry);
+          g_signal_connect_swapped (G_OBJECT (current_file), "changed", G_CALLBACK (thunar_path_entry_file_changed), path_entry);
         }
       g_object_notify (G_OBJECT (path_entry), "current-file");
 
@@ -751,6 +754,22 @@ thunar_path_entry_changed (GtkEditable *editable)
   if (G_LIKELY (file_path != NULL))
     g_object_unref (file_path);
 }
+
+
+
+static void
+thunar_path_entry_file_changed (ThunarPathEntry *path_entry,
+                                ThunarFile      *file)
+{
+  if (gtk_widget_is_focus (GTK_WIDGET (path_entry)) && path_entry->current_folder != file)
+    {
+      thunar_path_entry_changed (GTK_EDITABLE (path_entry));
+      thunar_path_entry_update_icon (path_entry);
+    }
+  else
+    thunar_path_entry_set_current_file (path_entry, file);
+}
+
 
 
 static void
