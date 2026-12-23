@@ -90,19 +90,19 @@ keys Return Up
 selected_is search-up apple1.txt
 
 deselect
-keys Home Down
-deselect
-shot "$WID" before-blank-down "The cursor is on apple1.txt in the left pane and a click on blank space cleared the selection, so no row is selected"
-keys Down
-shot "$WID" after-blank-down "Down selected apple1.txt, the file at the cursor, instead of apple2.txt below it"
-pair blank-down "Selected apple1.txt, clicked blank space, then pressed Down" "With nothing selected, Down selects the file at the cursor" "nothing selected, cursor on apple1.txt" "apple1.txt selected" "$G"
-selected_is blank-down apple1.txt
-
-deselect
 keys Home Down Down
 deselect
 keys Up
 selected_is blank-up apple2.txt
+
+deselect
+keys Home Down
+deselect
+shot "$WID" before-blank-down "Home and Down selected apple1.txt in the left pane, then a click on blank space cleared the selection: no row is selected"
+keys Down
+shot "$WID" after-blank-down "Down selected apple1.txt, the file at the cursor, instead of apple2.txt below it"
+pair blank-down "Selected apple1.txt, clicked blank space, then pressed Down" "With nothing selected, Down selects the file at the cursor" "nothing selected, cursor on apple1.txt" "apple1.txt selected" "$G"
+selected_is blank-down apple1.txt
 
 deselect
 keys Home Down
