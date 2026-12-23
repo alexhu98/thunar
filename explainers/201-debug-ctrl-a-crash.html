@@ -243,7 +243,7 @@ explainers/
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
     <tr data-k="before"><td>The crash happens without the fix</td><td><code>.github/scripts/verify-proof.sh run 21 135 174</code> on the debug build of <code>main</code>. Tests 21, 135 and 174 each log a segmentation fault. The smoke test passes.</td><td class="ok">3 of 3 crash</td></tr>
     <tr data-k="after"><td>The fix stops it</td><td>The same command on the debug build with the fix: the smoke test in 13 s, 174 in 49 s, 135 in 70 s and 21 in 73 s</td><td class="ok">4 of 4 pass</td></tr>
-    <tr data-k="all"><td>Every test on a debug build</td><td>Every <code>verify/</code> test and the smoke test, 54 in all, on the debug build with the fix</td><td class="open">running</td></tr>
+    <tr data-k="all"><td>Every test on a debug build</td><td><code>.github/scripts/verify-proof.sh run</code> on the debug build with the fix: all 53 <code>verify/</code> tests and the smoke test, in 642 s. No log has a segmentation fault.</td><td class="ok">54 of 54 pass</td></tr>
     <tr data-k="same"><td>The packages don't change</td><td>The changed file from <code>main</code> and from this branch, each compiled with the package build's own flags, minus debug info and link-time optimization. SHA-256 of both: <code>b7c75343a414…</code></td><td class="ok">identical</td></tr>
     <tr data-k="control"><td>That comparison can see the fix</td><td>The same, but with the checks turned on (<code>-UNDEBUG</code>)</td><td class="ok">they differ</td></tr>
     <tr data-k="package"><td>The package build and its tests</td><td>Not run in the building session. CI runs them on the PR.</td><td class="no">not run here</td></tr>
@@ -263,7 +263,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>Every test on <code>main</code>, with the packages</td><td>CI runs them all on each push to <code>main</code></td><td class="open">the merge</td></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code> itself</td><td>CI runs them all on the PR's last commit before the merge, but on <code>main</code> only once the merge is pushed there</td><td class="open">the merge</td></tr>
   </table>
   </div>
   </section>
