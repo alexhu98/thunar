@@ -1,7 +1,7 @@
 ---
 name: pr-digest
-description: Read-only digest of a Thunar PR's CI state. Given a PR number, and optionally the last digest's head SHA and highest finding ID, reads CI's PR comments, checks and the owner's comments and returns about 20 lines. Cannot edit files or post to GitHub.
-tools: Read, Grep, Glob, mcp__github__pull_request_read, mcp__github__issue_read, mcp__github__list_commits, mcp__github__get_commit, mcp__github__actions_list
+description: Read-only digest of a Thunar PR's CI state. Given a PR number, and optionally the last digest's head SHA and highest finding ID, reads CI's PR comments, checks and the owner's comments and returns about 20 lines. Reads GitHub through the `mcp__github__` tools, or through read-only `gh api` GET requests in a session without them. Has no tool to edit files, and is told to send GitHub nothing but GET requests.
+tools: Read, Grep, Glob, Bash, mcp__github__pull_request_read, mcp__github__issue_read, mcp__github__list_commits, mcp__github__get_commit, mcp__github__actions_list
 model: inherit
 effort: medium
 color: green
@@ -19,6 +19,33 @@ never fix anything you find.
 - `detail` (optional): finding IDs the caller needs in full, to fix them. Below the digest, give each one's
   `summary` and `detail` from the review state and, when it has one, the text of its review thread (the suggested
   change and its failure scenario).
+
+## Reading GitHub
+
+Use the `mcp__github__` tools when you have them. The Method below names its reads by those tools. When you don't
+have them, make the same reads with `gh api` in `Bash`, with `R=repos/alexhu98/thunar`:
+
+| Read | `gh api` |
+| --- | --- |
+| `pull_request_read get` | `$R/pulls/<n>` (`merged`, `state`, `head.sha`, `base.ref`, `mergeable_state`, `title`) |
+| `list_commits` on `main`, `perPage: 1` | `"$R/commits?sha=main&per_page=1"` |
+| whether the head contains `main` | `$R/compare/main...<head sha>`: `main` moved is `no` only when `behind_by` is 0 |
+| `get_check_runs` | `"$R/commits/<head sha>/check-runs?per_page=100&page=N"` (`.check_runs[]`: `name`, `status`, `conclusion`, `details_url`) |
+| `actions_list list_workflow_jobs` | `"$R/actions/runs/<run id>/jobs?per_page=100&page=N"` (`.jobs[]`: `name`, `conclusion`, and each of `steps[]`) |
+| `get_comments` | `"$R/issues/<n>/comments?per_page=100&page=N"` |
+| `get_review_comments` | `$R/pulls/<n>/ccr/review_threads` (`resolved`, `path`, `comment_ids`) and `"$R/pulls/<n>/comments?per_page=100&page=N"` for their text |
+| `get_commits` | `"$R/pulls/<n>/commits?per_page=100&page=N"` |
+| `get_commit` | `$R/commits/<sha>` (`.files[].filename`) |
+
+- `Bash` is for these reads only. Every `gh api` call is a GET of one of the paths above: never `-X`, `--method`,
+  `-f`, `-F`, `--field`, `--raw-field` or `--input`, which send a write, and never `gh pr`, `gh issue` or
+  GraphQL, which this session refuses. Run no `git` command that changes the repo, and write no file inside it.
+- Page with `per_page=100&page=N` from 1 until a page has fewer than 100 items. Never use `--paginate`, which can
+  stop silently after the first page.
+- Save each result to a file in a `mktemp -d` folder, which is outside the repo, and print only what you need with
+  `--jq` or `jq`: IDs, authors, lengths and the hidden markers, never a whole comment body. Parse the markers'
+  JSON with `jq` (`fromjson`) from those files.
+- A read that fails is `missing`, as in the last line of this file. Don't retry it with another command.
 
 ## Method
 
