@@ -1,0 +1,139 @@
+sha	num	test	result	shot	file	proves
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	118	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	120	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	123	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	124	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	126	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	128	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	129	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	132	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	133	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	1	135	pass	before-enter	verify-135-before-enter.png	Searching files for apple lists apple1.txt and apple2.txt, with the focus in the search box and no file selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	1	135	pass	after-enter	verify-135-after-enter.png	After Enter, Down in the search box, apple1.txt, the first match, is selected in the result list and the search still shows both matches
+973ca15af4c41f554ec7b79c59417fadcdd82a02	2	135	pass	buttons-bar	verify-135-buttons-bar.png	With the path-buttons location bar, after Ctrl+L, Ctrl+F, apple and Enter, the search box still shows Search: apple above the two apple results
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	14	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	140	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	143	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	144	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	3	149	pass	before-subfolders	verify-149-before-subfolders.png	Ctrl+Shift+F in top with the global default Always: the Include subfolders toggle is released and only match-top.txt is listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	3	149	pass	after-subfolders	verify-149-after-subfolders.png	Ctrl+F in top: the Include subfolders toggle is pressed and both match-top.txt and sub/match-sub.txt are listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	4	149	pass	before-folder	verify-149-before-folder.png	Folder top with no search running, listing match-top.txt and the sub folder; Ctrl+F saved Include subfolders on for it
+973ca15af4c41f554ec7b79c59417fadcdd82a02	4	149	pass	after-folder	verify-149-after-folder.png	Ctrl+Shift+F in top still searches only the current folder: the Include subfolders toggle is released and only match-top.txt is listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	5	149	pass	before-toolbar	verify-149-before-toolbar.png	Folder top with no search running, listing match-top.txt and the sub folder; Ctrl+Shift+F saved Include subfolders off for it
+973ca15af4c41f554ec7b79c59417fadcdd82a02	5	149	pass	after-toolbar	verify-149-after-toolbar.png	The toolbar Search button in top opens with the saved choice, not the global Always: the toggle is released and only match-top.txt is listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	6	149	pass	go-menu	verify-149-go-menu.png	The Go menu lists Search in Subfolders... with Ctrl+F above Search for Files... with Ctrl+Shift+F
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	15	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	150	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	155	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	157	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	159	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	16	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	161	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	163	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	7	165	pass	before-select	verify-165-before-select.png	Ctrl+Shift+F search for match in top, then Down: the entry reads Search: match, the Include subfolders toggle is released and only match-top.txt is listed, selected in the file list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	7	165	pass	after-select	verify-165-after-select.png	Ctrl+F during that search: the search stays open, the entry still reads Search: match with only match selected, the toggle is pressed and match-top.txt and deep/match-deep.txt are listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	8	165	pass	before-folder	verify-165-before-folder.png	Typed new over the selected term, then Down: the entry reads Search: new, the toggle is pressed and new-top.txt and deep/new-deep.txt are listed, the first one selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	8	165	pass	after-folder	verify-165-after-folder.png	Ctrl+Shift+F during the Ctrl+F search: the entry still reads Search: new with new selected, the toggle is released and only new-top.txt is listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	9	167	pass	before-unselect-search	verify-167-before-unselect-search.png	Searching files for apple lists apple1.txt and apple2.txt, the focus is in the file list and apple2.txt is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	9	167	pass	after-unselect-search	verify-167-after-unselect-search.png	The first Esc cleared the selection and kept the search: the search box still reads Search: apple, only apple1.txt and apple2.txt are listed and no row is highlighted
+973ca15af4c41f554ec7b79c59417fadcdd82a02	10	167	pass	before-end	verify-167-before-end.png	After the first Esc the search for apple is still open with apple1.txt and apple2.txt listed, the focus in the file list and nothing selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	10	167	pass	after-end	verify-167-after-end.png	The second Esc ended the search: the search box is gone, the Search button is released and files lists apple1.txt, apple2.txt and banana.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	11	167	pass	before-unselect	verify-167-before-unselect.png	No search open: files lists all three files and apple2.txt is selected (status bar: "apple2.txt" selected)
+973ca15af4c41f554ec7b79c59417fadcdd82a02	11	167	pass	after-unselect	verify-167-after-unselect.png	Esc with no search open cleared the selection: no row is highlighted and the status bar shows the folder's 3 items
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	169	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	17	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	12	171	pass	before-end	verify-171-before-end.png	Split view, both panes in the detailed list: after the first Esc the left pane's search for apple is still open with apple1.txt and apple2.txt listed and nothing selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	12	171	pass	after-end	verify-171-after-end.png	The second Esc ended the left pane's search: the search box is gone and the left pane lists apple1.txt, apple2.txt and banana.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	13	171	pass	before-end-switched	verify-171-before-end-switched.png	After switching to the right pane and back, the first Esc kept the left pane's search for apple open with apple1.txt and apple2.txt listed and nothing selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	13	171	pass	after-end-switched	verify-171-after-end-switched.png	After the pane switch the second Esc still ended the left pane's search: the search box is gone and all three files are listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	14	172	pass	two-detailed-panes	verify-172-two-detailed-panes.png	With no setting changed by the test, a new window opens with two panes, both in the detailed list view
+973ca15af4c41f554ec7b79c59417fadcdd82a02	15	172	pass	panes-apart	verify-172-panes-apart.png	The two panes are independent: the left one shows folder left with in-left.txt, the right one folder right with in-right.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	16	174	pass	before-search-down	verify-174-before-search-down.png	Split view, detailed list: the left pane's search for apple lists apple1.txt and apple2.txt, the focus is in the search box and no file is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	16	174	pass	after-search-down	verify-174-after-search-down.png	After Down in the search box the search for apple is still open and the first result, apple1.txt, is selected in the left pane's file list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	17	174	pass	search-from-path	verify-174-search-from-path.png	After Ctrl+L, Ctrl+F, apple and Down, the search box still shows apple and apple1.txt is selected in the left pane's file list, which lists only apple1.txt and apple2.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	175	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	178	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	18	180	pass	before-ctrl-f	verify-180-before-ctrl-f.png	Split view, detailed lists: the left pane searches for match with Include subfolders on, listing match-top.txt and match-deep.txt, and the focus is in the search box
+973ca15af4c41f554ec7b79c59417fadcdd82a02	18	180	pass	after-ctrl-f	verify-180-after-ctrl-f.png	After Ctrl+F in the search box the search is closed: the path buttons are back and the left pane lists deep, match-top.txt and other.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	19	180	pass	before-ctrl-shift-f	verify-180-before-ctrl-shift-f.png	Split view: the right pane searches for match in the current folder only, listing match-top.txt, and the focus is in the search box; the left pane lists top normally
+973ca15af4c41f554ec7b79c59417fadcdd82a02	19	180	pass	after-ctrl-shift-f	verify-180-after-ctrl-shift-f.png	After Ctrl+Shift+F in the search box the right pane's search is closed: the path buttons are back and both panes list deep, match-top.txt and other.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	184	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	20	185	pass	clip-one-path	verify-185-clip-one-path.png	A window showing the clipboard after Ctrl+Shift+C with apple.txt selected: one line, the full path /home/runner/work/_temp/verify-proof/run/185/work/files/apple.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	21	185	pass	before-resort	verify-185-before-resort.png	Split view, detailed list sorted by Name ascending: the left pane lists apple.txt, banana.txt, cherry.txt and my file.txt, all four selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	21	185	pass	after-resort	verify-185-after-resort.png	The same left pane now sorted by Name descending: my file.txt, cherry.txt, banana.txt, apple.txt, all four still selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	22	185	pass	clip-paths-asc	verify-185-clip-paths-asc.png	A window showing the clipboard after Ctrl+Shift+C with all four files selected: their full paths on four lines, apple.txt, banana.txt, cherry.txt, my file.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	23	185	pass	clip-names-asc	verify-185-clip-names-asc.png	A window showing the clipboard after Ctrl+Alt+C with all four files selected: only their names on four lines, apple.txt, banana.txt, cherry.txt, my file.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	24	185	pass	clip-paths-desc	verify-185-clip-paths-desc.png	A window showing the clipboard after re-sorting by Name descending and pressing Ctrl+Shift+C: the four full paths in the new order, my file.txt first, apple.txt last
+973ca15af4c41f554ec7b79c59417fadcdd82a02	25	185	pass	launcher	verify-185-launcher.png	The left pane lists the trusted launcher app.desktop under its Name, My Launcher, and it is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	26	185	pass	clip-launcher-name	verify-185-clip-launcher-name.png	A window showing the clipboard after Ctrl+Alt+C on the launcher shown as My Launcher: one line, its file name app.desktop
+973ca15af4c41f554ec7b79c59417fadcdd82a02	27	188	pass	before-icon	verify-188-before-icon.png	The left pane shows folder icon-6 (note-6.txt and folder leaf) in icon view; the right pane is in the detailed list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	27	188	pass	after-icon	verify-188-after-icon.png	Thunar is still running and the left pane shows the parent folder icon-5 (folder icon-6 and note-5.txt) in the detailed list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	28	188	pass	before-compact	verify-188-before-compact.png	The left pane shows folder compact-6 (note-6.txt) in compact view; the right pane is in the detailed list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	28	188	pass	after-compact	verify-188-after-compact.png	Thunar is still running and the left pane shows the parent folder compact-5 (folder compact-6 and note-5.txt) in the detailed list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	29	188	pass	before-details	verify-188-before-details.png	The left pane shows folder leaf (note-leaf.txt) in the detailed list
+973ca15af4c41f554ec7b79c59417fadcdd82a02	29	188	pass	after-details	verify-188-after-details.png	Thunar is still running and the left pane shows the parent folder icon-6 (folder leaf and note-6.txt) in icon view
+973ca15af4c41f554ec7b79c59417fadcdd82a02	30	189	pass	before-search-down	verify-189-before-search-down.png	Searching files for apple lists apple1.txt and apple2.txt; Enter moved the focus to the results and nothing is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	30	189	pass	after-search-down	verify-189-after-search-down.png	Down selected apple1.txt, the first match, not apple2.txt; the search is still open
+973ca15af4c41f554ec7b79c59417fadcdd82a02	31	189	pass	before-blank-down	verify-189-before-blank-down.png	Home and Down selected apple1.txt in the left pane, then a click on blank space cleared the selection: no row is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	31	189	pass	after-blank-down	verify-189-after-blank-down.png	Down selected apple1.txt, the file at the cursor, instead of apple2.txt below it
+973ca15af4c41f554ec7b79c59417fadcdd82a02	32	189	pass	expanded-child	verify-189-expanded-child.png	In the expanded folder adir, Down after a blank-space click selected inner.txt, the row the cursor was on
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	19	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	33	190	pass	before-search-buttons	verify-190-before-search-buttons.png	A search for apple is open in files, with the path bar style
+973ca15af4c41f554ec7b79c59417fadcdd82a02	33	190	pass	after-search-buttons	verify-190-after-search-buttons.png	Ctrl+L ended the search and the whole path of files is selected in the location bar
+973ca15af4c41f554ec7b79c59417fadcdd82a02	34	190	pass	opened-buttons	verify-190-opened-buttons.png	The path typed after Ctrl+L replaced the old one, so Enter opened target
+973ca15af4c41f554ec7b79c59417fadcdd82a02	35	190	pass	before-change-buttons	verify-190-before-change-buttons.png	Ctrl+L without a search: the whole path of files is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	35	190	pass	after-change-buttons	verify-190-after-change-buttons.png	files changed on disk (new-buttons.txt appeared) and its whole path is still selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	36	190	pass	before-search-entry	verify-190-before-search-entry.png	A search for apple is open in files, with the location entry style
+973ca15af4c41f554ec7b79c59417fadcdd82a02	36	190	pass	after-search-entry	verify-190-after-search-entry.png	Ctrl+L ended the search and the whole path of files is selected in the location bar
+973ca15af4c41f554ec7b79c59417fadcdd82a02	37	190	pass	opened-entry	verify-190-opened-entry.png	The path typed after Ctrl+L replaced the old one, so Enter opened target
+973ca15af4c41f554ec7b79c59417fadcdd82a02	38	190	pass	before-change-entry	verify-190-before-change-entry.png	Ctrl+L without a search: the whole path of files is selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	38	190	pass	after-change-entry	verify-190-after-change-entry.png	files changed on disk (new-entry.txt appeared) and its whole path is still selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	39	21	pass	before-off	verify-21-before-off.png	Searching top for match with the global default (Always): the Include subfolders toggle is pressed and both match-top.txt and sub/match-sub.txt are listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	39	21	pass	after-off	verify-21-after-off.png	With the Include subfolders toggle released, the same search in top lists only match-top.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	40	21	pass	other-default	verify-21-other-default.png	Searching another folder, other, still follows the global default: the toggle is pressed and match-other.txt and deep/match-deep.txt are both listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	41	21	pass	before-reopen	verify-21-before-reopen.png	Back in folder top with no search running (match-top.txt and the sub folder)
+973ca15af4c41f554ec7b79c59417fadcdd82a02	41	21	pass	after-reopen	verify-21-after-reopen.png	A new search in top comes back with the toggle released and lists only match-top.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	42	21	pass	before-clear	verify-21-before-clear.png	The whole screen: folder top with its saved choice off, and the View menu open, listing Clear Saved Folder View Settings
+973ca15af4c41f554ec7b79c59417fadcdd82a02	42	21	pass	after-clear	verify-21-after-clear.png	After Clear Saved Folder View Settings, a search in top follows the global default again: the toggle is pressed and both files are listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	43	21	pass	before-typed	verify-21-before-typed.png	Search: match typed by hand into the location bar of top runs the search with the Include subfolders toggle pressed, listing both match-top.txt and sub/match-sub.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	43	21	pass	after-typed	verify-21-after-typed.png	Clicking the toggle re-runs the hand-typed search in top without subfolders: only match-top.txt is listed
+973ca15af4c41f554ec7b79c59417fadcdd82a02	44	22	pass	before-exclude	verify-22-before-exclude.png	Searching files for - lists only the two names with a dash: a-b.txt and draft-report.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	44	22	pass	after-exclude	verify-22-after-exclude.png	Searching files for !- lists only the names without a dash: ab.txt, report.txt and bang!name.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	45	22	pass	before-report	verify-22-before-report.png	Searching files for report lists both draft-report.txt and report.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	45	22	pass	after-report	verify-22-after-report.png	Searching files for report !draft lists only report.txt
+973ca15af4c41f554ec7b79c59417fadcdd82a02	46	22	pass	literal	verify-22-literal.png	Searching files for \!name lists only bang!name.txt: an escaped ! is searched as literal text
+973ca15af4c41f554ec7b79c59417fadcdd82a02	47	3	pass	before-icon	verify-3-before-icon.png	Icon view shows folder charlie (delta, one.txt, two.txt, three.txt), with the path bar ending in charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	47	3	pass	after-icon	verify-3-after-icon.png	The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space
+973ca15af4c41f554ec7b79c59417fadcdd82a02	48	3	pass	before-compact	verify-3-before-compact.png	Compact view shows folder charlie, with the path bar ending in charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	48	3	pass	after-compact	verify-3-after-compact.png	The left pane now shows folder bravo, the parent of charlie, after a double-click on blank space
+973ca15af4c41f554ec7b79c59417fadcdd82a02	49	3	pass	before-details	verify-3-before-details.png	Details view shows folder charlie as rows, with the path bar ending in charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	49	3	pass	after-details	verify-3-after-details.png	Details view now shows folder bravo, the parent of charlie, after a double-click on the blank space below the rows
+973ca15af4c41f554ec7b79c59417fadcdd82a02	50	3	pass	before-details-folder	verify-3-before-details-folder.png	Details view shows folder charlie with delta as its first row
+973ca15af4c41f554ec7b79c59417fadcdd82a02	50	3	pass	after-details-folder	verify-3-after-details-folder.png	A double-click on the delta row opened delta (inside.txt shown) and did not go back up to charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	51	3	pass	before-folder	verify-3-before-folder.png	Icon view shows folder charlie with the delta folder as its first item
+973ca15af4c41f554ec7b79c59417fadcdd82a02	51	3	pass	after-folder	verify-3-after-folder.png	A double-click on the delta folder opened delta (inside.txt shown), not the parent folder
+973ca15af4c41f554ec7b79c59417fadcdd82a02	52	3	pass	before-rubber-band	verify-3-before-rubber-band.png	Icon view of folder charlie with nothing selected
+973ca15af4c41f554ec7b79c59417fadcdd82a02	52	3	pass	after-rubber-band	verify-3-after-rubber-band.png	A drag from blank space selected only the delta folder and left the window on charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	53	3	pass	before-split-right	verify-3-before-split-right.png	Split view with both panes on folder charlie, the right pane active
+973ca15af4c41f554ec7b79c59417fadcdd82a02	53	3	pass	after-split-right	verify-3-after-split-right.png	Two double-clicks in the right pane took it up twice to alpha: the active right pane shows folder bravo, alpha's only item
+973ca15af4c41f554ec7b79c59417fadcdd82a02	54	3	pass	before-split-left	verify-3-before-split-left.png	Split view with the left pane active on folder charlie (delta, one.txt, three.txt, two.txt)
+973ca15af4c41f554ec7b79c59417fadcdd82a02	54	3	pass	after-split-left	verify-3-after-split-left.png	A double-click in the left pane took only that pane up to bravo (it shows folder charlie)
+973ca15af4c41f554ec7b79c59417fadcdd82a02	55	3	pass	before-root	verify-3-before-root.png	The whole screen: Thunar shows the root folder / in icon view and no other window is open
+973ca15af4c41f554ec7b79c59417fadcdd82a02	55	3	pass	after-root	verify-3-after-root.png	The whole screen after a double-click on blank space at /: Thunar still shows / and no dialog opened
+973ca15af4c41f554ec7b79c59417fadcdd82a02	56	3	pass	before-pref	verify-3-before-pref.png	Preferences, Behavior tab: the checkbox Double-click on a blank area to open the parent folder is ticked
+973ca15af4c41f554ec7b79c59417fadcdd82a02	56	3	pass	after-pref	verify-3-after-pref.png	After Alt+P the checkbox Double-click on a blank area to open the parent folder is unticked (the script asserts xfconf then reads false)
+973ca15af4c41f554ec7b79c59417fadcdd82a02	57	3	pass	before-off	verify-3-before-off.png	With the checkbox unticked, the same running Thunar shows folder charlie in icon view
+973ca15af4c41f554ec7b79c59417fadcdd82a02	57	3	pass	after-off	verify-3-after-off.png	With the setting off, a double-click on blank space left the window on folder charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	58	3	pass	before-single	verify-3-before-single.png	Single-click mode, blank double-click turned back on: icon view shows folder charlie with delta first
+973ca15af4c41f554ec7b79c59417fadcdd82a02	58	3	pass	after-single	verify-3-after-single.png	In single-click mode a double-click on delta left the window on delta (inside.txt), not back on charlie
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	4	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	40	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	49	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	5	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	68	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	74	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	89	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	93	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	95	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	-	96	pass	-	-	-
+973ca15af4c41f554ec7b79c59417fadcdd82a02	59	smoke	pass	window	verify-smoke-window.png	Thunar is still running 10 s after launch, with its window open on a folder of 2 folders and a file
