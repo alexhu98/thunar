@@ -263,7 +263,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran the local checks in its cloud container on December 22, 2026 (Pacific time). Those marked “debug build” ran a Thunar compiled for debugging, not the packages. The full test run came before the fixes for CI's first review. Five tests were run again after them, and CI runs every test before the merge.</p>
+  <p class="intro" data-k="intro">The building session ran the local checks in its cloud container on December 22, 2026 (Pacific time). Those marked “debug build” ran a Thunar compiled for debugging, not the packages. The full test run came before the fixes for CI's first review. Five tests were run again after them. CI has since run all 53 tests on the new code, and runs them again before the merge.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -286,11 +286,12 @@ explainers/
     <tr data-k="c5"><td>A highlighted completion still ends</td><td>The reviewing agent reported seeing the problem before its fix and not after it, in its own build, before the fixes for CI's first review. No <code>verify</code> script covers this case</td><td class="no">no test</td></tr>
     <tr data-k="c6"><td>Packages build, and every test passes</td><td><code>dpkg-buildpackage</code>, then <code>verify-proof.sh run</code> with the built packages installed, on <code>b212fcc</code>: the smoke test and all 52 scripts, including <code>190</code> and the 14 without their workaround. This was before the fixes for CI's first review</td><td class="ok">53 of 53 pass</td></tr>
     <tr data-k="c7"><td>Screenshots show what they claim</td><td>An independent audit of the 10 shots of <code>190</code> and the smoke test's 1, from that full run, so also before those fixes. The other tests' shots weren't audited</td><td class="ok">11 of 11 OK</td></tr>
-    <tr data-k="c10"><td>The fixes for CI's first review</td><td><code>190</code>, <code>135</code>, <code>174</code> and <code>21</code> on a normal build of the new code, and <code>189</code> on a debug build. The other tests were not rerun, and neither was <code>190</code> after CI changed one line of it (R4 below)</td><td class="ok">5 of 5 pass</td></tr>
-    <tr data-k="c13"><td>The crash behind R7</td><td>Typed the path of an existing folder without a slash at the end, then ran <code>touch</code> on that folder, on builds with and without this PR's fix. See R7 under “Code review”</td><td class="no">crashes on both</td></tr>
+    <tr data-k="c10"><td>The fixes for CI's first review</td><td><code>190</code>, <code>135</code>, <code>174</code> and <code>21</code> on a normal build of the new code, and <code>189</code> on a debug build. The session didn't rerun the other tests, or <code>190</code> after CI changed one line of it (R4 below). CI has since run them all, see “CI on the third push”</td><td class="ok">5 of 5 pass</td></tr>
+    <tr data-k="c13"><td>The crash behind R7</td><td>Typed the path of an existing folder without a slash at the end, then ran <code>touch</code> on that folder, on builds with and without this PR's fix, with the location entry style. See R7 under “Code review”</td><td class="no">crashes on both</td></tr>
     <tr data-k="c11"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51247784691">CI run 51247784691</a> on <code>96cee9d</code>, before those fixes. The build and the page check passed, and so did the 16 tests it ran: the smoke test and the PR's own 15. But the verify job failed, because GitHub refused the upload of its screenshots (HTTP 422). This PR doesn't touch the upload script</td><td class="no">16 of 16, upload failed</td></tr>
     <tr data-k="c12"><td>CI on the second push</td><td>On <code>e42bd1f</code>, with those fixes. The page check and the review passed. The full test run was still going when CI's own fix commit replaced that commit, so it gave no result</td><td class="no">no test result</td></tr>
-    <tr data-k="c8"><td>CI on the final version</td><td>The build and every test run on the last commit before the merge, the one that carries this page. Then the screenshots CI took are audited</td><td class="open">before the merge</td></tr>
+    <tr data-k="c14"><td>CI on the third push</td><td>On <code>973ca15</code>, with every fix from the reviews. The build, the page check and the review passed. Every test ran: the smoke test and all 52 scripts. The screenshots uploaded this time</td><td class="ok">53 of 53 pass</td></tr>
+    <tr data-k="c8"><td>CI on the final version</td><td>Every test runs again on the last commit before the merge, the one that carries this page. Then its screenshots are audited</td><td class="open">before the merge</td></tr>
   </table>
   </div>
   </section>
@@ -307,14 +308,14 @@ explainers/
     <li data-k="ci2"><b>R2, nothing checked the switch (fixed):</b> the test could have run twice with the same style. It now checks that the location entry really is a text field.</li>
     <li data-k="ci3"><b>R3, a long path could show its start (fixed):</b> with the same text, a bar without the focus no longer moved its cursor to the end, so it could stay scrolled to the start. The check now applies only while the bar has the focus. <code>verify/190.sh</code> doesn't cover this case.</li>
   </ul>
-  <p data-k="second">CI's second review, of the changes since then (<code>e42bd1f</code>), had no medium or high findings and 4 low ones. CI confirmed 1 and fixed it itself. The other 3 were unconfirmed. R5 and R6 are accepted, as the repo's rules say for such findings from a later review. R7 led to a real crash, which is on <code>main</code> too, and waits for your decision.</p>
+  <p data-k="second">CI's second review, of the changes since then (<code>e42bd1f</code>), had no medium or high findings and 4 low ones. CI confirmed 1 and fixed it itself. The other 3 were unconfirmed and are accepted: R5 and R6 as the repo's rules say for such findings from a later review, and R7 as your decision. R7 led to a real crash, which is on <code>main</code> too and now has its own issue, <a href="https://github.com/alexhu98/thunar/issues/200">#200</a>.</p>
   <ul class="tight">
     <li data-k="ci4"><b>R4, two spellings of one path (fixed by CI):</b> the test's new style check used the folder's path as the test wrote it, but Thunar shows the real path, with links followed. The test now uses the real path too, as <code>verify/185.sh</code> does.</li>
     <li data-k="ci5"><b>R5, where the focus is before the search (accepted):</b> after the style check, the focus is still in the location bar when the test starts its search. Ctrl+F starts the search the same way whatever has the focus.</li>
     <li data-k="ci6"><b>R6, a click at a fixed point (accepted):</b> the style check clicks a fixed spot in the window. The test's window always has the same size, and if the click misses, the test fails with a clear message.</li>
-    <li data-k="ci7"><b>R7, an older crash while you type a path (waiting for the owner):</b> CI reported that a typed path can be rewritten. The building session then found a crash behind it. Thunar crashes when the path you are typing is itself an existing folder, without a slash at the end, and <code>touch</code> changes that folder at that moment. The bar rewrites the text while the parent folder is still handling the change. That frees the parent folder, and Thunar goes on using it (<code>_thunar_folder_files_update_timeout</code> in <code>thunar/thunar-folder.c</code>). This PR neither causes nor fixes it. Whether it gets its own issue is your decision, still open.</li>
+    <li data-k="ci7"><b>R7, an older crash while you type a path (accepted here, your decision):</b> CI reported that a typed path can be rewritten. The building session then found a crash behind it. Thunar crashes when the path you are typing is itself an existing folder, without a slash at the end, and <code>touch</code> changes that folder at that moment. The bar rewrites the text while the parent folder is still handling the change. That frees the parent folder, and Thunar goes on using it (<code>_thunar_folder_files_update_timeout</code> in <code>thunar/thunar-folder.c</code>). The crash dump shows the freed folder; the steps before that were read in the code. The crash is on <code>main</code> too, and this PR doesn't change it. It is now <a href="https://github.com/alexhu98/thunar/issues/200">#200</a>.</li>
   </ul>
-  <p data-k="where">All of CI's findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/199">PR #199</a>.</p>
+  <p data-k="where">CI's third review, of <code>973ca15</code>, found nothing new. All of CI's findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/199">PR #199</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -342,10 +343,10 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: no issue depends on it</h2>
-  <p class="intro" data-k="intro">No open issue builds on #190. Two things are left for you: installing the fix after the merge, and deciding whether the older crash behind R7 gets its own issue.</p>
+  <p class="intro" data-k="intro">No open issue builds on #190. What is left for you is installing the fix after the merge. Two older crashes found along the way have their own issues, and neither builds on this PR.</p>
 
   <section class="sub" id="next">
-  <div class="diagram" role="img" aria-label="This PR keeps the path selected and removes the workaround from 14 tests; the owner then installs a package built from main, and decides whether the older crash behind R7 gets its own issue.">
+  <div class="diagram" role="img" aria-label="This PR keeps the path selected and removes the workaround from 14 tests; the owner then installs a package built from main. Separately, issue 200 is open for an older crash found along the way.">
   <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -365,19 +366,20 @@ explainers/
       <text x="286" y="114" class="b">14 tests rely on</text>
       <text x="286" y="134" class="b">Ctrl+L alone</text>
     </g>
-    <text class="lane" x="520" y="44">Left for you</text>
+    <text class="lane" x="520" y="44">After the merge</text>
+    <text class="lane" x="770" y="44" style="fill:var(--future)">Found along the way</text>
     <g data-k="n3">
       <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
       <text x="536" y="90" class="t">Install it</text>
-      <text x="536" y="114" class="b">after the merge: a</text>
-      <text x="536" y="134" class="b">package built from the</text>
-      <text x="536" y="154" class="b">new main</text>
+      <text x="536" y="114" class="b">a package built from</text>
+      <text x="536" y="134" class="b">the new main</text>
     </g>
     <g data-k="n4">
-      <rect class="box-you" x="770" y="60" width="210" height="120" rx="10"/>
-      <text x="786" y="90" class="t">Decide on R7</text>
-      <text x="786" y="114" class="b">does the older crash</text>
-      <text x="786" y="134" class="b">get its own issue?</text>
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">#200, a crash</text>
+      <text x="786" y="114" class="b">when the folder whose</text>
+      <text x="786" y="134" class="b">path you are typing</text>
+      <text x="786" y="154" class="b">changes meanwhile</text>
     </g>
     <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
     <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
@@ -386,7 +388,12 @@ explainers/
   <div class="legend">
     <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
     <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>open issue, not built yet, doesn't build on this PR</span>
   </div>
+  <ul class="tight">
+    <li data-k="i200"><a href="https://github.com/alexhu98/thunar/issues/200">#200</a>, “Typing a path in the location bar crashes Thunar when that folder changes meanwhile”: the crash behind R7, on <code>main</code> too.</li>
+    <li data-k="i201"><a href="https://github.com/alexhu98/thunar/issues/201">#201</a>, “Debug builds: Ctrl+A in the detailed list crashes Thunar”: on <code>main</code> too. The packages aren't affected.</li>
+  </ul>
   </section>
   </section>
 
