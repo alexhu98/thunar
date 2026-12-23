@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #199 Path selected</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-old { fill: var(--panel); stroke: var(--warn); stroke-width: 2; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #199: Ctrl+L keeps the whole path selected</h1>
+  <p class="lead" data-k="lead">Branch <code>190-ctrl-l-select-path</code> → <code>main</code>, closes #190. After Ctrl+L, the path you type replaces the old one, also when you press it during a search.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: no issue depends on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">After Ctrl+L, the location bar no longer drops its selection when the open folder reports a change. The fix is one check in <code>thunar/thunar-path-entry.c</code>, which both location bar styles share. A new test covers it, and 14 older tests lose their workaround.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="Ctrl+L during a search selects the whole path, then the folder reports a change. Now the selection stays, so a typed path replaces the old one; before, the cursor moved to the end, so the typed path was added after the old one.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Now: Ctrl+L during a search, then type a path</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Ctrl+L</text>
+      <text x="36" y="114" class="b">the search ends and</text>
+      <text x="36" y="134" class="b">the whole path is</text>
+      <text x="36" y="154" class="b">selected</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Folder changes</text>
+      <text x="286" y="114" class="b">Thunar saves its view</text>
+      <text x="286" y="134" class="b">type, so the folder</text>
+      <text x="286" y="154" class="b">reports a change</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Same path</text>
+      <text x="536" y="114" class="b">the bar has the focus</text>
+      <text x="536" y="134" class="b">and the same text, so</text>
+      <text x="536" y="154" class="b">the selection stays</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Path replaced</text>
+      <text x="786" y="114" class="b">typing replaces the</text>
+      <text x="786" y="134" class="b">old path, and Enter</text>
+      <text x="786" y="154" class="b">opens the new one</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-old" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Cursor moved</text>
+      <text x="536" y="314" class="b">to the end, even with</text>
+      <text x="536" y="334" class="b">the same text; that</text>
+      <text x="536" y="354" class="b">drops the selection</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-old" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Path added</text>
+      <text x="786" y="314" class="b">typing went after the</text>
+      <text x="786" y="334" class="b">old path, and Enter</text>
+      <text x="786" y="354" class="b">went nowhere</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M375,180 V320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="324" style="fill:var(--warn)">② Before: without step 3</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>fixed by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>what happened before</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Ctrl+L puts the folder's path in the location bar and selects all of it, so that a path you type replaces it. During a search, the selection was lost a moment later. Your typing was then added after the old path, and Enter went nowhere. #172 found this, and 14 tests had been working around it.</p>
+  <div class="note" data-k="note">Ctrl+L always selected the path. Something else dropped the selection right after: the location bar refreshes whenever the open folder reports a change, and each refresh moved the cursor.</div>
+  <div class="note" data-k="wider"><b>It wasn't only search:</b> without any search, <code>touch</code> or <code>chmod</code> on the open folder after Ctrl+L dropped the selection too. The same check fixes that.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Now</div>
+  <ol class="steps">
+    <li data-k="1"><b>Ctrl+L.</b> <code>thunar_window_start_open_location</code> ends the search, then selects the whole path.</li>
+    <li data-k="2"><b>Folder changes.</b> Ending the search also saves the folder's view type a moment later, because your settings keep a view per folder. When that is written, the folder reports a change, and the location bar refreshes.</li>
+    <li data-k="3"><b>Same path.</b> <code>thunar_path_entry_set_current_file</code> sees that the location bar has the keyboard focus and that the folder's path is the same as the text already there. So it leaves the text, the cursor and the selection alone.</li>
+    <li data-k="4"><b>Path replaced.</b> The old path is still selected, so typing replaces it, and Enter opens the new one.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--warn)">② Before</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Cursor moved.</b> The refresh always moved the cursor to the end of the text, even when the text was the same. Moving the cursor drops the selection.</li>
+    <li data-k="6"><b>Path added.</b> The bar then held something like <code>…/files//some/zz</code>, and the window stayed on <code>files</code>.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="fix">
+  <h3 class="sec">The fix, in <code>thunar_path_entry_set_current_file</code></h3>
+<pre data-k="diff">- gtk_entry_set_text (GTK_ENTRY (path_entry), unescaped);
+<span class="add">+ if (!gtk_widget_is_focus (GTK_WIDGET (path_entry)) || path_entry-&gt;has_completion
++     || g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), unescaped) != 0)
++   {
++     gtk_entry_set_text (GTK_ENTRY (path_entry), unescaped);
++     gtk_editable_set_position (GTK_EDITABLE (path_entry), -1);
++   }</span>
+  …
+- gtk_editable_set_position (GTK_EDITABLE (path_entry), -1);</pre>
+  <p data-k="text">A refresh now leaves the bar alone only when all three are true: it has the focus, no completion is highlighted, and the path is the same as the text already there. That is the state right after Ctrl+L. In every other case it sets the text and moves the cursor, as before.</p>
+  <p data-k="focus">Without the focus, the cursor still goes to the end, so a long path shows its last folders.</p>
+  <p data-k="completion">When you type <code>/x/tar</code>, the bar can complete it to <code>/x/target/</code> and highlight the part it added. Moving the cursor is what ends that highlight, so the cursor still moves then, even with the same text.</p>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The new test, <code>verify/190.sh</code></h3>
+  <p data-k="how">It does both checks below twice, in a new window for each location bar style: the path bar, then the location entry. It takes 4 before/after pairs and 2 single screenshots.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Start</th><th>Then</th><th>Must happen</th></tr>
+    <tr data-k="t1"><td>Search for apple, Ctrl+L</td><td>Type the path of <code>target</code>, Enter</td><td>The window opens <code>target</code></td></tr>
+    <tr data-k="t2"><td>Ctrl+L without a search</td><td>Create a file in the open folder and <code>touch</code> the folder, then type the path of <code>target</code>, Enter</td><td>The window opens <code>target</code></td></tr>
+  </table>
+  </div>
+  <p data-k="style">With the location entry style, it first makes sure that the bar really is a text field: it clicks in the bar, copies the text and compares it with the folder's path.</p>
+  <p data-k="workaround">The 14 older tests pressed Home, then Shift+End, to select the path again after Ctrl+L. All 16 of those lines are gone, so these tests now rely on Ctrl+L alone.</p>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-path-entry.c      # the fix
+verify/
+├── 190.sh                   # new: Ctrl+L, then a typed path
+└── 3, 21, 22, 135, 149, 165, 167, 171, 172, 174, 180, 185, 188, 189 (.sh)
+                             # Home and Shift+End workaround removed
+explainers/
+├── 190-ctrl-l-select-path.html            # this page
+└── 190-ctrl-l-select-path.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Nothing is stored on disk. The bug comes back, and the 14 older tests get their workaround back.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session ran the local checks in its cloud container on December 22, 2026 (Pacific time). Those marked “debug build” ran a Thunar compiled for debugging, not the packages. The full test run came before the fixes for CI's first review. Five tests were run again after them. CI has since run all 53 tests on the new code, and runs them again before the merge.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Thunar without the fix</h3><p>A debug build of the old code showed what drops the selection, and that the new test fails there.</p></div>
+    <div class="card" data-k="r2"><h3>Ctrl+L without a search</h3><p>There the whole path stays selected if the folder doesn't change. Ctrl+L during a search had to end up the same.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>What drops the selection</td><td><code>gdb</code> on every cursor move (<code>gtk_editable_set_position</code>) in a debug build without the fix, with both location bar styles</td><td class="ok">the refresh in step 5</td></tr>
+    <tr data-k="c2"><td><code>verify/190.sh</code> fails without the fix</td><td>Run on a debug build without the fix. It stopped at its first check: the window stayed on <code>files</code>. The folder-change half, run alone, failed the same way. Both were run again after the test was changed for CI's first review, and failed again</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c3"><td><code>verify/190.sh</code> passes with the fix</td><td>Run on a debug build of <code>b212fcc</code>, with no GTK critical messages in its log, and again on a build with the fixes for CI's first review</td><td class="ok">pass</td></tr>
+    <tr data-k="c9"><td><code>verify/190.sh</code> notices the wrong style</td><td>Run with its style switch disabled on purpose, so the bar never became a text field</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c4"><td>Other changes to the open folder</td><td>Ctrl+L without a search, then a new date (<code>touch</code>), new permissions (<code>chmod</code>), a new subfolder (<code>mkdir</code>) or an unrelated saved setting (<code>gio set</code>), then a typed path. Without the fix, <code>touch</code> and <code>chmod</code> lost the path. Debug builds, path bar style only; the fixed one was the first commit, before the fixes for any review</td><td class="ok">before 2 of 4, now 4 of 4</td></tr>
+    <tr data-k="c5"><td>A highlighted completion still ends</td><td>The reviewing agent reported seeing the problem before its fix and not after it, in its own build, before the fixes for CI's first review. No <code>verify</code> script covers this case</td><td class="no">no test</td></tr>
+    <tr data-k="c6"><td>Packages build, and every test passes</td><td><code>dpkg-buildpackage</code>, then <code>verify-proof.sh run</code> with the built packages installed, on <code>b212fcc</code>: the smoke test and all 52 scripts, including <code>190</code> and the 14 without their workaround. This was before the fixes for CI's first review</td><td class="ok">53 of 53 pass</td></tr>
+    <tr data-k="c7"><td>Screenshots show what they claim</td><td>An independent audit of the 10 shots of <code>190</code> and the smoke test's 1, from that full run, so also before those fixes. The other tests' shots weren't audited</td><td class="ok">11 of 11 OK</td></tr>
+    <tr data-k="c10"><td>The fixes for CI's first review</td><td><code>190</code>, <code>135</code>, <code>174</code> and <code>21</code> on a normal build of the new code, and <code>189</code> on a debug build. The session didn't rerun the other tests, or <code>190</code> after CI changed one line of it (R4 below). CI has since run them all, see “CI on the third push”</td><td class="ok">5 of 5 pass</td></tr>
+    <tr data-k="c13"><td>The crash behind R7</td><td>Typed the path of an existing folder without a slash at the end, then ran <code>touch</code> on that folder, on builds with and without this PR's fix, with the location entry style. See R7 under “Code review”</td><td class="no">crashes on both</td></tr>
+    <tr data-k="c11"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51247784691">CI run 51247784691</a> on <code>96cee9d</code>, before those fixes. The build and the page check passed, and so did the 16 tests it ran: the smoke test and the PR's own 15. But the verify job failed, because GitHub refused the upload of its screenshots (HTTP 422). This PR doesn't touch the upload script</td><td class="no">16 of 16, upload failed</td></tr>
+    <tr data-k="c12"><td>CI on the second push</td><td>On <code>e42bd1f</code>, with those fixes. The page check and the review passed. The full test run was still going when CI's own fix commit replaced that commit, so it gave no result</td><td class="no">no test result</td></tr>
+    <tr data-k="c14"><td>CI on the third push</td><td>On <code>973ca15</code>, with every fix from the reviews. The build, the page check and the review passed. Every test ran: the smoke test and all 52 scripts. The screenshots uploaded this time</td><td class="ok">53 of 53 pass</td></tr>
+    <tr data-k="c8"><td>CI on the final version</td><td>Every test runs again on the last commit before the merge, the one that carries this page. Then its screenshots are audited</td><td class="open">before the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a local review of the branch at level high had 1 finding. It was fixed, and none were skipped.</p>
+  <ul class="tight">
+    <li data-k="f1"><b>A completion that stayed highlighted (fixed):</b> the first version compared only the text. With the location entry style, you could type <code>/x/tar</code>, have it completed to <code>/x/target/</code>, then open that folder from the file list, and the added part stayed highlighted. The check now also looks for a highlighted completion. The reviewing agent reported that <code>190</code>, <code>174</code> and <code>21</code> pass in its own build.</li>
+  </ul>
+  <p data-k="ci">CI's first review, of <code>96cee9d</code>, had no medium or high findings and 3 low ones, none of them confirmed. All 3 are fixed. CI's list of findings still calls them “unconfirmed”, because it doesn't check them again.</p>
+  <ul class="tight">
+    <li data-k="ci1"><b>R1, the style was switched too late (fixed):</b> <code>verify/190.sh</code> changed the location bar style while Thunar was running. It now sets the style first, then opens a new window.</li>
+    <li data-k="ci2"><b>R2, nothing checked the switch (fixed):</b> the test could have run twice with the same style. It now checks that the location entry really is a text field.</li>
+    <li data-k="ci3"><b>R3, a long path could show its start (fixed):</b> with the same text, a bar without the focus no longer moved its cursor to the end, so it could stay scrolled to the start. The check now applies only while the bar has the focus. <code>verify/190.sh</code> doesn't cover this case.</li>
+  </ul>
+  <p data-k="second">CI's second review, of the changes since then (<code>e42bd1f</code>), had no medium or high findings and 4 low ones. CI confirmed 1 and fixed it itself. The other 3 were unconfirmed and are accepted: R5 and R6 as the repo's rules say for such findings from a later review, and R7 as your decision. R7 led to a real crash, which is on <code>main</code> too and now has its own issue, <a href="https://github.com/alexhu98/thunar/issues/200">#200</a>.</p>
+  <ul class="tight">
+    <li data-k="ci4"><b>R4, two spellings of one path (fixed by CI):</b> the test's new style check used the folder's path as the test wrote it, but Thunar shows the real path, with links followed. The test now uses the real path too, as <code>verify/185.sh</code> does.</li>
+    <li data-k="ci5"><b>R5, where the focus is before the search (accepted):</b> after the style check, the focus is still in the location bar when the test starts its search. Ctrl+F starts the search the same way whatever has the focus.</li>
+    <li data-k="ci6"><b>R6, a click at a fixed point (accepted):</b> the style check clicks a fixed spot in the window. The test's window always has the same size, and if the click misses, the test fails with a clear message.</li>
+    <li data-k="ci7"><b>R7, an older crash while you type a path (accepted here, your decision):</b> CI reported that a typed path can be rewritten. The building session then found a crash behind it. Thunar crashes when the path you are typing is itself an existing folder, without a slash at the end, and <code>touch</code> changes that folder at that moment. The bar rewrites the text while the parent folder is still handling the change. That frees the parent folder, and Thunar goes on using it (<code>_thunar_folder_files_update_timeout</code> in <code>thunar/thunar-folder.c</code>). The crash dump shows the freed folder; the steps before that were read in the code. The crash is on <code>main</code> too, and this PR doesn't change it. It is now <a href="https://github.com/alexhu98/thunar/issues/200">#200</a>.</li>
+  </ul>
+  <p data-k="where">CI's third review, of <code>973ca15</code>, found nothing new. All of CI's findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/199">PR #199</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code></td><td>CI runs them all on each push to <code>main</code></td><td class="open">the merge</td></tr>
+    <tr data-k="a2"><td>Your own Thunar</td><td>It gets the fix only with a package built from the new <code>main</code></td><td class="open">next package install</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, its changes and CI's comments: <a href="https://github.com/alexhu98/thunar/pull/199">PR #199</a></li>
+    <li data-k="l2">The issue, with the measurements: <a href="https://github.com/alexhu98/thunar/issues/190">#190</a></li>
+    <li data-k="l3">By hand, once installed: press Ctrl+F, type part of a file name, press Ctrl+L, then type another folder's path and press Enter. That folder opens.</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: no issue depends on it</h2>
+  <p class="intro" data-k="intro">No open issue builds on #190. What is left for you is installing the fix after the merge. Two older crashes found along the way have their own issues, and neither builds on this PR.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR keeps the path selected and removes the workaround from 14 tests; the owner then installs a package built from main. Separately, issue 200 is open for an older crash found along the way.">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Ctrl+L fixed</text>
+      <text x="36" y="114" class="b">the path stays</text>
+      <text x="36" y="134" class="b">selected</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Workaround gone</text>
+      <text x="286" y="114" class="b">14 tests rely on</text>
+      <text x="286" y="134" class="b">Ctrl+L alone</text>
+    </g>
+    <text class="lane" x="520" y="44">After the merge</text>
+    <text class="lane" x="770" y="44" style="fill:var(--future)">Found along the way</text>
+    <g data-k="n3">
+      <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Install it</text>
+      <text x="536" y="114" class="b">a package built from</text>
+      <text x="536" y="134" class="b">the new main</text>
+    </g>
+    <g data-k="n4">
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">#200, a crash</text>
+      <text x="786" y="114" class="b">when the folder whose</text>
+      <text x="786" y="134" class="b">path you are typing</text>
+      <text x="786" y="154" class="b">changes meanwhile</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>open issue, not built yet, doesn't build on this PR</span>
+  </div>
+  <ul class="tight">
+    <li data-k="i200"><a href="https://github.com/alexhu98/thunar/issues/200">#200</a>, “Typing a path in the location bar crashes Thunar when that folder changes meanwhile”: the crash behind R7, on <code>main</code> too.</li>
+    <li data-k="i201"><a href="https://github.com/alexhu98/thunar/issues/201">#201</a>, “Debug builds: Ctrl+A in the detailed list crashes Thunar”: on <code>main</code> too. The packages aren't affected.</li>
+  </ul>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="bar"><dt>Location bar</dt><dd>The bar above the files that shows the open folder's path. Ctrl+L lets you type in it.</dd></div>
+    <div data-k="styles"><dt>Location bar styles</dt><dd>The path bar shows each folder as a button. The location entry is always a text field.</dd></div>
+    <div data-k="selected"><dt>Selected text</dt><dd>Highlighted text. What you type next replaces it.</dd></div>
+    <div data-k="focus"><dt>Focus</dt><dd>The part of the window that gets your key presses. After Ctrl+L, that is the location bar.</dd></div>
+    <div data-k="completion"><dt>Completion</dt><dd>The rest of a folder's name, which the location bar adds while you type and highlights.</dd></div>
+    <div data-k="viewtype"><dt>View type</dt><dd>How a folder's files are shown, such as the detailed list. Your settings remember it per folder.</dd></div>
+    <div data-k="touch"><dt>touch, chmod</dt><dd>Commands that change the date (<code>touch</code>) or the permissions (<code>chmod</code>) of a file or folder.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
+    <div data-k="gdb"><dt>gdb</dt><dd>A debugger. It can stop a program at a chosen function and show what called it.</dd></div>
+    <div data-k="debug"><dt>Debug build</dt><dd>Thunar compiled with extra checks and debugging information.</dd></div>
+    <div data-k="critical"><dt>GTK critical</dt><dd>An error message from GTK, the toolkit that draws Thunar's windows.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>

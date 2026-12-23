@@ -115,7 +115,6 @@ clip_is ctrl+shift+c "Copy Full Path before Ctrl+V" "$DIR/apple.txt"
 focus "$WID"
 xdotool key ctrl+l
 sleep 0.3
-xdotool key Home shift+End
 xdotool type --delay 5 "$WORK/paste"
 xdotool key Return
 wait_title "$WID" paste
@@ -140,7 +139,6 @@ gio set "$LAUNCH/app.desktop" metadata::xfce-exe-checksum "$(sha256sum "$LAUNCH/
 focus "$WID"
 xdotool key ctrl+l
 sleep 0.3
-xdotool key Home shift+End
 xdotool type --delay 5 "$LAUNCH"
 xdotool key Return
 wait_title "$WID" launch
