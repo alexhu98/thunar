@@ -201,7 +201,7 @@
   <ol class="steps">
     <li data-k="1"><b>Enter.</b> The focus moves from the search box to the results. The cursor is on the first row, and nothing is selected.</li>
     <li data-k="2"><b>Down.</b> With Expandable Folders on, <code>thunar_details_view_key_press_event</code> handles the arrow keys itself, because it has to step in and out of expanded folders.</li>
-    <li data-k="3"><b>Select the row.</b> If no modifier is held and nothing is selected, it sets the cursor on the row it is already on. That selects the row and scrolls to it.</li>
+    <li data-k="3"><b>Select the row.</b> If no modifier is held and no file is selected, it sets the cursor on the row it is already on. That selects the row and scrolls to it. A selected “Loading…” row doesn't count as a selection, because it has no file.</li>
     <li data-k="4"><b>First match.</b> <code>apple1.txt</code> is selected. Something is selected now, so the next Down moves on to <code>apple2.txt</code> as usual.</li>
   </ol>
   <div class="lane-h" style="color:var(--warn)">② Before</div>
@@ -217,12 +217,13 @@
 <pre data-k="diff">  case GDK_KEY_Down:
   case GDK_KEY_KP_Down:
 <span class="add">+   if (state == 0
-+       &amp;&amp; gtk_tree_selection_count_selected_rows (…) == 0
++       &amp;&amp; !thunar_standard_view_has_selected_items (THUNAR_STANDARD_VIEW (details_view))
 +       &amp;&amp; tree_view_set_cursor_if_file_not_null (tree_view, model, path))
 +     {
 +       stopPropagation = TRUE;
 +       break;
 +     }</span></pre>
+  <p data-k="check">The middle line asks whether any <em>file</em> is selected. It uses a function that <code>thunar-standard-view.c</code> already had, which ignores “Loading…” rows. The PR shares that function through <code>thunar-standard-view.h</code>.</p>
   <p data-k="cleanup">The handler used to call a helper from #120, <code>thunar_standard_view_select_cursor_if_none</code>, after a plain arrow key. The new check makes that call redundant, so it is gone. The helper is now private to <code>thunar-standard-view.c</code>, which still uses it for Home and End and for the other views.</p>
   </section>
 
@@ -263,8 +264,8 @@
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
 ├── thunar-details-view.c    # the fix, and the helper call removed
-├── thunar-standard-view.c   # the helper is now private to this file
-└── thunar-standard-view.h   # the helper's declaration removed
+├── thunar-standard-view.c   # old helper now private, selection check now shared
+└── thunar-standard-view.h   # declares the selection check instead of the helper
 verify/
 ├── 189.sh                   # new: nine checks of the arrow keys
 └── 135.sh                   # no longer turns Expandable Folders off
@@ -279,7 +280,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran every check here in its cloud container, except the bug itself, which was measured in the issue. CI hadn't run when this page was written.</p>
+  <p class="intro" data-k="intro">The building session ran every check here in its cloud container, except the bug itself, which was measured in the issue, and CI's own checks. All the test runs here, local and CI's, came before the fix for CI's first review. That fix has only been compiled so far.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -296,14 +297,16 @@ explainers/
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
     <tr data-k="c1"><td>The bug</td><td>Measured in <a href="https://github.com/alexhu98/thunar/issues/189">#189</a> on <code>main</code> at <code>28fa9a7</code>: search, Enter, Down, copy. Not run again on an unfixed build for this PR</td><td class="ok"><code>apple2.txt</code> copied, wrong</td></tr>
     <tr data-k="c2"><td><code>verify/189.sh</code> fails without the fix</td><td>The new test was only run against the fixed build</td><td class="no">not run</td></tr>
-    <tr data-k="c3"><td>Package builds</td><td><code>dpkg-buildpackage</code> in the building session's cloud container</td><td class="ok">OK</td></tr>
-    <tr data-k="c4"><td>Every test passes with the fix</td><td><code>verify-proof.sh run</code> at <code>5321dc0</code>, with the built packages installed: the smoke test and 51 scripts</td><td class="ok">52 of 52 pass</td></tr>
+    <tr data-k="c3"><td>Package builds</td><td><code>dpkg-buildpackage</code> in the building session's cloud container, before the fix for CI's review</td><td class="ok">OK</td></tr>
+    <tr data-k="c4"><td>Every test passes with the fix</td><td><code>verify-proof.sh run</code> at <code>5321dc0</code>, with the built packages installed: the smoke test and 51 scripts. This was before the fix for CI's review</td><td class="ok">52 of 52 pass</td></tr>
     <tr data-k="c5"><td>The search bug is fixed with your settings</td><td><code>verify/135.sh</code> without its workaround, in that full run</td><td class="ok">pass</td></tr>
     <tr data-k="c6"><td>Shift and Ctrl selection</td><td><code>verify/49.sh</code>, in that full run</td><td class="ok">pass</td></tr>
-    <tr data-k="c7"><td>The two changed tests, after later edits</td><td>The smoke test, <code>135</code> and <code>189</code>, after the review fix and a reworded caption in <code>189</code>. The other tests were not rerun</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c7"><td>The two changed tests, after later edits</td><td>The smoke test, <code>135</code> and <code>189</code>, after the local review's fix and a reworded caption in <code>189</code>. The other tests were not rerun</td><td class="ok">3 of 3 pass</td></tr>
     <tr data-k="c8"><td>Screenshots show what they claim</td><td>An independent audit of the 7 shots of <code>135</code> and <code>189</code> from the full run. One caption claimed a cursor outline that GTK doesn't draw after a mouse click. It was reworded, but not audited again</td><td class="ok">6 of 7 OK, 1 caption reworded</td></tr>
-    <tr data-k="c9"><td>The “Loading…” row</td><td>Read in the code only: that row has no file, so the arrows still move past it</td><td class="no">not run</td></tr>
-    <tr data-k="c10"><td>CI: build, tests, review and page check</td><td>CI starts when the branch is pushed. Its results go in the PR's comments, and its screenshots are audited after that</td><td class="open">not run yet</td></tr>
+    <tr data-k="c9"><td>The “Loading…” row</td><td>Read in the code only: that row has no file, so the arrows still move past it, and selecting it doesn't count as a selection. No test covers either case</td><td class="no">not run</td></tr>
+    <tr data-k="c10"><td>The fix for CI's review compiles</td><td><code>make</code> in the building session's cloud container. The tests were not rerun there; that is left to CI</td><td class="ok">compiles</td></tr>
+    <tr data-k="c11"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51206059432">CI run 51206059432</a> on <code>7a71ce0</code>, before the fix for its review. Build, page check and review passed. It ran 3 of the 52 tests: the smoke test, <code>135</code> and <code>189</code></td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c12"><td>CI on the final version</td><td>Build, review and all the tests run on the last commit before the merge</td><td class="open">before the merge</td></tr>
   </table>
   </div>
   </section>
@@ -314,7 +317,11 @@ explainers/
   <ul class="tight">
     <li data-k="f1"><b>A check that could pass by luck (fixed):</b> some checks in <code>verify/189.sh</code> expected the same file as the check before them. A key that selected nothing could then have passed on what was still in the clipboard. The checks were reordered so that no check expects the same files as the one before it.</li>
   </ul>
-  <p data-k="ci">CI's own review runs after the push. Its findings go in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/195">PR #195</a>.</p>
+  <p data-k="ci">CI's first review, of <code>7a71ce0</code>, passed with no medium or high findings and 2 low ones. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/195">PR #195</a>.</p>
+  <ul class="tight">
+    <li data-k="ci2"><b>R2, a “Loading…” row counted as a selection (fixed):</b> if only that row was selected, the new check took it for a selected file. The check now ignores rows with no file behind them. CI rated this plausible, not confirmed, and it has no test of its own.</li>
+    <li data-k="ci1"><b>R1, Shift with nothing selected (not changed, waiting for your decision):</b> Shift+Up or Shift+Down selects the cursor's row and the next one with Expandable Folders on, but only the cursor's row with it off. This difference was there before the PR, and #189 asks for Shift and Ctrl to stay as they are.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -342,7 +349,7 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: no issue depends on it</h2>
-  <p class="intro" data-k="intro">No open issue builds on #189. What is left is getting the fix into your installed Thunar.</p>
+  <p class="intro" data-k="intro">No open issue builds on #189. What is left for you is deciding on review finding R1 (Shift with nothing selected), and installing the fix after the merge.</p>
 
   <section class="sub" id="next">
   <div class="diagram" role="img" aria-label="This PR fixes the arrow keys and lets verify/135.sh run with the owner's settings; the owner then installs a package built from main.">
