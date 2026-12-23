@@ -4,11 +4,6 @@
 set -euo pipefail
 . .github/scripts/verify-lib.sh
 
-DIR=$(realpath "$WORK")
-mkdir "$DIR/start" "$DIR/fil" "$DIR/files"
-echo here > "$DIR/start/here.txt"
-echo there > "$DIR/files/there.txt"
-
 press() {
   focus "$WID"
   xdotool key "$1"
@@ -60,6 +55,10 @@ finish_typing() {
 for style in ThunarLocationButtons ThunarLocationEntry; do
   if [[ $style == ThunarLocationButtons ]]; then what=buttons label='path bar'; else what=entry label='location entry'; fi
   G="Location bar style: $label"
+  DIR=$(realpath "$WORK")/$what
+  mkdir -p "$DIR/start" "$DIR/fil" "$DIR/files"
+  echo here > "$DIR/start/here.txt"
+  echo there > "$DIR/files/there.txt"
   xfconf-query -c thunar -p /last-location-bar -s "$style"
   sleep 1
   open_thunar "$DIR/start"
@@ -68,10 +67,10 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
 
   press ctrl+l
   type_text "$DIR/fil"
-  shot "$WID" "before-touch-$what" "start is open and the path of the folder fil is typed in the location bar, with no slash at the end"
+  shot root "before-touch-$what" "start is open and the path of the folder fil is typed in the location bar, with no slash at the end"
   touch "$DIR/fil"
   running "touching the folder whose path is typed, with the $label style"
-  shot "$WID" "after-touch-$what" "fil was touched: Thunar is still running and the typed path still ends in fil, with no slash added"
+  shot root "after-touch-$what" "fil was touched: Thunar is still running and the typed path still ends in fil, with no slash added"
   pair "touch-$what" "Ran touch on fil while its path was typed" "Touching the typed folder neither crashes Thunar nor changes the typed path" \
     "Path of fil typed" "fil touched, path as typed" "$G"
   finish_typing
@@ -97,11 +96,25 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
   mv "$DIR/fil2" "$DIR/fil"
   open_path "$DIR/start"
 
+  if [[ $what == entry ]]; then
+    press ctrl+l
+    type_text "$DIR/fil"
+    xdotool mousemove --window "$WID" 256 380 click 1
+    sleep 0.7
+    xdotool mousemove --window "$WID" 256 330 click 1
+    sleep 0.5
+    [[ $(copied_text) != "$DIR/fil" ]] || fail "the focus is still in the location entry after clicking in the file list"
+    touch "$DIR/fil"
+    running "touching the folder whose path was typed, with the focus in the file list"
+    shot "$WID" "unfocused-entry" "fil was touched after a click in the file list left its path in the location entry, and Thunar is still running"
+    open_path "$DIR/start"
+  fi
+
   press ctrl+l
   shot "$WID" "before-rename-$what" "Ctrl+L selected the whole path of the open folder start, and nothing is typed"
   first=$WID
   open_thunar "$DIR"
-  wait_title "$WID" work
+  wait_title "$WID" "$what"
   sleep 0.5
   rename_last start2
   [[ -d $DIR/start2 ]] || fail "renaming start in the second window did not rename it on disk"
@@ -116,17 +129,4 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
   [[ $text == "$DIR/start2/" ]] || fail "the location bar shows '$text' after start was renamed to start2, with the $label style"
   press Escape
   open_path "$DIR/files"
-  mv "$DIR/start2" "$DIR/start"
 done
-
-press ctrl+l
-type_text "$DIR/fil"
-xdotool mousemove --window "$WID" 256 380 click 1
-sleep 0.7
-xdotool mousemove --window "$WID" 256 330 click 1
-sleep 0.5
-[[ $(copied_text) != "$DIR/fil" ]] || fail "the focus is still in the location entry after clicking in the file list"
-touch "$DIR/fil"
-running "touching the folder whose path was typed, with the focus in the file list"
-shot "$WID" "unfocused-entry" "fil was touched after a click in the file list left its path in the location entry, and Thunar is still running"
-open_path "$DIR/start"
