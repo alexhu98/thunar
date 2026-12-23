@@ -280,7 +280,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran every check here in its cloud container, except the bug itself, which was measured in the issue, and CI's own checks. All the test runs here, local and CI's, came before the fix for CI's first review. That fix has only been compiled so far.</p>
+  <p class="intro" data-k="intro">The building session ran every check here in its cloud container, except the bug itself, which was measured in the issue, and CI's own checks. The full local test run came before the fix for CI's first review. With that fix, CI has built the package and run 3 of the 52 tests so far.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -304,8 +304,9 @@ explainers/
     <tr data-k="c7"><td>The two changed tests, after later edits</td><td>The smoke test, <code>135</code> and <code>189</code>, after the local review's fix and a reworded caption in <code>189</code>. The other tests were not rerun</td><td class="ok">3 of 3 pass</td></tr>
     <tr data-k="c8"><td>Screenshots show what they claim</td><td>An independent audit of the 7 shots of <code>135</code> and <code>189</code> from the full run. One caption claimed a cursor outline that GTK doesn't draw after a mouse click. It was reworded, but not audited again</td><td class="ok">6 of 7 OK, 1 caption reworded</td></tr>
     <tr data-k="c9"><td>The “Loading…” row</td><td>Read in the code only: that row has no file, so the arrows still move past it, and selecting it doesn't count as a selection. No test covers either case</td><td class="no">not run</td></tr>
-    <tr data-k="c10"><td>The fix for CI's review compiles</td><td><code>make</code> in the building session's cloud container. The tests were not rerun there; that is left to CI</td><td class="ok">compiles</td></tr>
+    <tr data-k="c10"><td>The fix for CI's review compiles</td><td><code>make</code> in the building session's cloud container. The tests were not rerun there; CI ran 3 of them, see “CI on the second push”</td><td class="ok">compiles</td></tr>
     <tr data-k="c11"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51206059432">CI run 51206059432</a> on <code>7a71ce0</code>, before the fix for its review. Build, page check and review passed. It ran 3 of the 52 tests: the smoke test, <code>135</code> and <code>189</code></td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c13"><td>CI on the second push</td><td>CI's run on <code>4555913</code>, with the fix for its first review. Build, page check and review passed. It ran the same 3 of the 52 tests. None of them covers a selected “Loading…” row</td><td class="ok">3 of 3 pass</td></tr>
     <tr data-k="c12"><td>CI on the final version</td><td>Build, review and all the tests run on the last commit before the merge</td><td class="open">before the merge</td></tr>
   </table>
   </div>
@@ -320,7 +321,11 @@ explainers/
   <p data-k="ci">CI's first review, of <code>7a71ce0</code>, passed with no medium or high findings and 2 low ones. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/195">PR #195</a>.</p>
   <ul class="tight">
     <li data-k="ci2"><b>R2, a “Loading…” row counted as a selection (fixed):</b> if only that row was selected, the new check took it for a selected file. The check now ignores rows with no file behind them. CI rated this plausible, not confirmed, and it has no test of its own.</li>
-    <li data-k="ci1"><b>R1, Shift with nothing selected (not changed, waiting for your decision):</b> Shift+Up or Shift+Down selects the cursor's row and the next one with Expandable Folders on, but only the cursor's row with it off. This difference was there before the PR, and #189 asks for Shift and Ctrl to stay as they are.</li>
+    <li data-k="ci1"><b>R1, Shift with nothing selected (accepted as is, your decision):</b> Shift+Up or Shift+Down selects the cursor's row and the next one with Expandable Folders on, but only the cursor's row with it off. It stays that way, because the difference was there before the PR and #189 asks for Shift and Ctrl to stay as they are.</li>
+  </ul>
+  <p data-k="second">CI's second review, of <code>4555913</code>, passed too, with 1 new low finding.</p>
+  <ul class="tight">
+    <li data-k="ci3"><b>R3, a little extra work per key press (accepted, not changed):</b> the check from the R2 fix copies the list of selected rows on each plain Up or Down. The earlier count copied nothing. The code shared by all views already makes the same check on these keys, and the new one runs once per key press. CI rated this plausible, not confirmed, and the repo's rules accept such low findings from later reviews.</li>
   </ul>
   </section>
 
@@ -349,7 +354,7 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: no issue depends on it</h2>
-  <p class="intro" data-k="intro">No open issue builds on #189. What is left for you is deciding on review finding R1 (Shift with nothing selected), and installing the fix after the merge.</p>
+  <p class="intro" data-k="intro">No open issue builds on #189. What is left for you is installing the fix after the merge.</p>
 
   <section class="sub" id="next">
   <div class="diagram" role="img" aria-label="This PR fixes the arrow keys and lets verify/135.sh run with the owner's settings; the owner then installs a package built from main.">
