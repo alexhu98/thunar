@@ -118,7 +118,9 @@ for style in ThunarLocationButtons ThunarLocationEntry; do
   sleep 0.5
   rename_last start2
   [[ -d $DIR/start2 ]] || fail "renaming start in the second window did not rename it on disk"
-  xdotool key ctrl+w
+  press ctrl+w
+  press ctrl+w
+  ! xdotool getwindowname "$WID" >/dev/null 2>&1 || fail "the second window is still open after closing both of its panes"
   WID=$first
   running "renaming the open folder in another window, with the $label style"
   focus "$WID"
