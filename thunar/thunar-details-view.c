@@ -1541,7 +1541,7 @@ thunar_details_view_key_press_event (GtkTreeView       *tree_view,
     case GDK_KEY_Down:
     case GDK_KEY_KP_Down:
       if (state == 0
-          && gtk_tree_selection_count_selected_rows (gtk_tree_view_get_selection (tree_view)) == 0
+          && !thunar_standard_view_has_selected_items (THUNAR_STANDARD_VIEW (details_view))
           && tree_view_set_cursor_if_file_not_null (tree_view, model, path))
         {
           stopPropagation = TRUE;

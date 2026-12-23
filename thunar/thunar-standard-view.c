@@ -409,8 +409,6 @@ thunar_standard_view_cell_layout_data_func (GtkCellLayout   *layout,
                                             gpointer         data);
 static void
 thunar_standard_view_set_model (ThunarStandardView *standard_view);
-static gboolean
-thunar_standard_view_has_selected_items (ThunarStandardView *standard_view);
 static void
 thunar_standard_view_select_cursor_if_none (ThunarStandardView *standard_view);
 static void
@@ -5648,7 +5646,7 @@ thunar_standard_view_transfer_selection (ThunarStandardView *standard_view,
 
 
 
-static gboolean
+gboolean
 thunar_standard_view_has_selected_items (ThunarStandardView *standard_view)
 {
   GList       *selected;
