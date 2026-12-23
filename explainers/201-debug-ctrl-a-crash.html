@@ -263,7 +263,7 @@ explainers/
   <ul class="tight">
     <li data-k="ci1"><b>R1, the wrong kind of value (fixed by CI):</b> the function that counts rows returned <code>FALSE</code> when a check failed. Now it returns <code>0</code>, the same value. Commit <code>da4b684de</code>.</li>
     <li data-k="ci2"><b>R2, a parent row not fully checked (fixed):</b> two functions now also check that a parent row has data, and one of them now checks its stamp too. Commit <code>276976378</code>.</li>
-    <li data-k="ci3"><b>R3, no <code>verify/201.sh</code> in the PR (open):</b> waiting for the owner's decision.</li>
+    <li data-k="ci3"><b>R3, no <code>verify/201.sh</code> in the PR (accepted by the owner, not fixed):</b> CI tests the packages, where the check that crashed is left out, so a new test would pass with or without the fix. Tests 21, 135 and 174 already press Ctrl+A.</li>
     <li data-k="ci4"><b>R4, a negative row number (accepted, not fixed):</b> the function that finds a row by its number doesn't reject a negative one. Nothing can reach that: every call goes through GTK's <code>gtk_tree_model_iter_nth_child</code>, which rejects it first. This one is from the second review.</li>
   </ul>
   </section>

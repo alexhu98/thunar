@@ -1,7 +1,7 @@
 {
   "title": "PR #203 · Ctrl+A in a debug build",
   "voice": "af_heart",
-  "page_sha256": "b1f5416b02daa8e31bd85f8fa8c1caa6a37ffac05d38abd78a91ea947d037635",
+  "page_sha256": "121398f5094b1f852411973706f30ab24896e67ad4f4a3c4e3796bc5f7297296",
   "lines": [
     {"screen": "title", "keys": [], "from": ["title"], "caption": "This is a tour of pull request 203, which stops Ctrl+A from crashing a debug build of Thunar.", "say": "This is a tour of pull request two oh three, which stops Control A from crashing a debug build of Thunar.", "src": "79434132007c"},
     {"screen": "title", "keys": ["lead"], "caption": "Tests that press Ctrl+A now run on a debug build. The Thunar you install behaves the same as before.", "say": "Tests that press Control A now run on a debug build. The Thunar you install behaves the same as before.", "src": "2565ed549309"},
@@ -43,7 +43,7 @@
     {"screen": "review", "keys": ["ci"], "caption": "After the push, CI reviewed the PR twice, and had four findings, all of them low.", "say": "After the push, CI reviewed the pull request twice, and had four findings, all of them low.", "src": "514b2db402b8"},
     {"screen": "review", "keys": ["ci1"], "caption": "The first: a function that counts rows returned false instead of zero. CI fixed that itself.", "src": "c0863e6acc53"},
     {"screen": "review", "keys": ["ci2"], "caption": "The second: two functions didn't fully check a parent row. That is fixed too.", "src": "9a7a97598dd9"},
-    {"screen": "review", "keys": ["ci3"], "caption": "The third is open: the PR adds no test of its own. It is waiting for the owner's decision.", "say": "The third is open: the pull request adds no test of its own. It is waiting for the owner's decision.", "src": "631e003062c9"},
+    {"screen": "review", "keys": ["ci3"], "caption": "The third is accepted by the owner: the PR adds no test, because it would pass with or without the fix.", "say": "The third is accepted by the owner: the pull request adds no test, because it would pass with or without the fix.", "src": "090af90ed47b"},
     {"screen": "review", "keys": ["ci4"], "caption": "The fourth is accepted: one function doesn't reject a negative row number, but GTK rejects it first.", "src": "7a89b53c7eda"},
     {"screen": "aftermerge", "keys": ["a1"], "caption": "CI runs every test on the PR before the merge. After it, CI runs them all again on main itself.", "say": "CI runs every test on the pull request before the merge. After it, CI runs them all again on main itself.", "src": "cc3641522595"},
     {"screen": "see", "keys": ["l1", "l2"], "caption": "The PR and the issue are linked here.", "say": "The pull request and the issue are linked here.", "src": "0d5d528d7eb2"},
@@ -95,7 +95,7 @@
     "review/ci": "514b2db402b8",
     "review/ci1": "c0863e6acc53",
     "review/ci2": "9a7a97598dd9",
-    "review/ci3": "631e003062c9",
+    "review/ci3": "090af90ed47b",
     "review/ci4": "7a89b53c7eda",
     "aftermerge/a1": "cc3641522595",
     "see/l1": "3fe290615bc3",
