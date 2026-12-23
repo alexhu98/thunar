@@ -29,10 +29,10 @@ have them, make the same reads with `gh api` in `Bash`, with `R=repos/alexhu98/t
 | --- | --- |
 | `pull_request_read get` | `$R/pulls/<n>` (`merged`, `state`, `head.sha`, `base.ref`, `mergeable_state`, `title`) |
 | `list_commits` on `main`, `perPage: 1` | `"$R/commits?sha=main&per_page=1"` |
-| whether the head contains `main` | `$R/compare/main...<head sha>`: `main` moved is `no` only when `behind_by` is 0 |
+| whether the head contains `main` | `$R/compare/main...<head sha>`, for an open PR only: `main` moved is `no` only when `behind_by` is 0 |
 | `get_check_runs` | `"$R/commits/<head sha>/check-runs?per_page=100&page=N"` (`.check_runs[]`: `name`, `status`, `conclusion`, `details_url`) |
 | `actions_list list_workflow_jobs` | `"$R/actions/runs/<run id>/jobs?per_page=100&page=N"` (`.jobs[]`: `name`, `conclusion`, and each of `steps[]`) |
-| `get_comments` | `"$R/issues/<n>/comments?per_page=100&page=N"` |
+| `get_comments` | `"$R/issues/<n>/comments?per_page=100&page=N"` (100 a page here too: the result goes to a file) |
 | `get_review_comments` | `$R/pulls/<n>/ccr/review_threads` (`resolved`, `path`, `comment_ids`) and `"$R/pulls/<n>/comments?per_page=100&page=N"` for their text |
 | `get_commits` | `"$R/pulls/<n>/commits?per_page=100&page=N"` |
 | `get_commit` | `$R/commits/<sha>` (`.files[].filename`) |
@@ -42,7 +42,8 @@ have them, make the same reads with `gh api` in `Bash`, with `R=repos/alexhu98/t
   GraphQL, which this session refuses. Run no `git` command that changes the repo, and write no file inside it.
 - Page with `per_page=100&page=N` from 1 until a page has fewer than 100 items. Never use `--paginate`, which can
   stop silently after the first page.
-- Save each result to a file in a `mktemp -d` folder, which is outside the repo, and print only what you need with
+- Save each result to a file in one `mktemp -d` folder, which is outside the repo: create it in the first call,
+  print its path and write that path out in every later call, since variables don't last between calls. Print only what you need with
   `--jq` or `jq`: IDs, authors, lengths and the hidden markers, never a whole comment body. Parse the markers'
   JSON with `jq` (`fromjson`) from those files.
 - A read that fails is `missing`, as in the last line of this file. Don't retry it with another command.
