@@ -1479,7 +1479,7 @@ thunar_tree_view_model_iter_children (GtkTreeModel *model,
   Node          *node;
 
   _thunar_return_val_if_fail (THUNAR_IS_TREE_VIEW_MODEL (model), FALSE);
-  _thunar_return_val_if_fail (parent->stamp == THUNAR_TREE_VIEW_MODEL (model)->stamp, FALSE);
+  _thunar_return_val_if_fail (parent == NULL || parent->stamp == THUNAR_TREE_VIEW_MODEL (model)->stamp, FALSE);
 
   if (parent == NULL)
     /* return iter corresponding to path -> "0"; i.e 1st iter */
