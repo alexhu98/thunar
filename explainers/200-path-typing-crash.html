@@ -115,7 +115,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">Two small fixes: Thunar no longer uses a folder that is already gone (<code>thunar/thunar-folder.c</code>), and the location bar no longer rewrites a path while you type it (<code>thunar/thunar-path-entry.c</code>). A new test covers both.</p>
+  <p class="intro" data-k="intro">Two small fixes: the location bar no longer rewrites a path you typed (<code>thunar/thunar-path-entry.c</code>), and Thunar keeps a folder until it is done with it (<code>thunar/thunar-folder.c</code>). A new test covers the first. The second is now a safeguard that no test covers.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="You typed the path of the folder fil, and fil changes. Now its parent folder is kept until it is done and the typed text stays, so typing es opens files; before, the text was rewritten, the parent folder was freed and Thunar crashed.">
@@ -130,8 +130,8 @@
       <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
       <text x="36" y="90" class="t">Path typed</text>
       <text x="36" y="114" class="b">you typed the path of</text>
-      <text x="36" y="134" class="b">the folder fil, with</text>
-      <text x="36" y="154" class="b">no slash at the end</text>
+      <text x="36" y="134" class="b">the folder fil, and</text>
+      <text x="36" y="154" class="b">the bar shows …/fil</text>
       <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
     </g>
     <g data-k="2">
@@ -203,8 +203,8 @@
   <ol class="steps">
     <li data-k="1"><b>Path typed.</b> The text names the folder <code>fil</code>, so the location bar watches <code>fil</code>. Its list of suggestions shows what is in the parent folder.</li>
     <li data-k="2"><b>Folder changes.</b> After <code>touch</code> or <code>chmod</code>, the parent folder reads <code>fil</code> again (<code>_thunar_folder_files_update_timeout</code>). <code>fil</code> then reports a change, and the location bar hears it. A rename is reported to the location bar too.</li>
-    <li data-k="3"><b>Folder kept.</b> The parent folder now holds a reference on itself from the start of that work to the end. Whatever the location bar does meanwhile, the folder can't be freed.</li>
-    <li data-k="4"><b>Text stays.</b> A new function, <code>thunar_path_entry_file_changed</code>, sees that you are typing. It leaves the text as it is, looks up again what the text names, and refreshes the icon.</li>
+    <li data-k="3"><b>Folder kept.</b> The parent folder now holds a reference on itself from the start of that work to the end, so nothing can free it meanwhile. Since step 4 keeps the list of suggestions where it is, this is a safeguard.</li>
+    <li data-k="4"><b>Text stays.</b> The location bar now remembers the last text that Thunar itself put there. Your text is different, so <code>thunar_path_entry_file_changed</code> leaves it as it is, looks up again what it names, and refreshes the icon.</li>
   </ol>
   <div class="lane-h" style="color:var(--warn)">② Before</div>
   <ol class="steps" start="5" style="counter-reset: s 4">
@@ -216,22 +216,23 @@
 
   <section class="sub" id="fix">
   <h3 class="sec">The two fixes</h3>
-<pre data-k="ref">_thunar_folder_files_update_timeout (gpointer data)      # thunar-folder.c
-  …
-<span class="add">+ g_object_ref (folder);</span>
-  …                                                      # the work, as before
-  folder-&gt;files_update_timeout_source_id = 0;
-<span class="add">+ g_object_unref (folder);</span></pre>
-  <p data-k="reftext">This one stops the crash itself, also when you aren't typing: with the location entry style, a path you typed stays in the bar after you click in the file list, and the bar still rewrites it then.</p>
 <pre data-k="typed"><span class="add">+ thunar_path_entry_file_changed (path_entry, file)      # thunar-path-entry.c
-+   if (gtk_widget_is_focus (GTK_WIDGET (path_entry)) &amp;&amp; path_entry-&gt;current_folder != file)
++   if (g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), path_entry-&gt;current_file_text) != 0)
 +     {
 +       thunar_path_entry_changed (GTK_EDITABLE (path_entry));
 +       thunar_path_entry_update_icon (path_entry);
 +     }
 +   else
 +     thunar_path_entry_set_current_file (path_entry, file);</span></pre>
-  <p data-k="typedtext">This one leaves your text alone, but only when both are true: the location bar has the focus, and the text has no slash at the end, so it names something inside a folder. In every other case the location bar does what it did before.</p>
+  <p data-k="typedtext"><code>current_file_text</code> is new: the last text that Thunar itself put in the location bar. If the bar shows something else, someone typed it, so it stays as typed. If it is still the same text, the path is rewritten as before, so it still follows a rename. It doesn't matter what has the focus, or whether the text ends in a slash.</p>
+<pre data-k="ref">_thunar_folder_files_update_timeout (gpointer data)      # thunar-folder.c
+  …
+<span class="add">+ g_object_ref (folder);</span>
+  …                                                      # the work, as before
+  folder-&gt;files_update_timeout_source_id = 0;
+<span class="add">+ g_object_unref (folder);</span></pre>
+  <p data-k="reftext">The folder is held at the start and let go at the end. The similar function for thumbnails, <code>_thunar_folder_thumbnail_updated_timeout</code>, now does the same. That one is only a precaution: the one thing that reacts to it just redraws the file list.</p>
+  <div class="note warn" data-k="nocover"><b>No test covers the folder fix in the final code.</b> A path you typed is no longer rewritten, so the location bar can't let go of the parent folder any more. <code>verify/200.sh</code> passes with and without the folder fix. Runs on the first version of this PR show that it does stop the crash. It stays because Thunar must not go on using a folder that any other code lets go of.</div>
   </section>
 
   <section class="sub" id="cases">
@@ -241,8 +242,8 @@
     <tr><th>In the location bar</th><th>What happens</th><th>Before</th><th>Now</th></tr>
     <tr data-k="t1"><td>You are typing <code>…/fil</code></td><td><code>touch</code> or <code>chmod</code> on <code>fil</code></td><td>Thunar crashed</td><td>Your text stays, and you can type on</td></tr>
     <tr data-k="t2"><td>You are typing <code>…/fil</code></td><td><code>fil</code> is renamed to <code>fil2</code></td><td>The text became <code>…/fil2/</code></td><td>Your text stays, and you can type on</td></tr>
-    <tr data-k="t3"><td>You typed <code>…/fil</code>, then clicked in the file list (location entry style)</td><td><code>touch</code> on <code>fil</code></td><td>Thunar crashed</td><td>Thunar keeps running</td></tr>
-    <tr data-k="t4"><td>You typed <code>…/fil/</code>, with a slash at the end</td><td><code>fil</code> is renamed</td><td colspan="2">The same before and now</td></tr>
+    <tr data-k="t3"><td>You typed <code>…/fil</code>, then clicked in the file list (location entry style)</td><td><code>touch</code> on <code>fil</code></td><td>Thunar crashed</td><td>Your text stays, and Thunar keeps running</td></tr>
+    <tr data-k="t4"><td>You typed <code>~/fil/</code>, with a slash at the end</td><td><code>touch</code> on <code>fil</code></td><td>The text became the full path</td><td>Your text stays</td></tr>
     <tr data-k="t5"><td>The path of the open folder, nothing typed</td><td>That folder is renamed in another Thunar window</td><td colspan="2">The same before and now: the path follows the rename</td></tr>
   </table>
   </div>
@@ -253,7 +254,8 @@
   <p data-k="how">It runs once for each location bar style: the path bar, then the location entry. Each time it makes fresh folders <code>start</code>, <code>fil</code> and <code>files</code>, and opens <code>start</code>. It takes 4 before/after pairs and 3 single screenshots.</p>
   <ul class="tight">
     <li data-k="s1"><b>While typing:</b> it types the path of <code>fil</code>, then runs <code>touch</code>, <code>chmod</code> or a rename on it. Thunar must still be running, and typing <code>es</code> and Enter must open <code>files</code>. After the rename, it also checks that the text is still <code>…/fil</code>.</li>
-    <li data-k="s2"><b>After a click in the file list</b> (location entry only): it runs <code>touch</code> on <code>fil</code>. Thunar must still be running.</li>
+    <li data-k="s4"><b>With a short path:</b> it types <code>~/fil/</code> and runs <code>touch</code> on that folder. The text must still be <code>~/fil/</code>.</li>
+    <li data-k="s2"><b>After a click in the file list</b> (location entry only): it runs <code>touch</code> on <code>fil</code>. Thunar must still be running, and the bar must still show <code>…/fil</code>.</li>
     <li data-k="s3"><b>Nobody typing:</b> it renames the open folder in a second Thunar window. The path in the first window must follow.</li>
   </ul>
   </section>
@@ -261,8 +263,8 @@
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
-├── thunar-folder.c      # the folder is kept while it works
-└── thunar-path-entry.c  # the typed text stays
+├── thunar-folder.c      # a folder is kept while it works, in 2 places
+└── thunar-path-entry.c  # a path you typed stays
 verify/
 └── 200.sh               # new: the folder changes while its path is typed
 explainers/
@@ -276,36 +278,49 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran these checks in its cloud container on December 22, 2026 (Pacific time). CI hasn't run yet: this page was written before the first push. The full test run used the first version of the new test. Since then, the test has changed 4 times, and Thunar's own code hasn't.</p>
+  <p class="intro" data-k="intro">CI has run once, on the first push, and passed. Its review led to a second round of changes, the final code. CI hasn't run on that yet. The building session ran its own checks in its cloud container, late on December 22 and just after midnight on December 23, 2026 (Pacific time). Most of them ran on the first version, so those are listed apart.</p>
 
   <section class="sub" id="refs">
-  <h3 class="sec">Checked against 3 other builds</h3>
+  <h3 class="sec">What it was checked against</h3>
   <div class="grid">
     <div class="card" data-k="r1"><h3>main</h3><p>Thunar without this PR. It shows the crash, and what must stay the same.</p></div>
-    <div class="card" data-k="r2"><h3>Only the folder fix</h3><p>This PR with the old <code>thunar-path-entry.c</code>. It shows what the text fix is for.</p></div>
-    <div class="card" data-k="r3"><h3>Only the text fix</h3><p>This PR with the old <code>thunar-folder.c</code>. It shows what the folder fix is for.</p></div>
+    <div class="card" data-k="r2"><h3>The first version, in halves</h3><p>Once with only the folder fix, and once with only the text fix. They show what each one does.</p></div>
+    <div class="card" data-k="r3"><h3>The final code, changed</h3><p>Once with CI's own fix instead, and once without the folder fix. They show what the final test notices.</p></div>
   </div>
-  <p data-k="same">The builds use the same build flags and differ only in those two source files.</p>
+  <p data-k="same">All builds use the same build flags and differ only in <code>thunar-folder.c</code> and <code>thunar-path-entry.c</code>.</p>
   </section>
 
   <section class="sub" id="checks">
-  <h3 class="sec">What was checked</h3>
+  <h3 class="sec">What was checked: the final code</h3>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="c1"><td>The new test fails on <code>main</code></td><td>The final <code>verify/200.sh</code> on the <code>main</code> build. It stopped at the first <code>touch</code>, with the path bar style: Thunar crashed</td><td class="ok">fails, as it should</td></tr>
-    <tr data-k="c2"><td>It fails with only the folder fix</td><td>The same test. No crash, but the text was rewritten, so typing <code>es</code> never reached <code>files</code></td><td class="ok">fails, as it should</td></tr>
-    <tr data-k="c3"><td>It fails with only the text fix</td><td>The same test. Thunar crashed after <code>touch</code> with the focus in the file list</td><td class="ok">fails, as it should</td></tr>
-    <tr data-k="c4"><td>It passes with both</td><td>The same test on this branch's code</td><td class="ok">pass, in 67 s</td></tr>
-    <tr data-k="c5"><td><code>touch</code> and <code>chmod</code>, one case per run</td><td>Separate runs on <code>main</code> and on this branch, each change with both location bar styles, so 4 cases</td><td class="ok">4 of 4 crashed, now 0</td></tr>
-    <tr data-k="c6"><td>Renaming the typed folder</td><td>Separate runs, both styles. On <code>main</code> the text became <code>…/fil2/</code>. On this branch it stays <code>…/fil</code>, and typing <code>es</code> opens <code>files</code></td><td class="ok">text stays</td></tr>
-    <tr data-k="c7"><td>A path typed with a slash at the end</td><td>Separate runs with a rename, both styles, on <code>main</code> and on this branch</td><td class="ok">same on both</td></tr>
+    <tr data-k="d1"><td>The final test passes</td><td>The final <code>verify/200.sh</code> on a Thunar built from the final code</td><td class="ok">pass, in 78 s</td></tr>
+    <tr data-k="d2"><td>It notices a rewritten <code>~/fil/</code></td><td>The same test on CI's own fix, commit <code>3169659</code>. The typed <code>~/fil/</code> became the full path (R2 under “Code review”)</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="d3"><td>It doesn't notice a missing folder fix</td><td>The same test on the final code without the folder fix. It passes there too, also in 78 s, so it doesn't cover that fix</td><td class="no">not covered</td></tr>
+    <tr data-k="d4"><td>The thumbnail function</td><td>#200 asked to check <code>_thunar_folder_thumbnail_updated_timeout</code>. It now holds its folder too. Read in the code: its signal only makes the file list redraw, so nothing known could free the folder there</td><td class="no">read, no test</td></tr>
+    <tr data-k="d5"><td>Other tests that use the location bar</td><td>They run in CI on the final code, with all the others</td><td class="open">see the CI run</td></tr>
+    <tr data-k="d6"><td>CI on the final code</td><td>It starts with the second push: build, tests, review and page check. Every test runs before the merge, and the new screenshots are audited</td><td class="open">before the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="first">
+  <h3 class="sec">What was checked before that: the first version</h3>
+  <p data-k="what">The first pushed version, <code>97d73f9</code>, left your text alone only while the location bar had the focus and the text had no slash at the end. With the focus in the file list, it still rewrote the path. That is why the test could tell there whether the folder fix was in.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The test fails on <code>main</code></td><td>The test as first pushed, on the <code>main</code> build. It stopped at the first <code>touch</code>, with the path bar style: Thunar crashed. The final test wasn't run on <code>main</code></td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c2"><td>With only the folder fix</td><td>The same test. No crash, which shows that the folder fix stops it. But the text was rewritten, so typing <code>es</code> never reached <code>files</code></td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c3"><td>With only the text fix of the first version</td><td>The same test. Thunar crashed after <code>touch</code> with the focus in the file list</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c4"><td>With both</td><td>The same test on the first version</td><td class="ok">pass, in 67 s</td></tr>
+    <tr data-k="c5"><td><code>touch</code> and <code>chmod</code>, one case per run</td><td>Separate runs on <code>main</code> and on the first version, each change with both location bar styles, so 4 cases</td><td class="ok">4 of 4 crashed, then 0</td></tr>
+    <tr data-k="c6"><td>Renaming the typed folder</td><td>Separate runs, both styles. On <code>main</code> the text became <code>…/fil2/</code>. On the first version it stayed <code>…/fil</code>, and typing <code>es</code> opened <code>files</code></td><td class="ok">text stays</td></tr>
     <tr data-k="c8"><td>Packages build</td><td><code>dpkg-buildpackage</code>. It gave 2 documentation warnings for <code>thunar-path-entry.c</code>, about a comment this PR doesn't touch</td><td class="ok">built</td></tr>
-    <tr data-k="c9"><td>Every test, on those packages</td><td>The smoke test and all 53 scripts, with the first version of <code>verify/200.sh</code>. That was the one that failed, because it assumed something wrong: renaming the open folder from a terminal sends Thunar to the parent folder, on <code>main</code> too. The test now renames it in a second Thunar window</td><td class="no">53 of 54 pass</td></tr>
-    <tr data-k="c10"><td>The other tests again, after that</td><td>Only the smoke test and <code>verify/190.sh</code> were run again, and both pass. The other 51 were not, since only <code>verify/200.sh</code> has changed</td><td class="no">51 not run again</td></tr>
-    <tr data-k="c11"><td>A similar function in the same file</td><td>#200 asked to check <code>_thunar_folder_thumbnail_updated_timeout</code>. Read in the code, not run: its signal only makes the file list redraw, so it can't free the folder. No change needed</td><td class="no">read, not run</td></tr>
-    <tr data-k="c12"><td>Screenshots show what they claim</td><td>An independent audit of 12 screenshots from an earlier version of the test: all matched. But 4 showed the list of suggestions as a black rectangle, so those 4 now capture the whole screen. CI's screenshots get audited after the push</td><td class="open">after the push</td></tr>
-    <tr data-k="c13"><td>CI: build, tests, review and page check</td><td>CI starts with the first push. Every test runs again before the merge</td><td class="no">not run yet</td></tr>
+    <tr data-k="c9"><td>Every test, on those packages</td><td>The smoke test and all 53 scripts, with the earliest version of <code>verify/200.sh</code>. That was the one that failed, because it assumed something wrong: renaming the open folder from a terminal sends Thunar to the parent folder, on <code>main</code> too. The test now renames it in a second Thunar window</td><td class="no">53 of 54 pass</td></tr>
+    <tr data-k="c13"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51278864480">CI run 51278864480</a> on <code>97d73f9</code>. The build, the page check and the review passed. It ran 2 of the 54 tests: <code>verify/200.sh</code>, in 68 s, and the smoke test</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c12"><td>CI's screenshots show what they claim</td><td>An independent audit of the 12 screenshots from that run</td><td class="ok">12 of 12 OK</td></tr>
   </table>
   </div>
   </section>
@@ -314,10 +329,17 @@ explainers/
   <h3 class="sec">Code review</h3>
   <p data-k="summary">Before the first push, a fresh agent reviewed the branch at level high. It had 1 finding. It was fixed, and none were skipped.</p>
   <ul class="tight">
-    <li data-k="f1"><b>The test missed half of the fix (fixed):</b> <code>verify/200.sh</code> passed even without the folder fix. Its check with the focus in the file list ran after the renames, when something else still held the parent folder. It now runs before them, with fresh folders for each style. The run with only the text fix, in the table above, confirms that the test now fails there.</li>
+    <li data-k="f1"><b>The test missed half of the fix (fixed then):</b> <code>verify/200.sh</code> passed even without the folder fix, because its check with the focus in the file list ran too late. It was moved, and the test then failed without that fix. In the final code the text fix alone is enough, so the test can't tell again (see “The two fixes”).</li>
   </ul>
-  <p data-k="after">One more change to the test came after that review: it now closes both panes of the second window, and checks that the window is gone.</p>
-  <p data-k="ci">CI's own review hasn't run yet. Its findings will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a>.</p>
+  <p data-k="ci">CI's first review, of <code>97d73f9</code>, had no medium or high findings and 5 low ones. CI confirmed 1 and fixed it itself. The building session fixed 3 more, and 1 waits for your decision. This was its second attempt. CI threw out the first, because it had recorded only 4 checks for 6 findings.</p>
+  <ul class="tight">
+    <li data-k="ci1"><b>R1, a typed path was lost after a click elsewhere (confirmed, fixed):</b> with the focus outside the location bar, a changed folder still overwrote the path you had typed. CI fixed it in <code>3169659</code>. The building session then made that fix simpler: one condition instead of several.</li>
+    <li data-k="ci2"><b>R2, a path with a slash at the end (not confirmed, fixed):</b> it was still rewritten while you typed it. The final test covers this with <code>~/fil/</code>.</li>
+    <li data-k="ci3"><b>R3, the thumbnail function (not confirmed, fixed):</b> it used its folder without holding it. Now it holds it too.</li>
+    <li data-k="ci5"><b>R5, clicks at fixed points in the test (not confirmed, fixed):</b> the test now works out where to click from the window's size.</li>
+    <li data-k="ci4"><b>R4, a change that could get lost (not confirmed, not fixed, your decision):</b> if some code reported another change to a folder while that folder is still handling the last ones, the new one would be dropped. This is older than this PR, and no code does that today.</li>
+  </ul>
+  <p data-k="where">CI hasn't reviewed the final code yet. It does so after the second push. All its findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -345,10 +367,10 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: no issue depends on it</h2>
-  <p class="intro" data-k="intro">No open issue builds on #200. What is left for you is installing the fix after the merge. One older problem was found along the way. It is not in this PR and has no issue yet.</p>
+  <p class="intro" data-k="intro">No open issue builds on #200. What is left for you is a decision on R4 (see “Code review”), and installing the fix after the merge. One older problem was found along the way. It is not in this PR and has no issue yet.</p>
 
   <section class="sub" id="next">
-  <div class="diagram" role="img" aria-label="This PR fixes the crash and leaves the typed text alone; the owner then installs a package built from main. Separately, the window title keeps the old name after the open folder is renamed in another window, which has no issue yet.">
+  <div class="diagram" role="img" aria-label="This PR leaves a typed path alone, which fixes the crash, and keeps a folder while it handles a change; the owner decides on R4 and installs a package built from main after the merge. Separately, the window title keeps the old name after the open folder is renamed in another window, which has no issue yet.">
   <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -358,23 +380,25 @@ explainers/
     <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR</text>
     <g data-k="n1">
       <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
-      <text x="36" y="90" class="t">Crash fixed</text>
-      <text x="36" y="114" class="b">a folder is kept while</text>
-      <text x="36" y="134" class="b">it handles a change</text>
+      <text x="36" y="90" class="t">Text stays</text>
+      <text x="36" y="114" class="b">a path you typed isn't</text>
+      <text x="36" y="134" class="b">rewritten, so Thunar</text>
+      <text x="36" y="154" class="b">no longer crashes</text>
     </g>
     <g data-k="n2">
       <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
-      <text x="286" y="90" class="t">Text stays</text>
-      <text x="286" y="114" class="b">a path you are typing</text>
-      <text x="286" y="134" class="b">is left as typed</text>
+      <text x="286" y="90" class="t">Folder kept</text>
+      <text x="286" y="114" class="b">while it handles a</text>
+      <text x="286" y="134" class="b">change, as a safeguard</text>
     </g>
-    <text class="lane" x="520" y="44">After the merge</text>
+    <text class="lane" x="520" y="44">You</text>
     <text class="lane" x="770" y="44" style="fill:var(--future)">Found along the way</text>
     <g data-k="n3">
       <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
-      <text x="536" y="90" class="t">Install it</text>
-      <text x="536" y="114" class="b">a package built from</text>
-      <text x="536" y="134" class="b">the new main</text>
+      <text x="536" y="90" class="t">R4, then install</text>
+      <text x="536" y="114" class="b">decide on R4; after</text>
+      <text x="536" y="134" class="b">the merge, install a</text>
+      <text x="536" y="154" class="b">package built from main</text>
     </g>
     <g data-k="n4">
       <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
@@ -410,6 +434,8 @@ explainers/
     <div data-k="reference"><dt>Reference</dt><dd>A note that says “I still need this”. Thunar frees something only when no references to it are left.</dd></div>
     <div data-k="freed"><dt>Freed memory</dt><dd>Memory a program has given back. Using it afterwards can crash the program.</dd></div>
     <div data-k="dump"><dt>Crash dump</dt><dd>A snapshot of a program at the moment it crashed.</dd></div>
+    <div data-k="findings"><dt>R1 to R5</dt><dd>The numbers CI gives to the findings of its code review.</dd></div>
+    <div data-k="thumbnail"><dt>Thumbnail</dt><dd>The small preview picture of a file.</dd></div>
     <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
   </dl>
   </section>
