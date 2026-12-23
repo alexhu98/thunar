@@ -1479,7 +1479,8 @@ thunar_tree_view_model_iter_children (GtkTreeModel *model,
   Node          *node;
 
   _thunar_return_val_if_fail (THUNAR_IS_TREE_VIEW_MODEL (model), FALSE);
-  _thunar_return_val_if_fail (parent->stamp == THUNAR_TREE_VIEW_MODEL (model)->stamp, FALSE);
+  _thunar_return_val_if_fail (parent == NULL || parent->stamp == THUNAR_TREE_VIEW_MODEL (model)->stamp, FALSE);
+  _thunar_return_val_if_fail (parent == NULL || parent->user_data != NULL, FALSE);
 
   if (parent == NULL)
     /* return iter corresponding to path -> "0"; i.e 1st iter */
@@ -1521,7 +1522,7 @@ thunar_tree_view_model_iter_n_children (GtkTreeModel *model,
   ThunarTreeViewModel *_model;
   Node                *node;
 
-  _thunar_return_val_if_fail (THUNAR_IS_TREE_VIEW_MODEL (model), FALSE);
+  _thunar_return_val_if_fail (THUNAR_IS_TREE_VIEW_MODEL (model), 0);
 
   _model = THUNAR_TREE_VIEW_MODEL (model);
 
@@ -1529,8 +1530,8 @@ thunar_tree_view_model_iter_n_children (GtkTreeModel *model,
   if (iter == NULL)
     return _model->root != NULL ? _model->root->n_children : 0;
 
-  _thunar_return_val_if_fail (iter->stamp == _model->stamp, FALSE);
-  _thunar_return_val_if_fail (iter->user_data != NULL, FALSE);
+  _thunar_return_val_if_fail (iter->stamp == _model->stamp, 0);
+  _thunar_return_val_if_fail (iter->user_data != NULL, 0);
 
   node = g_sequence_get (iter->user_data);
   return node->n_children;
@@ -1548,6 +1549,8 @@ thunar_tree_view_model_iter_nth_child (GtkTreeModel *model,
   Node          *node;
 
   _thunar_return_val_if_fail (THUNAR_IS_TREE_VIEW_MODEL (model), FALSE);
+  _thunar_return_val_if_fail (parent == NULL || parent->stamp == THUNAR_TREE_VIEW_MODEL (model)->stamp, FALSE);
+  _thunar_return_val_if_fail (parent == NULL || parent->user_data != NULL, FALSE);
 
   if (parent == NULL)
     node = THUNAR_TREE_VIEW_MODEL (model)->root;
