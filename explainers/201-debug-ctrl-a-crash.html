@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #203 Debug Ctrl+A</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-old { fill: var(--panel); stroke: var(--warn); stroke-width: 2; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #203: Ctrl+A no longer crashes a debug build of Thunar</h1>
+  <p class="lead" data-k="lead">Branch <code>201-debug-ctrl-a-crash</code> → <code>main</code>, closes #201. A debug build can now select all files in the detailed list, so tests that press Ctrl+A run on it. The Thunar you install doesn't change.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing builds on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">One line changes, in <code>thunar/thunar-tree-view-model.c</code>. A safety check that only debug builds contain no longer crashes on a valid request.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="In a debug build, Ctrl+A makes Thunar ask the file list for its first top row, without naming a parent row. Now the check accepts that and the files are selected; before, the check read the missing parent and Thunar crashed.">
+  <svg viewBox="0 0 1000 380" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="34" style="fill:var(--accent)">① Now: Ctrl+A in a debug build</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="50" width="210" height="120" rx="10"/>
+      <text x="36" y="80" class="t">Ctrl+A</text>
+      <text x="36" y="104" class="b">in the detailed list,</text>
+      <text x="36" y="124" class="b">with Expandable</text>
+      <text x="36" y="144" class="b">Folders on</text>
+      <circle class="badge" cx="210" cy="72" r="12"/><text class="badge-n" x="210" y="76.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="50" width="210" height="120" rx="10"/>
+      <text x="286" y="80" class="t">First row?</text>
+      <text x="286" y="104" class="b">Thunar asks the list,</text>
+      <text x="286" y="124" class="b">and names no parent</text>
+      <text x="286" y="144" class="b">row: the top level</text>
+      <circle class="badge" cx="460" cy="72" r="12"/><text class="badge-n" x="460" y="76.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="50" width="210" height="120" rx="10"/>
+      <text x="536" y="80" class="t">Check passes</text>
+      <text x="536" y="104" class="b">no parent row is fine;</text>
+      <text x="536" y="124" class="b">only a real one has</text>
+      <text x="536" y="144" class="b">its stamp compared</text>
+      <circle class="badge" cx="710" cy="72" r="12"/><text class="badge-n" x="710" y="76.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="770" y="50" width="210" height="120" rx="10"/>
+      <text x="786" y="80" class="t">Files selected</text>
+      <text x="786" y="104" class="b">the list gives its</text>
+      <text x="786" y="124" class="b">first row, and Ctrl+A</text>
+      <text x="786" y="144" class="b">finishes</text>
+      <circle class="badge" cx="960" cy="72" r="12"/><text class="badge-n" x="960" y="76.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-old" x="520" y="240" width="210" height="120" rx="10"/>
+      <text x="536" y="270" class="t">Crash</text>
+      <text x="536" y="294" class="b">the check read the</text>
+      <text x="536" y="314" class="b">stamp of a parent row</text>
+      <text x="536" y="334" class="b">that wasn't there</text>
+      <circle class="badge" cx="710" cy="262" r="12"/><text class="badge-n" x="710" y="266.5" text-anchor="middle">5</text>
+    </g>
+    <path class="arrow" d="M230,110 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,110 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,110 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M375,170 V300 H516" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="304" style="fill:var(--warn)">② Before this PR</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>fixed by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>what happened before</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Thunar's code has extra checks that catch programming mistakes. They exist only in a debug build, which is made for testing with <code>--enable-debug=yes</code>. One of these checks was itself wrong: it crashed Thunar on Ctrl+A. So a debug build was no use for any test that presses Ctrl+A. This turned up while working on #190.</p>
+  <div class="note" data-k="note">The packages are built without these checks. Your Thunar never had this crash, and this PR doesn't change it.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Now</div>
+  <ol class="steps">
+    <li data-k="1"><b>Ctrl+A.</b> You select everything in the detailed list, with Expandable Folders on. Thunar then goes through the rows, to unselect any “Loading…” row of an open folder.</li>
+    <li data-k="2"><b>First row?</b> It starts by asking the list for its first row, in <code>thunar_tree_view_model_iter_children</code>. It names no parent row (<code>NULL</code> in the code). That is allowed, and means the top level.</li>
+    <li data-k="3"><b>Check passes.</b> The check accepts a request without a parent row. If there is one, it still compares its stamp, a number that shows the row belongs to this list.</li>
+    <li data-k="4"><b>Files selected.</b> The list gives its first row, and Ctrl+A finishes as it does in the packages.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--warn)">② Before</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Crash.</b> The check read the stamp first, and the code looked for a missing parent row only after that. Reading from a row that isn't there is a segmentation fault.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="fix">
+  <h3 class="sec">The fix</h3>
+<pre data-k="diff">thunar_tree_view_model_iter_children (model, iter, parent)
+- _thunar_return_val_if_fail (parent-&gt;stamp == THUNAR_TREE_VIEW_MODEL (model)-&gt;stamp, FALSE);
+<span class="add">+ _thunar_return_val_if_fail (parent == NULL || parent-&gt;stamp == THUNAR_TREE_VIEW_MODEL (model)-&gt;stamp, FALSE);</span></pre>
+  <p data-k="form">The form isn't new. <code>thunar/thunar-tree-model.c</code>, the code behind the folder tree in the side pane, already writes the same check this way, on lines 716 and 770.</p>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+└── thunar-tree-view-model.c  # the check accepts a missing parent row
+explainers/
+├── 201-debug-ctrl-a-crash.html            # this page
+└── 201-debug-ctrl-a-crash.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Only debug builds get the crash back.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session made a debug build and ran the tests that crashed, before and after the fix. It also checked that the packaged code stays the same. All of it ran in the cloud container.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">What it was compared with</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>A debug build of main</h3><p><code>main</code> at <code>710f8d6da</code>, with <code>--enable-maintainer-mode --enable-debug=yes</code>, in a folder of its own. The second build differs only by this fix.</p></div>
+    <div class="card" data-k="r2"><h3>The packaged code</h3><p>The changed file as it is on <code>main</code>, compiled the way the package build does it.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="before"><td>The crash happens without the fix</td><td><code>.github/scripts/verify-proof.sh run 21 135 174</code> on the debug build of <code>main</code>. Tests 21, 135 and 174 each log a segmentation fault. The smoke test passes.</td><td class="ok">3 of 3 crash</td></tr>
+    <tr data-k="after"><td>The fix stops it</td><td>The same command on the debug build with the fix: the smoke test in 13 s, 174 in 49 s, 135 in 70 s and 21 in 73 s</td><td class="ok">4 of 4 pass</td></tr>
+    <tr data-k="all"><td>Every test on a debug build</td><td>Every <code>verify/</code> test and the smoke test, 54 in all, on the debug build with the fix</td><td class="open">running</td></tr>
+    <tr data-k="same"><td>The packages don't change</td><td>The changed file from <code>main</code> and from this branch, each compiled with the package build's own flags, minus debug info and link-time optimization. SHA-256 of both: <code>b7c75343a414…</code></td><td class="ok">identical</td></tr>
+    <tr data-k="control"><td>That comparison can see the fix</td><td>The same, but with the checks turned on (<code>-UNDEBUG</code>)</td><td class="ok">they differ</td></tr>
+    <tr data-k="package"><td>The package build and its tests</td><td>Not run in the building session. CI runs them on the PR.</td><td class="no">not run here</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="notest"><b>There is no <code>verify/201.sh</code>.</b> CI tests the packages, and they don't contain the check that crashed. A new test would pass with or without the fix. Tests 21, 135 and 174 already press Ctrl+A, and they crash on a debug build without the fix.</div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch with <code>/code-review high</code>. It had 0 findings. It only read the code and ran nothing.</p>
+  <p data-k="ci">CI's own review comes after the push, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/203">PR #203</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code>, with the packages</td><td>CI runs them all on each push to <code>main</code></td><td class="open">the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, its changes and CI's results: <a href="https://github.com/alexhu98/thunar/pull/203">PR #203</a></li>
+    <li data-k="l2">The issue, with the cause and the steps to get the crash: <a href="https://github.com/alexhu98/thunar/issues/201">#201</a></li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing builds on it</h2>
+  <p class="intro" data-k="intro">No open issue builds on #201, and there is nothing for you to install or try after the merge.</p>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="debug"><dt>Debug build</dt><dd>A Thunar built for testing, with extra checks in it. The packages are built without them.</dd></div>
+    <div data-k="expandable"><dt>Expandable Folders</dt><dd>The setting that lets you open a folder inside the detailed list, like a tree.</dd></div>
+    <div data-k="parent"><dt>Parent row</dt><dd>The folder row that other rows are under. Rows at the top level have none.</dd></div>
+    <div data-k="null"><dt>NULL</dt><dd>How the code says “nothing here”.</dd></div>
+    <div data-k="stamp"><dt>Stamp</dt><dd>A random number each list gives to its rows, so a row from another list can be spotted.</dd></div>
+    <div data-k="segfault"><dt>Segmentation fault</dt><dd>The crash you get when a program reads memory that isn't there.</dd></div>
+    <div data-k="sha"><dt>SHA-256</dt><dd>A fingerprint of a file. The same fingerprint means the same content.</dd></div>
+    <div data-k="lto"><dt>Link-time optimization</dt><dd>A last speed-up step, when the compiled files are joined into one program.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
