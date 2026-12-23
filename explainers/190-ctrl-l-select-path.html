@@ -281,9 +281,9 @@ explainers/
     <tr data-k="c3"><td><code>verify/190.sh</code> passes with the fix</td><td>Run on a debug build of the final code. Its log has no GTK critical messages</td><td class="ok">pass</td></tr>
     <tr data-k="c4"><td>Other changes to the open folder</td><td>Ctrl+L without a search, then a new date (<code>touch</code>), new permissions (<code>chmod</code>), a new subfolder (<code>mkdir</code>) or an unrelated saved setting (<code>gio set</code>), then a typed path. Without the fix, <code>touch</code> and <code>chmod</code> lost the path. Debug builds, path bar style only; the fixed one was the first commit, before the review's fix</td><td class="ok">before 2 of 4, now 4 of 4</td></tr>
     <tr data-k="c5"><td>A highlighted completion still ends</td><td>The reviewing agent reported seeing the problem before its fix and not after it, in its own build. No <code>verify</code> script covers this case</td><td class="no">no test</td></tr>
-    <tr data-k="c6"><td>Packages build, and every test passes</td><td><code>dpkg-buildpackage</code>, then <code>verify-proof.sh run</code> with the built packages, on <code>b212fcc</code>. This includes the 14 tests without their workaround</td><td class="open">still running</td></tr>
-    <tr data-k="c7"><td>Screenshots show what they claim</td><td>An independent audit of the screenshots CI takes after the push</td><td class="open">after the push</td></tr>
-    <tr data-k="c8"><td>CI</td><td>Build, tests, review and page check on the pushed branch. Every test runs on the last commit before the merge</td><td class="open">after the push</td></tr>
+    <tr data-k="c6"><td>Packages build, and every test passes</td><td><code>dpkg-buildpackage</code>, then <code>verify-proof.sh run</code> with the built packages installed, on the final code (<code>b212fcc</code>): the smoke test and all 52 scripts, including <code>190</code> and the 14 without their workaround. No test had to be rerun</td><td class="ok">53 of 53 pass</td></tr>
+    <tr data-k="c7"><td>Screenshots show what they claim</td><td>An independent audit of the 10 shots of <code>190</code> and the smoke test's 1, from that full run. The other tests' shots weren't audited</td><td class="ok">11 of 11 OK</td></tr>
+    <tr data-k="c8"><td>CI</td><td>Build, tests, review and page check on the pushed branch, then an audit of the screenshots CI took. Every test runs again on the last commit before the merge</td><td class="open">after the push</td></tr>
   </table>
   </div>
   </section>
@@ -372,6 +372,7 @@ explainers/
     <div data-k="completion"><dt>Completion</dt><dd>The rest of a folder's name, which the location bar adds while you type and highlights.</dd></div>
     <div data-k="viewtype"><dt>View type</dt><dd>How a folder's files are shown, such as the detailed list. Your settings remember it per folder.</dd></div>
     <div data-k="touch"><dt>touch, chmod</dt><dd>Commands that change the date (<code>touch</code>) or the permissions (<code>chmod</code>) of a file or folder.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
     <div data-k="gdb"><dt>gdb</dt><dd>A debugger. It can stop a program at a chosen function and show what called it.</dd></div>
     <div data-k="debug"><dt>Debug build</dt><dd>Thunar compiled with extra checks and debugging information.</dd></div>
     <div data-k="critical"><dt>GTK critical</dt><dd>An error message from GTK, the toolkit that draws Thunar's windows.</dd></div>

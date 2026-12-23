@@ -1,410 +1,131 @@
 {
   "title": "PR #199 · Path stays selected",
   "voice": "af_heart",
+  "page_sha256": "2c239776d1ca52df711dd21d4b0a58fe53699fadb7515743ed2ce61539c02409",
   "lines": [
-    {
-      "screen": "title",
-      "keys": [],
-      "caption": "This is a tour of pull request 199, which keeps the whole path selected after Ctrl+L.",
-      "say": "This is a tour of pull request one ninety-nine, which keeps the whole path selected after Control L."
-    },
-    {
-      "screen": "title",
-      "keys": [
-        "lead"
-      ],
-      "caption": "The path you type now replaces the old one, also when you press Ctrl+L during a search.",
-      "say": "The path you type now replaces the old one, also when you press Control L during a search."
-    },
-    {
-      "screen": "title",
-      "keys": [
-        "p1",
-        "p2",
-        "p3"
-      ],
-      "caption": "It has three parts: what this PR adds, how it was built and verified, and what comes later.",
-      "say": "It has three parts: what this pull request adds, how it was built and verified, and what comes later."
-    },
-    {
-      "screen": "adds",
-      "keys": [],
-      "from": [
-        "label",
-        "heading"
-      ],
-      "caption": "Part 1. What this PR adds.",
-      "say": "Part one. What this pull request adds."
-    },
-    {
-      "screen": "adds",
-      "keys": [],
-      "from": [
-        "intro"
-      ],
-      "caption": "The location bar keeps its selection when the open folder changes but its path is still the same."
-    },
-    {
-      "screen": "flow",
-      "keys": [
-        "1"
-      ],
-      "caption": "You press Ctrl+L during a search. The search ends, and the whole path is selected.",
-      "say": "You press Control L during a search. The search ends, and the whole path is selected."
-    },
-    {
-      "screen": "flow",
-      "keys": [
-        "2"
-      ],
-      "caption": "Thunar then saves the folder's view type, so the folder reports a change."
-    },
-    {
-      "screen": "flow",
-      "keys": [
-        "3"
-      ],
-      "caption": "Now the location bar sees that the path is the same, so the selection stays."
-    },
-    {
-      "screen": "flow",
-      "keys": [
-        "4"
-      ],
-      "caption": "Your typing replaces the old path, and Enter opens the new one."
-    },
-    {
-      "screen": "flow",
-      "keys": [
-        "5"
-      ],
-      "caption": "Before, the cursor always moved to the end, and that dropped the selection."
-    },
-    {
-      "screen": "flow",
-      "keys": [
-        "6"
-      ],
-      "caption": "So your typing was added after the old path, and Enter went nowhere."
-    },
-    {
-      "screen": "bigpic",
-      "keys": [
-        "why"
-      ],
-      "caption": "Fourteen of the older tests had to work around this bug."
-    },
-    {
-      "screen": "bigpic",
-      "keys": [
-        "note"
-      ],
-      "caption": "The key fact: Ctrl+L always selected the path. A refresh of the location bar dropped the selection right after.",
-      "say": "The key fact: Control L always selected the path. A refresh of the location bar dropped the selection right after."
-    },
-    {
-      "screen": "bigpic",
-      "keys": [
-        "wider"
-      ],
-      "caption": "It wasn't only search. Changing the open folder's date or permissions after Ctrl+L did the same.",
-      "say": "It wasn't only search. Changing the open folder's date or permissions after Control L did the same."
-    },
-    {
-      "screen": "steps",
-      "keys": [
-        "1"
-      ],
-      "caption": "Ctrl+L ends the search first, then selects the path.",
-      "say": "Control L ends the search first, then selects the path."
-    },
-    {
-      "screen": "steps",
-      "keys": [
-        "2"
-      ],
-      "caption": "The view type is saved a moment later, because your settings keep a view per folder."
-    },
-    {
-      "screen": "steps",
-      "keys": [
-        "3"
-      ],
-      "caption": "The refresh now compares the folder's path with the text already there."
-    },
-    {
-      "screen": "steps",
-      "keys": [
-        "4"
-      ],
-      "caption": "The old path is still selected, so typing replaces it."
-    },
-    {
-      "screen": "steps",
-      "keys": [
-        "5"
-      ],
-      "caption": "The old refresh moved the cursor even when the text was the same."
-    },
-    {
-      "screen": "steps",
-      "keys": [
-        "6"
-      ],
-      "caption": "The bar then held both paths, one after the other, and the window stayed where it was."
-    },
-    {
-      "screen": "fix",
-      "keys": [
-        "diff"
-      ],
-      "caption": "The fix is one check around the two lines that set the text and move the cursor."
-    },
-    {
-      "screen": "fix",
-      "keys": [
-        "text"
-      ],
-      "caption": "They now run only when the path differs from what the bar already shows."
-    },
-    {
-      "screen": "fix",
-      "keys": [
-        "completion"
-      ],
-      "caption": "The exception is a highlighted completion. Moving the cursor is what ends it, so the cursor still moves then."
-    },
-    {
-      "screen": "test",
-      "keys": [
-        "how"
-      ],
-      "caption": "The new test does two checks, each with both location bar styles."
-    },
-    {
-      "screen": "test",
-      "keys": [
-        "t1"
-      ],
-      "caption": "The first presses Ctrl+L during a search, types a path, and checks that the folder opens.",
-      "say": "The first presses Control L during a search, types a path, and checks that the folder opens."
-    },
-    {
-      "screen": "test",
-      "keys": [
-        "t2"
-      ],
-      "caption": "The second changes the open folder after Ctrl+L instead, without a search.",
-      "say": "The second changes the open folder after Control L instead, without a search."
-    },
-    {
-      "screen": "test",
-      "keys": [
-        "workaround"
-      ],
-      "caption": "The 14 older tests no longer select the path again themselves. They rely on Ctrl+L alone.",
-      "say": "The fourteen older tests no longer select the path again themselves. They rely on Control L alone."
-    },
-    {
-      "screen": "files",
-      "keys": [
-        "tree"
-      ],
-      "caption": "The PR changes one source file, adds a test, and removes the workaround from 14 older ones.",
-      "say": "The pull request changes one source file, adds a test, and removes the workaround from fourteen older ones."
-    },
-    {
-      "screen": "files",
-      "keys": [
-        "undo"
-      ],
-      "caption": "To undo it, revert the squash commit. Nothing is stored on disk, but the bug comes back."
-    },
-    {
-      "screen": "verified",
-      "keys": [],
-      "from": [
-        "label",
-        "heading"
-      ],
-      "caption": "Part 2. How it was built and verified.",
-      "say": "Part two. How it was built and verified."
-    },
-    {
-      "screen": "verified",
-      "keys": [],
-      "from": [
-        "intro"
-      ],
-      "caption": "The local checks ran in the building session's cloud container. CI's own checks start with the first push."
-    },
-    {
-      "screen": "refs",
-      "keys": [
-        "r1"
-      ],
-      "caption": "The first reference is Thunar without the fix, to find the cause and to see the new test fail."
-    },
-    {
-      "screen": "refs",
-      "keys": [
-        "r2"
-      ],
-      "caption": "The second is Ctrl+L without a search, which already kept the path selected if the folder didn't change.",
-      "say": "The second is Control L without a search, which already kept the path selected if the folder didn't change."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c1"
-      ],
-      "caption": "A debugger showed which code moved the cursor last after Ctrl+L: the refresh from step 5.",
-      "say": "A debugger showed which code moved the cursor last after Control L: the refresh from step five."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c2"
-      ],
-      "caption": "The new test fails without the fix, as it should. So does its folder-change half on its own."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c3"
-      ],
-      "caption": "With the fix, the new test passes on a debug build of the final code."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c4"
-      ],
-      "caption": "Of four kinds of folder change, two lost the typed path before. With the first version of the fix, none did."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c5"
-      ],
-      "caption": "No test covers the highlighted completion. The reviewing agent reported checking it in its own build."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c6"
-      ],
-      "caption": "The package build and the full test run on the final code are still running."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c7"
-      ],
-      "caption": "The screenshots are audited after the push, once CI has taken them."
-    },
-    {
-      "screen": "checks",
-      "keys": [
-        "c8"
-      ],
-      "caption": "CI builds, tests and reviews the branch after the push, and runs every test before the merge."
-    },
-    {
-      "screen": "review",
-      "keys": [
-        "summary"
-      ],
-      "caption": "A local review at level high had one finding, and it was fixed."
-    },
-    {
-      "screen": "review",
-      "keys": [
-        "f1"
-      ],
-      "caption": "The first version of the fix could leave a completion highlighted after you opened that folder from the file list."
-    },
-    {
-      "screen": "review",
-      "keys": [
-        "ci"
-      ],
-      "caption": "CI's own review comes after the push, in a comment on the PR.",
-      "say": "CI's own review comes after the push, in a comment on the pull request."
-    },
-    {
-      "screen": "aftermerge",
-      "keys": [
-        "a1"
-      ],
-      "caption": "After the merge, CI runs every test on main."
-    },
-    {
-      "screen": "aftermerge",
-      "keys": [
-        "a2"
-      ],
-      "caption": "Your own Thunar gets the fix with the next package built from main."
-    },
-    {
-      "screen": "see",
-      "keys": [
-        "l1",
-        "l2"
-      ],
-      "caption": "The PR and the issue are linked here.",
-      "say": "The pull request and the issue are linked here."
-    },
-    {
-      "screen": "see",
-      "keys": [
-        "l3"
-      ],
-      "caption": "To try it once installed, search for a file, press Ctrl+L, then type another folder's path and press Enter.",
-      "say": "To try it once installed, search for a file, press Control L, then type another folder's path and press Enter."
-    },
-    {
-      "screen": "later",
-      "keys": [],
-      "from": [
-        "label",
-        "heading"
-      ],
-      "caption": "Part 3. What comes later.",
-      "say": "Part three. What comes later."
-    },
-    {
-      "screen": "later",
-      "keys": [],
-      "from": [
-        "intro"
-      ],
-      "caption": "No open issue builds on this one."
-    },
-    {
-      "screen": "next",
-      "keys": [
-        "n1",
-        "n2"
-      ],
-      "caption": "Ctrl+L is fixed, and the older tests no longer work around it.",
-      "say": "Control L is fixed, and the older tests no longer work around it."
-    },
-    {
-      "screen": "next",
-      "keys": [
-        "n3"
-      ],
-      "caption": "After the merge, you install a package built from the new main."
-    },
-    {
-      "screen": "title",
-      "keys": [],
-      "from": [
-        "title"
-      ],
-      "caption": "In short: after Ctrl+L, the path you type replaces the old one, also during a search.",
-      "say": "In short: after Control L, the path you type replaces the old one, also during a search."
-    }
-  ]
+    {"screen": "title", "keys": [], "caption": "This is a tour of pull request 199, which keeps the whole path selected after Ctrl+L.", "say": "This is a tour of pull request one ninety-nine, which keeps the whole path selected after Control L.", "src": "7fe09087ef7f"},
+    {"screen": "title", "keys": ["lead"], "caption": "The path you type now replaces the old one, also when you press Ctrl+L during a search.", "say": "The path you type now replaces the old one, also when you press Control L during a search.", "src": "e075d1f20997"},
+    {"screen": "title", "keys": ["p1", "p2", "p3"], "caption": "It has three parts: what this PR adds, how it was built and verified, and what comes later.", "say": "It has three parts: what this pull request adds, how it was built and verified, and what comes later.", "src": "c2396b93945c"},
+    {"screen": "adds", "keys": [], "from": ["label", "heading"], "caption": "Part 1. What this PR adds.", "say": "Part one. What this pull request adds.", "src": "deb5abe8b01b"},
+    {"screen": "adds", "keys": [], "from": ["intro"], "caption": "The location bar keeps its selection when the open folder changes but its path is still the same.", "src": "c2b1641ef851"},
+    {"screen": "flow", "keys": ["1"], "caption": "You press Ctrl+L during a search. The search ends, and the whole path is selected.", "say": "You press Control L during a search. The search ends, and the whole path is selected.", "src": "7f26a17e54af"},
+    {"screen": "flow", "keys": ["2"], "caption": "Thunar then saves the folder's view type, so the folder reports a change.", "src": "ce130bc26825"},
+    {"screen": "flow", "keys": ["3"], "caption": "Now the location bar sees that the path is the same, so the selection stays.", "src": "f5f1c36ff45b"},
+    {"screen": "flow", "keys": ["4"], "caption": "Your typing replaces the old path, and Enter opens the new one.", "src": "a2593e31561a"},
+    {"screen": "flow", "keys": ["5"], "caption": "Before, the cursor always moved to the end, and that dropped the selection.", "src": "9d25d8602845"},
+    {"screen": "flow", "keys": ["6"], "caption": "So your typing was added after the old path, and Enter went nowhere.", "src": "4e07e35e4ac2"},
+    {"screen": "bigpic", "keys": ["why"], "caption": "Fourteen of the older tests had to work around this bug.", "src": "6683baa865ad"},
+    {"screen": "bigpic", "keys": ["note"], "caption": "The key fact: Ctrl+L always selected the path. A refresh of the location bar dropped the selection right after.", "say": "The key fact: Control L always selected the path. A refresh of the location bar dropped the selection right after.", "src": "d6af6d55beb7"},
+    {"screen": "bigpic", "keys": ["wider"], "caption": "It wasn't only search. Changing the open folder's date or permissions after Ctrl+L did the same.", "say": "It wasn't only search. Changing the open folder's date or permissions after Control L did the same.", "src": "d80565309f2e"},
+    {"screen": "steps", "keys": ["1"], "caption": "Ctrl+L ends the search first, then selects the path.", "say": "Control L ends the search first, then selects the path.", "src": "87a1c36a585e"},
+    {"screen": "steps", "keys": ["2"], "caption": "The view type is saved a moment later, because your settings keep a view per folder.", "src": "d61d69828bdf"},
+    {"screen": "steps", "keys": ["3"], "caption": "The refresh now compares the folder's path with the text already there.", "src": "699fc25a1164"},
+    {"screen": "steps", "keys": ["4"], "caption": "The old path is still selected, so typing replaces it.", "src": "a5625be6dbfa"},
+    {"screen": "steps", "keys": ["5"], "caption": "The old refresh moved the cursor even when the text was the same.", "src": "f17da7042bd1"},
+    {"screen": "steps", "keys": ["6"], "caption": "The bar then held both paths, one after the other, and the window stayed where it was.", "src": "22c3f01ab71c"},
+    {"screen": "fix", "keys": ["diff"], "caption": "The fix is one check around the two lines that set the text and move the cursor.", "src": "51c4bdb2ee17"},
+    {"screen": "fix", "keys": ["text"], "caption": "They now run only when the path differs from what the bar already shows.", "src": "48eec7f89f3d"},
+    {"screen": "fix", "keys": ["completion"], "caption": "The exception is a highlighted completion. Moving the cursor is what ends it, so the cursor still moves then.", "src": "7c7d7c51d6ee"},
+    {"screen": "test", "keys": ["how"], "caption": "The new test does two checks, each with both location bar styles.", "src": "b560c2fd65e3"},
+    {"screen": "test", "keys": ["t1"], "caption": "The first presses Ctrl+L during a search, types a path, and checks that the folder opens.", "say": "The first presses Control L during a search, types a path, and checks that the folder opens.", "src": "1c92686df389"},
+    {"screen": "test", "keys": ["t2"], "caption": "The second changes the open folder after Ctrl+L instead, without a search.", "say": "The second changes the open folder after Control L instead, without a search.", "src": "2a275bd399bd"},
+    {"screen": "test", "keys": ["workaround"], "caption": "The 14 older tests no longer select the path again themselves. They rely on Ctrl+L alone.", "say": "The fourteen older tests no longer select the path again themselves. They rely on Control L alone.", "src": "19c30818fd3f"},
+    {"screen": "files", "keys": ["tree"], "caption": "The PR changes one source file, adds a test, and removes the workaround from 14 older ones.", "say": "The pull request changes one source file, adds a test, and removes the workaround from fourteen older ones.", "src": "8c9afa565fd5"},
+    {"screen": "files", "keys": ["undo"], "caption": "To undo it, revert the squash commit. Nothing is stored on disk, but the bug comes back.", "src": "d62619356aa1"},
+    {"screen": "verified", "keys": [], "from": ["label", "heading"], "caption": "Part 2. How it was built and verified.", "say": "Part two. How it was built and verified.", "src": "e42398147148"},
+    {"screen": "verified", "keys": [], "from": ["intro"], "caption": "The local checks ran in the building session's cloud container. CI's own checks start with the first push.", "src": "ef06e95c772c"},
+    {"screen": "refs", "keys": ["r1"], "caption": "The first reference is Thunar without the fix, to find the cause and to see the new test fail.", "src": "4f0edc5bc557"},
+    {"screen": "refs", "keys": ["r2"], "caption": "The second is Ctrl+L without a search, which already kept the path selected if the folder didn't change.", "say": "The second is Control L without a search, which already kept the path selected if the folder didn't change.", "src": "198354c87f0c"},
+    {"screen": "checks", "keys": ["c1"], "caption": "A debugger showed which code moved the cursor last after Ctrl+L: the refresh from step 5.", "say": "A debugger showed which code moved the cursor last after Control L: the refresh from step five.", "src": "a45ae92bc62d"},
+    {"screen": "checks", "keys": ["c2"], "caption": "The new test fails without the fix, as it should. So does its folder-change half on its own.", "src": "19df07771410"},
+    {"screen": "checks", "keys": ["c3"], "caption": "With the fix, the new test passes on a debug build of the final code.", "src": "f3b0191a0585"},
+    {"screen": "checks", "keys": ["c4"], "caption": "Of four kinds of folder change, two lost the typed path before. With the first version of the fix, none did.", "src": "8aba1cdb506e"},
+    {"screen": "checks", "keys": ["c5"], "caption": "No test covers the highlighted completion. The reviewing agent reported checking it in its own build.", "src": "40678746cb79"},
+    {"screen": "checks", "keys": ["c6"], "caption": "The package built from the final code, and the full test run passed, 53 of 53.", "say": "The package built from the final code, and the full test run passed, fifty-three of fifty-three.", "src": "61f53fa21cb2"},
+    {"screen": "checks", "keys": ["c7"], "caption": "An audit of the new test's ten screenshots and the smoke test's one found all of them fine.", "src": "9a49914c0441"},
+    {"screen": "checks", "keys": ["c8"], "caption": "CI builds, tests and reviews the branch after the push. Its screenshots get their own audit.", "src": "9bc55edf5fb0"},
+    {"screen": "review", "keys": ["summary"], "caption": "A local review at level high had one finding, and it was fixed.", "src": "c71bdde13db9"},
+    {"screen": "review", "keys": ["f1"], "caption": "The first version of the fix could leave a completion highlighted after you opened that folder from the file list.", "src": "09f996a69e9c"},
+    {"screen": "review", "keys": ["ci"], "caption": "CI's own review comes after the push, in a comment on the PR.", "say": "CI's own review comes after the push, in a comment on the pull request.", "src": "bf49704b1bc2"},
+    {"screen": "aftermerge", "keys": ["a1"], "caption": "After the merge, CI runs every test on main.", "src": "21f10e94a088"},
+    {"screen": "aftermerge", "keys": ["a2"], "caption": "Your own Thunar gets the fix with the next package built from main.", "src": "fc6fce133c37"},
+    {"screen": "see", "keys": ["l1", "l2"], "caption": "The PR and the issue are linked here.", "say": "The pull request and the issue are linked here.", "src": "829ced8d5873"},
+    {"screen": "see", "keys": ["l3"], "caption": "To try it once installed, search for a file, press Ctrl+L, then type another folder's path and press Enter.", "say": "To try it once installed, search for a file, press Control L, then type another folder's path and press Enter.", "src": "f05fd6c63c85"},
+    {"screen": "later", "keys": [], "from": ["label", "heading"], "caption": "Part 3. What comes later.", "say": "Part three. What comes later.", "src": "24798fe07099"},
+    {"screen": "later", "keys": [], "from": ["intro"], "caption": "No open issue builds on this one.", "src": "4af222622235"},
+    {"screen": "next", "keys": ["n1", "n2"], "caption": "Ctrl+L is fixed, and the older tests no longer work around it.", "say": "Control L is fixed, and the older tests no longer work around it.", "src": "55ff4d402548"},
+    {"screen": "next", "keys": ["n3"], "caption": "After the merge, you install a package built from the new main.", "src": "593f62147f3e"},
+    {"screen": "title", "keys": [], "from": ["title"], "caption": "In short: after Ctrl+L, the path you type replaces the old one, also during a search.", "say": "In short: after Control L, the path you type replaces the old one, also during a search.", "src": "e8ce7de40eea"}
+  ],
+  "page_text": {
+    "title/title": "e8ce7de40eea",
+    "title/lead": "e075d1f20997",
+    "title/p1": "e2dcca34ab6e",
+    "title/p2": "0d01b98be0dc",
+    "title/p3": "9d6ee324d154",
+    "adds/label": "d30d052ce036",
+    "adds/heading": "3bf5e3f0972a",
+    "adds/intro": "c2b1641ef851",
+    "flow/1": "7f26a17e54af",
+    "flow/2": "ce130bc26825",
+    "flow/3": "f5f1c36ff45b",
+    "flow/4": "a2593e31561a",
+    "flow/5": "9d25d8602845",
+    "flow/6": "4e07e35e4ac2",
+    "bigpic/why": "6683baa865ad",
+    "bigpic/note": "d6af6d55beb7",
+    "bigpic/wider": "d80565309f2e",
+    "steps/1": "87a1c36a585e",
+    "steps/2": "d61d69828bdf",
+    "steps/3": "699fc25a1164",
+    "steps/4": "a5625be6dbfa",
+    "steps/5": "f17da7042bd1",
+    "steps/6": "22c3f01ab71c",
+    "fix/diff": "51c4bdb2ee17",
+    "fix/text": "48eec7f89f3d",
+    "fix/completion": "7c7d7c51d6ee",
+    "test/how": "b560c2fd65e3",
+    "test/t1": "1c92686df389",
+    "test/t2": "2a275bd399bd",
+    "test/workaround": "19c30818fd3f",
+    "files/tree": "8c9afa565fd5",
+    "files/undo": "d62619356aa1",
+    "verified/label": "5a01db6f2d60",
+    "verified/heading": "f0387d007bb6",
+    "verified/intro": "ef06e95c772c",
+    "refs/r1": "4f0edc5bc557",
+    "refs/r2": "198354c87f0c",
+    "checks/c1": "a45ae92bc62d",
+    "checks/c2": "19df07771410",
+    "checks/c3": "f3b0191a0585",
+    "checks/c4": "8aba1cdb506e",
+    "checks/c5": "40678746cb79",
+    "checks/c6": "61f53fa21cb2",
+    "checks/c7": "9a49914c0441",
+    "checks/c8": "9bc55edf5fb0",
+    "review/summary": "c71bdde13db9",
+    "review/f1": "09f996a69e9c",
+    "review/ci": "bf49704b1bc2",
+    "aftermerge/a1": "21f10e94a088",
+    "aftermerge/a2": "fc6fce133c37",
+    "see/l1": "f5c9c2fc2ce0",
+    "see/l2": "de2958de0e78",
+    "see/l3": "f05fd6c63c85",
+    "later/label": "090b293c4121",
+    "later/heading": "7830957cd7aa",
+    "later/intro": "4af222622235",
+    "next/n1": "df3eeca1a09a",
+    "next/n2": "3150fbdb01ab",
+    "next/n3": "593f62147f3e",
+    "glossary/bar": "3d0d6226b85d",
+    "glossary/styles": "c4ba8021d92e",
+    "glossary/selected": "8366760c35d6",
+    "glossary/completion": "9a4434d6e65d",
+    "glossary/viewtype": "a772f22d11b9",
+    "glossary/touch": "b6a3cb428d03",
+    "glossary/smoke": "76c4c980b225",
+    "glossary/gdb": "925afd956ce1",
+    "glossary/debug": "0e7fd10eb1c6",
+    "glossary/critical": "db87fad71577"
+  }
 }
