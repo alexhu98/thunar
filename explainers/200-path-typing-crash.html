@@ -278,7 +278,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">CI has run once, on the first push, and passed. Its review led to a second round of changes, the final code. CI hasn't run on that yet. The building session ran its own checks in its cloud container, late on December 22 and just after midnight on December 23, 2026 (Pacific time). Most of them ran on the first version, so those are listed apart.</p>
+  <p class="intro" data-k="intro">CI's build, page check and review passed on the first push and on the second, and so did the 2 of 54 tests it ran each time. The second push has the final code, with the changes that followed CI's first review. All 54 tests run on it in CI before the merge. The building session ran its own checks in its cloud container, late on December 22 and just after midnight on December 23, 2026 (Pacific time). Most of them ran on the first version, so those are listed apart.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">What it was checked against</h3>
@@ -299,8 +299,9 @@ explainers/
     <tr data-k="d2"><td>It notices a rewritten <code>~/fil/</code></td><td>The same test on CI's own fix, commit <code>3169659</code>. The typed <code>~/fil/</code> became the full path (R2 under “Code review”)</td><td class="ok">fails, as it should</td></tr>
     <tr data-k="d3"><td>It doesn't notice a missing folder fix</td><td>The same test on the final code without the folder fix. It passes there too, also in 78 s, so it doesn't cover that fix</td><td class="no">not covered</td></tr>
     <tr data-k="d4"><td>The thumbnail function</td><td>#200 asked to check <code>_thunar_folder_thumbnail_updated_timeout</code>. It now holds its folder too. Read in the code: its signal only makes the file list redraw, so nothing known could free the folder there</td><td class="no">read, no test</td></tr>
-    <tr data-k="d5"><td>Other tests that use the location bar</td><td>They run in CI on the final code, with all the others</td><td class="open">see the CI run</td></tr>
-    <tr data-k="d6"><td>CI on the final code</td><td>It starts with the second push: build, tests, review and page check. Every test runs before the merge, and the new screenshots are audited</td><td class="open">before the merge</td></tr>
+    <tr data-k="d5"><td>Other tests that use the location bar</td><td>In the cloud container, on a Thunar built with <code>make</code>, not from a package: <code>verify/200.sh</code>, 10 others (21, 22, 143, 157, 167, 171, 185, 188, 189 and 190) and the smoke test</td><td class="ok">12 of 12 pass</td></tr>
+    <tr data-k="d6"><td>CI on the second push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51282757026">CI run 51282757026</a> on <code>429ce64</code>. The build, the page check and the review passed. It ran 2 of the 54 tests: <code>verify/200.sh</code>, in 74 s, and the smoke test</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="d7"><td>Every test on the final code</td><td>All 54 run in CI on the commit that adds this update of the page. The result is in the verify comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a></td><td class="open">see the PR</td></tr>
   </table>
   </div>
   </section>
@@ -311,7 +312,7 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="c1"><td>The test fails on <code>main</code></td><td>The test as first pushed, on the <code>main</code> build. It stopped at the first <code>touch</code>, with the path bar style: Thunar crashed. The final test wasn't run on <code>main</code></td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c1"><td>The test fails on <code>main</code></td><td>The test as first pushed, on the <code>main</code> build. It stopped at the first <code>touch</code>, with the path bar style: Thunar crashed. The final test does the same there</td><td class="ok">fails, as it should</td></tr>
     <tr data-k="c2"><td>With only the folder fix</td><td>The same test. No crash, which shows that the folder fix stops it. But the text was rewritten, so typing <code>es</code> never reached <code>files</code></td><td class="ok">fails, as it should</td></tr>
     <tr data-k="c3"><td>With only the text fix of the first version</td><td>The same test. Thunar crashed after <code>touch</code> with the focus in the file list</td><td class="ok">fails, as it should</td></tr>
     <tr data-k="c4"><td>With both</td><td>The same test on the first version</td><td class="ok">pass, in 67 s</td></tr>
@@ -331,15 +332,19 @@ explainers/
   <ul class="tight">
     <li data-k="f1"><b>The test missed half of the fix (fixed then):</b> <code>verify/200.sh</code> passed even without the folder fix, because its check with the focus in the file list ran too late. It was moved, and the test then failed without that fix. In the final code the text fix alone is enough, so the test can't tell again (see “The two fixes”).</li>
   </ul>
-  <p data-k="ci">CI's first review, of <code>97d73f9</code>, had no medium or high findings and 5 low ones. CI confirmed 1 and fixed it itself. The building session fixed 3 more, and 1 waits for your decision. This was its second attempt. CI threw out the first, because it had recorded only 4 checks for 6 findings.</p>
+  <p data-k="ci">CI's first review, of <code>97d73f9</code>, had no medium or high findings and 5 low ones. CI confirmed 1 and fixed it itself. The building session fixed 3 more. You accepted the last one, R4, so it isn't fixed. This was its second attempt. CI threw out the first, because it had recorded only 4 checks for 6 findings.</p>
   <ul class="tight">
     <li data-k="ci1"><b>R1, a typed path was lost after a click elsewhere (confirmed, fixed):</b> with the focus outside the location bar, a changed folder still overwrote the path you had typed. CI fixed it in <code>3169659</code>. The building session then made that fix simpler: one condition instead of several.</li>
     <li data-k="ci2"><b>R2, a path with a slash at the end (not confirmed, fixed):</b> it was still rewritten while you typed it. The final test covers this with <code>~/fil/</code>.</li>
     <li data-k="ci3"><b>R3, the thumbnail function (not confirmed, fixed):</b> it used its folder without holding it. Now it holds it too.</li>
     <li data-k="ci5"><b>R5, clicks at fixed points in the test (not confirmed, fixed):</b> the test now works out where to click from the window's size.</li>
-    <li data-k="ci4"><b>R4, a change that could get lost (not confirmed, not fixed, your decision):</b> if some code reported another change to a folder while that folder is still handling the last ones, the new one would be dropped. This is older than this PR, and no code does that today.</li>
+    <li data-k="ci4"><b>R4, a change that could get lost (not confirmed, accepted by you, not fixed):</b> if some code reported another change to a folder while that folder is still handling the last ones, the new one would be dropped. This is older than this PR, and no code does that today.</li>
   </ul>
-  <p data-k="where">CI hasn't reviewed the final code yet. It does so after the second push. All its findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a>.</p>
+  <p data-k="second">CI's second review, of <code>429ce64</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51282757026">run 51282757026</a>), had no medium or high findings and 1 new low one, R6. Its list calls R2, R3 and R5 “unconfirmed”, because CI doesn't check those again. All 3 are fixed in <code>049c6e3</code>.</p>
+  <ul class="tight">
+    <li data-k="ci6"><b>R6, one click at a fixed height in the test (not confirmed, accepted, not fixed):</b> <code>verify/200.sh</code> clicks 45 pixels from the top of the window to get back into the location bar. Ctrl+L would need no position. CI's screen, theme and settings never change, and <code>verify/190.sh</code> clicks at the same height. If the click missed, the test would fail, not pass by mistake.</li>
+  </ul>
+  <p data-k="where">That makes 6 findings from CI, all low: 4 are fixed (R1, R2, R3 and R5) and 2 are accepted (R4 and R6). They are all in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -367,10 +372,10 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: no issue depends on it</h2>
-  <p class="intro" data-k="intro">No open issue builds on #200. What is left for you is a decision on R4 (see “Code review”), and installing the fix after the merge. One older problem was found along the way. It is not in this PR and has no issue yet.</p>
+  <p class="intro" data-k="intro">No open issue builds on #200. What is left for you is installing the fix after the merge. One older problem was found along the way. It is not in this PR, and you decided to leave it, so it gets no issue.</p>
 
   <section class="sub" id="next">
-  <div class="diagram" role="img" aria-label="This PR leaves a typed path alone, which fixes the crash, and keeps a folder while it handles a change; the owner decides on R4 and installs a package built from main after the merge. Separately, the window title keeps the old name after the open folder is renamed in another window, which has no issue yet.">
+  <div class="diagram" role="img" aria-label="This PR leaves a typed path alone, which fixes the crash, and keeps a folder while it handles a change; the owner then installs a package built from main after the merge. Separately, the window title keeps the old name after the open folder is renamed in another window, which the owner decided to leave as it is.">
   <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -391,21 +396,20 @@ explainers/
       <text x="286" y="114" class="b">while it handles a</text>
       <text x="286" y="134" class="b">change, as a safeguard</text>
     </g>
-    <text class="lane" x="520" y="44">You</text>
+    <text class="lane" x="520" y="44">After the merge</text>
     <text class="lane" x="770" y="44" style="fill:var(--future)">Found along the way</text>
     <g data-k="n3">
       <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
-      <text x="536" y="90" class="t">R4, then install</text>
-      <text x="536" y="114" class="b">decide on R4; after</text>
-      <text x="536" y="134" class="b">the merge, install a</text>
-      <text x="536" y="154" class="b">package built from main</text>
+      <text x="536" y="90" class="t">Install it</text>
+      <text x="536" y="114" class="b">a package built from</text>
+      <text x="536" y="134" class="b">the new main</text>
     </g>
     <g data-k="n4">
       <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
       <text x="786" y="90" class="t">Old window title</text>
       <text x="786" y="114" class="b">after a rename in</text>
       <text x="786" y="134" class="b">another window; on</text>
-      <text x="786" y="154" class="b">main too, no issue yet</text>
+      <text x="786" y="154" class="b">main too, left as it is</text>
     </g>
     <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
     <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
@@ -414,10 +418,10 @@ explainers/
   <div class="legend">
     <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
     <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
-    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not in this PR, not built yet</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not in this PR, left as it is</span>
   </div>
   <ul class="tight">
-    <li data-k="oldtitle"><b>The window title keeps the old name:</b> when the open folder is renamed in another Thunar window, the path in the location bar follows, but the title bar still shows the old name. <code>main</code> does the same.</li>
+    <li data-k="oldtitle"><b>The window title keeps the old name:</b> when the open folder is renamed in another Thunar window, the path in the location bar follows, but the title bar still shows the old name. <code>main</code> does the same. You decided to leave it, so no issue is opened for it.</li>
   </ul>
   </section>
   </section>
@@ -434,7 +438,7 @@ explainers/
     <div data-k="reference"><dt>Reference</dt><dd>A note that says “I still need this”. Thunar frees something only when no references to it are left.</dd></div>
     <div data-k="freed"><dt>Freed memory</dt><dd>Memory a program has given back. Using it afterwards can crash the program.</dd></div>
     <div data-k="dump"><dt>Crash dump</dt><dd>A snapshot of a program at the moment it crashed.</dd></div>
-    <div data-k="findings"><dt>R1 to R5</dt><dd>The numbers CI gives to the findings of its code review.</dd></div>
+    <div data-k="findings"><dt>R1 to R6</dt><dd>The numbers CI gives to the findings of its code review.</dd></div>
     <div data-k="thumbnail"><dt>Thumbnail</dt><dd>The small preview picture of a file.</dd></div>
     <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
   </dl>
