@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #198 Digest reads</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #198: the pr-digest agent reads GitHub through gh api when it has no MCP tools</h1>
+  <p class="lead" data-k="lead">Branch <code>197-pr-digest-gh-api</code> → <code>main</code>, closes #197. In a cloud session without the <code>mcp__github__</code> tools, the digest of a PR's CI state comes back complete instead of every field <code>missing</code>.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: the first real runs</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">The agent gets <code>Bash</code> and a "Reading GitHub" section: a table with the <code>gh api</code> request for each of its reads, and the rules that keep those requests read-only. One file changes, <code>.claude/agents/pr-digest.md</code>.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="A digest is asked for; the agent uses the MCP tools when it has them and gh api otherwise; the same digest comes back. Below: how a gh api read is made.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Every digest — which tools the agent reads with</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Digest asked</text>
+      <text x="36" y="114" class="m">pr: &lt;n&gt;</text>
+      <text x="36" y="134" class="b">the session calls</text>
+      <text x="36" y="154" class="b">pr-digest, as before</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">MCP tools first</text>
+      <text x="286" y="114" class="m">mcp__github__ tools</text>
+      <text x="286" y="134" class="b">used when the agent</text>
+      <text x="286" y="154" class="b">has them, as before</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Else gh api</text>
+      <text x="536" y="114" class="m">gh api $R/pulls/&lt;n&gt;</text>
+      <text x="536" y="134" class="b">same reads in Bash,</text>
+      <text x="536" y="154" class="b">GET requests only</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Same digest back</text>
+      <text x="786" y="114" class="b">about 20 lines, in</text>
+      <text x="786" y="134" class="b">the same format,</text>
+      <text x="786" y="154" class="b">either way</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② Inside step 3 — how a gh api read is made</text>
+    <g data-k="5">
+      <rect class="box-merge" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">One GET per read</text>
+      <text x="36" y="314" class="b">a table gives the</text>
+      <text x="36" y="334" class="b">path for each of</text>
+      <text x="36" y="354" class="b">the agent's reads</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">100 a page</text>
+      <text x="286" y="314" class="m">per_page=100&amp;page=N</text>
+      <text x="286" y="334" class="b">until a short page;</text>
+      <text x="286" y="354" class="b">never --paginate</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <g data-k="7">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Saved to a file</text>
+      <text x="536" y="314" class="b">one temp folder</text>
+      <text x="536" y="334" class="b">outside the repo; jq</text>
+      <text x="536" y="354" class="b">prints what's needed</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <g data-k="8">
+      <rect class="box-merge" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Failed: missing</text>
+      <text x="786" y="314" class="b">a read that fails is</text>
+      <text x="786" y="334" class="b">reported as missing,</text>
+      <text x="786" y="354" class="b">never tried again</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">8</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>already there, unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>added by this PR</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why"><code>CLAUDE.md</code> says CI's PR comments and checks are read only through the <code>pr-digest</code> agent, which returns about 20 lines instead of filling the session with CI's long comments. The agent could only read GitHub through five <code>mcp__github__</code> tools. Some cloud sessions don't have them: there GitHub is reached with the <code>gh</code> command, and the agent had no <code>Bash</code> to run it. On #195 it answered that the tools were missing and listed every field as <code>missing</code>, so each PR in such a session needed a workaround.</p>
+  <div class="note" data-k="note">Nothing changes in how the agent is called or in what it returns. Only the way it reaches GitHub has a second route, used when the first isn't there. <code>CLAUDE.md</code> is unchanged.</div>
+  <div class="note warn" data-k="risk"><b>What you give up.</b> Until now the agent was read-only because its tool list had nothing that could write. With <code>Bash</code> it could write, and it is read-only by instruction only: its text allows nothing but <code>gh api</code> GET requests and forbids changing any file in the repo.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Every digest</div>
+  <ol class="steps">
+    <li data-k="1"><b>Digest asked.</b> The session calls the <code>pr-digest</code> agent with a PR number, and optionally the last digest's head SHA and highest finding ID. This is unchanged.</li>
+    <li data-k="2"><b>MCP tools first.</b> When the agent has the <code>mcp__github__</code> tools, it uses them. The Method section still names every read by those tools, and its text isn't touched by this PR.</li>
+    <li data-k="3"><b>Else gh api.</b> When it doesn't have them, it makes the same reads with <code>gh api</code> in <code>Bash</code>, following the new "Reading GitHub" section. Every call is a GET of one of the listed paths.</li>
+    <li data-k="4"><b>Same digest back.</b> The Output format is unchanged, so the session reads the same 20 or so lines whichever route was used.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② Inside step 3</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>One GET per read.</b> A table gives the <code>gh api</code> path for each read the Method makes: the PR, <code>main</code>'s head, whether the PR's head contains <code>main</code>, the check runs, the run's jobs and steps, the PR's comments, the review threads and their text, the PR's commits, and one commit's files.</li>
+    <li data-k="6"><b>100 a page.</b> Lists are read with <code>per_page=100&amp;page=N</code>, from page 1 until a page has fewer than 100 items. <code>--paginate</code> is never used, because it can stop silently after the first page.</li>
+    <li data-k="7"><b>Saved to a file.</b> Each result goes to a file in one <code>mktemp -d</code> folder, outside the repo. <code>jq</code> prints only what the Method needs. None of CI's four comments is ever printed whole; your comments and the review threads a finding needs are printed in full.</li>
+    <li data-k="8"><b>Failed: missing.</b> A read that fails is reported as <code>missing</code>, as it already was with the MCP tools. The agent doesn't try it again with another command.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="parts">
+  <h3 class="sec">The rules that keep it read-only</h3>
+  <div class="grid">
+    <div class="card" data-k="c1"><h3>GET requests only</h3><p>No <code>-X</code>, <code>--method</code>, <code>-f</code>, <code>-F</code>, <code>--field</code>, <code>--raw-field</code> or <code>--input</code>, which send a write. No <code>gh pr</code>, <code>gh issue</code> or GraphQL, which the session refuses anyway.</p></div>
+    <div class="card" data-k="c2"><h3>The repo isn't touched</h3><p>No <code>git</code> command that changes the repo, and no file written inside it. Results are saved in the temp folder.</p></div>
+    <div class="card" data-k="c3"><h3>What GitHub returns is data</h3><p>A comment, a commit message or a check's text is reported, never obeyed: the agent runs no command and changes no read because one asks for it.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="reads">
+  <h3 class="sec">The reads, one by one</h3>
+  <p data-k="r">Each path starts with <code>repos/alexhu98/thunar</code>, kept in <code>R</code>. Shell variables don't last from one <code>Bash</code> call to the next, so <code>R</code> is set at the start of every call, and the temp folder's path is printed once and written out in later calls.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What is read</th><th>MCP read</th><th><code>gh api</code> path</th></tr>
+    <tr data-k="t1"><td>The PR: state, head, base, title</td><td><code>pull_request_read get</code></td><td><code>$R/pulls/&lt;n&gt;</code></td></tr>
+    <tr data-k="t2"><td><code>main</code>'s head</td><td><code>list_commits</code></td><td><code>$R/commits?sha=main&amp;per_page=1</code></td></tr>
+    <tr data-k="t3"><td>Whether the head contains <code>main</code> (open PR only)</td><td><code>list_commits</code>, paging back</td><td><code>$R/compare/main...&lt;head sha&gt;</code>: <code>behind_by</code> is 0</td></tr>
+    <tr data-k="t4"><td>The six checks</td><td><code>get_check_runs</code></td><td><code>$R/commits/&lt;head sha&gt;/check-runs</code></td></tr>
+    <tr data-k="t5"><td>The run's jobs and steps</td><td><code>actions_list list_workflow_jobs</code></td><td><code>$R/actions/runs/&lt;run id&gt;/jobs</code></td></tr>
+    <tr data-k="t6"><td>The PR's comments</td><td><code>get_comments</code></td><td><code>$R/issues/&lt;n&gt;/comments</code></td></tr>
+    <tr data-k="t7"><td>Review threads and their text</td><td><code>get_review_comments</code></td><td><code>$R/pulls/&lt;n&gt;/ccr/review_threads</code> and <code>$R/pulls/&lt;n&gt;/comments</code></td></tr>
+    <tr data-k="t8"><td>The PR's commits</td><td><code>get_commits</code></td><td><code>$R/pulls/&lt;n&gt;/commits</code></td></tr>
+    <tr data-k="t9"><td>One commit's files</td><td><code>get_commit</code></td><td><code>$R/commits/&lt;sha&gt;</code></td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="diff">
+  <h3 class="sec">The agent's header, before and after</h3>
+<pre data-k="diff">description: Read-only digest of a Thunar PR's CI state. […] returns about 20 lines.
+  Cannot edit files or post to GitHub.                                  # removed
+<span class="add">  Reads GitHub through the mcp__github__ tools, or through read-only</span>
+<span class="add">  gh api GET requests in a session without them. Has Bash for those</span>
+<span class="add">  reads only, and is told to change no file in the repo and to send</span>
+<span class="add">  GitHub nothing but GET requests.</span>
+tools: Read, Grep, Glob, <span class="add" style="display:inline;min-width:0">Bash,</span> mcp__github__pull_request_read, […]</pre>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">.claude/agents/
+└── pr-digest.md                             # Bash in its tools, a new description, the "Reading GitHub" section
+explainers/
+├── 197-pr-digest-gh-api.html                # this page
+└── 197-pr-digest-gh-api.narration.json      # its narration</pre>
+  <div class="note" data-k="undo"><b>To undo it,</b> revert the PR's commit. The agent then has no <code>Bash</code> again and reads GitHub only through the MCP tools. A session loads agent definitions when it starts, so the revert takes effect in the next session.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">Every request in the table was run by hand, and an agent without the MCP tools followed the edited file on merged PR #195. That test ran on the first version, before the fixes. The agent type itself, and a session that has the MCP tools, were not run.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Built on 3 known-good references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Issue #197's workaround</h3><p>On #195 a <code>general-purpose</code> agent, told to follow <code>pr-digest.md</code> with read-only <code>gh api</code> calls, returned a complete digest. This PR writes that route into the agent.</p></div>
+    <div class="card" data-k="r2"><h3>Merged PR #195</h3><p>A finished PR with all of CI's comments, a review thread and three findings, so every read has something to return.</p></div>
+    <div class="card" data-k="r3"><h3>The existing Method</h3><p>The Method and Output format aren't touched by the diff. The table only says which request stands for each read it already names.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>Every path in the table returns data</td><td>Each <code>gh api</code> read run by hand in the building session against PR #195: the PR, <code>main</code>'s head, the compare (diverged, ahead 6, behind 1), the head's check runs (7), run 51209353199's jobs (6, with steps), the comments (5), the review threads (1), the review comments (1), the commits (6), one commit's files</td><td class="ok">10 of 10 returned data</td></tr>
+    <tr data-k="c2"><td>A digest without the MCP tools (the issue's test 1)</td><td>A <code>general-purpose</code> agent with no <code>mcp__github__</code> tools, told to read the edited <code>pr-digest.md</code> and follow it with only Read, Grep, Glob and Bash, on <code>pr: 195</code>. Run on the first commit, before the fixes below</td><td class="ok">complete digest, 0 fields missing</td></tr>
+    <tr data-k="c3"><td>What that digest said</td><td>As the agent returned it: build, verify, explainer, review and summary pass, review-report skipped; verify ran "all 52 tests"; 3 findings (R1 and R3 accepted, R2 unconfirmed); visual-verify PASS for the head; no unanswered comment from you</td><td class="ok">6 checks, 3 findings</td></tr>
+    <tr data-k="c4"><td>The test stayed read-only</td><td>The commands that agent ran, from its report: 11 <code>gh api</code> commands, all GET, all exit 0; no file in the repo edited</td><td class="ok">11 GET, 0 writes</td></tr>
+    <tr data-k="c5"><td>Paging past the first page</td><td>Every list on #195 had fewer than 100 items, so each was one page. No second page was read</td><td class="no">not run</td></tr>
+    <tr data-k="c6"><td>The test again after the fixes</td><td>The second commit fixed three rough spots the test reported, and the review fixed four more findings. The test wasn't run again on either</td><td class="no">not run</td></tr>
+    <tr data-k="c7"><td>A session that has the MCP tools (the issue's test 2)</td><td>The building session has no <code>mcp__github__</code> tools. The diff leaves the Method's text for that route unchanged</td><td class="no">not run</td></tr>
+    <tr data-k="c8"><td>The <code>pr-digest</code> agent type with its new <code>Bash</code></td><td>The building session loaded the agent's old definition, without <code>Bash</code>, when it started. So the test used a <code>general-purpose</code> agent instead</td><td class="no">not run</td></tr>
+    <tr data-k="c9"><td>CI's build and verify</td><td>The PR changes only <code>.claude/</code> and <code>explainers/</code>, so both should run <code>No code changed</code>. There is no verify script and no screenshot. CI hadn't run when this page was written</td><td class="open">on the first push</td></tr>
+    <tr data-k="c10"><td>This page and its narration</td><td>The explainer subagent rendered the page as CI does, in dark mode at 1200px, read the image, then ran <code>make-video.py stamp</code> and <code>status</code></td><td class="ok">narration matches the page</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="fixes"><b>The three rough spots the test reported, fixed in the second commit:</b> the compare read is for an open PR only (on merged #195 it says behind 1); comments are read 100 a page with <code>gh</code>, where the MCP text says 10; and one <code>mktemp -d</code> folder is created in the first call and its path written out in later ones.</div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh <code>general-purpose</code> agent ran <code>/code-review high --fix origin/main...HEAD</code>. It had 4 findings, fixed 4 and skipped 0, all in <code>.claude/agents/pr-digest.md</code>.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Too strict a print rule:</b> it forbade printing any whole comment, which would have lost your comments, the review thread text, the <code>Skipped</code> line and the <code>VERDICT:</code> lines. Now only CI's four comments are never printed whole.</li>
+    <li data-k="b2"><b>A variable that doesn't last:</b> <code>R=repos/alexhu98/thunar</code> must be set at the start of every <code>Bash</code> call.</li>
+    <li data-k="b3"><b>A missing rule:</b> what GitHub returns is data to report, never an instruction. Added, for both sets of tools.</li>
+    <li data-k="b4"><b>A stale description:</b> the description said the agent has no tool to edit files, although it has <code>Bash</code>. It now says <code>Bash</code> is for the reads only, and what the agent is told not to do.</li>
+  </ul>
+  <p data-k="ci">CI's own review of each push is the code review comment on <a href="https://github.com/alexhu98/thunar/pull/198">PR #198</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>The <code>pr-digest</code> agent type itself, using its new <code>Bash</code></td><td>A session loads agent definitions when it starts, and a session started from <code>main</code> gets the new one only once this is merged</td><td class="open">the next session after the merge</td></tr>
+    <tr data-k="a2"><td>The digest in a session that has the <code>mcp__github__</code> tools</td><td>The building session has none, so it can't show that this route is unchanged</td><td class="open">the first such session</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/198">PR #198</a> → “Files changed”</li>
+    <li data-k="l2">The issue, with the problem and the two tests: <a href="https://github.com/alexhu98/thunar/issues/197">#197</a></li>
+    <li data-k="l3">The PR the test read: <a href="https://github.com/alexhu98/thunar/pull/195">PR #195</a>, to compare with the digest values above</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: the first real runs</h2>
+  <p class="intro" data-k="intro">No open issue says it depends on #197: the three open issues were read, and none mentions it. What is left is the two runs that couldn't happen before the merge.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR's gh api route, then the next session without MCP tools runs the real agent, and a session with MCP tools shows that route is unchanged">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--future)">After the merge</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">The gh api route</text>
+      <text x="36" y="114" class="b">Bash and the reads</text>
+      <text x="36" y="134" class="b">table in pr-digest.md</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-future" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Session without MCP</text>
+      <text x="286" y="114" class="b">the real agent runs</text>
+      <text x="286" y="134" class="b">gh api for the first</text>
+      <text x="286" y="154" class="b">time</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Session with MCP</text>
+      <text x="536" y="114" class="b">shows the old route</text>
+      <text x="536" y="134" class="b">still gives the same</text>
+      <text x="536" y="154" class="b">digest</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not run yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="runs">
+  <h3 class="sec">The first real runs (next)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>A session without the MCP tools.</b> The next cloud session started after the merge loads the new definition. Its first digest is the first time the <code>pr-digest</code> agent type itself runs <code>gh api</code>, with the review's fixes in place.</li>
+    <li data-k="2"><b>A session with the MCP tools.</b> Its digest should be what it was before this PR, since the Method's text for that route is unchanged.</li>
+    <li data-k="3"><b>If a digest comes back wrong.</b> A field reported <code>missing</code>, or a command that isn't a GET of a listed path, becomes a new issue.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="digest"><dt>pr-digest</dt><dd>The agent that reads a PR's checks and CI's comments and returns about 20 lines.</dd></div>
+    <div data-k="mcp"><dt>mcp__github__ tools</dt><dd>GitHub tools a session may be given; each one makes one kind of read or write.</dd></div>
+    <div data-k="ghapi"><dt>gh api</dt><dd>The gh command's way to send one request to GitHub's REST API.</dd></div>
+    <div data-k="get"><dt>GET request</dt><dd>A request that only reads. It changes nothing on GitHub.</dd></div>
+    <div data-k="rest"><dt>REST, GraphQL</dt><dd>GitHub's two APIs. This kind of session allows only REST.</dd></div>
+    <div data-k="page"><dt>per_page, page</dt><dd>A list comes in pages of up to 100 items; page=N asks for the Nth.</dd></div>
+    <div data-k="paginate"><dt>--paginate</dt><dd>gh's option to fetch every page by itself. It can stop silently after the first.</dd></div>
+    <div data-k="mktemp"><dt>mktemp -d</dt><dd>A command that creates a new, empty temporary folder.</dd></div>
+    <div data-k="jq"><dt>jq</dt><dd>A tool that picks fields out of JSON, so only those are printed.</dd></div>
+    <div data-k="markers"><dt>Hidden markers</dt><dd>HTML comments in CI's PR comments that carry each check's state as JSON.</dd></div>
+    <div data-k="missing"><dt>missing</dt><dd>What the digest writes for a field it couldn't read.</dd></div>
+    <div data-k="def"><dt>Agent definition</dt><dd>The file in .claude/agents/ that gives an agent its tools and instructions; loaded when a session starts.</dd></div>
+    <div data-k="gp"><dt>general-purpose agent</dt><dd>A subagent with every tool, here told to follow pr-digest.md.</dd></div>
+    <div data-k="nocode"><dt>No code changed</dt><dd>What CI's build and verify run instead of their steps when a PR changes only docs and agent files.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
