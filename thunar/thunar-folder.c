@@ -638,6 +638,8 @@ _thunar_folder_files_update_timeout (gpointer data)
   GHashTableIter iter;
   gpointer       key;
 
+  g_object_ref (folder);
+
   /* send a 'files-removed' signal for all files which were removed */
   g_hash_table_iter_init (&iter, folder->removed_files_map);
   while (g_hash_table_iter_next (&iter, &key, NULL))
@@ -701,6 +703,7 @@ _thunar_folder_files_update_timeout (gpointer data)
     }
 
   folder->files_update_timeout_source_id = 0;
+  g_object_unref (folder);
 
   return G_SOURCE_REMOVE;
 }
@@ -1706,11 +1709,14 @@ _thunar_folder_thumbnail_updated_timeout (gpointer data)
 {
   ThunarFolder *folder = THUNAR_FOLDER (data);
 
+  g_object_ref (folder);
+
   g_signal_emit (G_OBJECT (folder), folder_signals[THUMBNAILS_UPDATED], 0, folder->thumbnail_updated_files);
 
   thunar_g_list_free_full (folder->thumbnail_updated_files);
   folder->thumbnail_updated_files = NULL;
   folder->thumbnail_updated_timeout_source_id = 0;
+  g_object_unref (folder);
 
   return G_SOURCE_REMOVE;
 }

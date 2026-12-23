@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #202 Typed path</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-old { fill: var(--panel); stroke: var(--warn); stroke-width: 2; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #202: a change to the folder whose path you type no longer crashes Thunar</h1>
+  <p class="lead" data-k="lead">Branch <code>200-path-typing-crash</code> → <code>main</code>, closes #200. While you type a path in the location bar, the folder it names can change, and Thunar keeps running and leaves your text alone.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: no issue depends on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">Two small fixes: the location bar no longer rewrites a path you typed (<code>thunar/thunar-path-entry.c</code>), and Thunar keeps a folder until it is done with it (<code>thunar/thunar-folder.c</code>). A new test covers the first. The second is now a safeguard that no test covers.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="You typed the path of the folder fil, and fil changes. Now its parent folder is kept until it is done and the typed text stays, so typing es opens files; before, the text was rewritten, the parent folder was freed and Thunar crashed.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Now: the folder fil changes while you type its path</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Path typed</text>
+      <text x="36" y="114" class="b">you typed the path of</text>
+      <text x="36" y="134" class="b">the folder fil, and</text>
+      <text x="36" y="154" class="b">the bar shows …/fil</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Folder changes</text>
+      <text x="286" y="114" class="b">touch, chmod or a</text>
+      <text x="286" y="134" class="b">rename; Thunar tells</text>
+      <text x="286" y="154" class="b">the location bar</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Folder kept</text>
+      <text x="536" y="114" class="b">the parent folder</text>
+      <text x="536" y="134" class="b">can't be freed while</text>
+      <text x="536" y="154" class="b">it is still working</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Text stays</text>
+      <text x="786" y="114" class="b">still …/fil, so typing</text>
+      <text x="786" y="134" class="b">es gives …/files, and</text>
+      <text x="786" y="154" class="b">Enter opens it</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-old" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Text rewritten</text>
+      <text x="536" y="314" class="b">to …/fil/, and the</text>
+      <text x="536" y="334" class="b">bar's list moved on</text>
+      <text x="536" y="354" class="b">to the folder fil</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-old" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Crash</text>
+      <text x="786" y="314" class="b">the parent folder was</text>
+      <text x="786" y="334" class="b">freed, but Thunar</text>
+      <text x="786" y="354" class="b">went on using it</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M375,180 V320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="324" style="fill:var(--warn)">② Before this PR</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>fixed by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>what happened before</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Say you want to open <code>…/files</code>, and there is also a folder <code>…/fil</code>. Halfway through typing, the location bar holds the path of <code>fil</code>. If another program changed <code>fil</code> at that moment, Thunar crashed. A new date (<code>touch</code>) or new permissions (<code>chmod</code>) were enough. It was found while working on #190 (<a href="https://github.com/alexhu98/thunar/pull/199">PR #199</a>), and <code>main</code> has it too.</p>
+  <div class="note" data-k="note">Thunar frees a folder as soon as nothing holds on to it. While you type a path, the location bar's list of suggestions could be the only thing holding the parent folder. When that list moved on to another folder, the parent was freed in the middle of its own work.</div>
+  <div class="note" data-k="rename"><b>A rename didn't crash, but it changed your text:</b> renaming <code>fil</code> to <code>fil2</code> turned the typed path into <code>…/fil2/</code>. Typing on then led nowhere.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Now</div>
+  <ol class="steps">
+    <li data-k="1"><b>Path typed.</b> The text names the folder <code>fil</code>, so the location bar watches <code>fil</code>. Its list of suggestions shows what is in the parent folder.</li>
+    <li data-k="2"><b>Folder changes.</b> After <code>touch</code> or <code>chmod</code>, the parent folder reads <code>fil</code> again (<code>_thunar_folder_files_update_timeout</code>). <code>fil</code> then reports a change, and the location bar hears it. A rename is reported to the location bar too.</li>
+    <li data-k="3"><b>Folder kept.</b> The parent folder now holds a reference on itself from the start of that work to the end, so nothing can free it meanwhile. Since step 4 keeps the list of suggestions where it is, this is a safeguard.</li>
+    <li data-k="4"><b>Text stays.</b> The location bar now remembers the last text that Thunar itself put there. Your text is different, so <code>thunar_path_entry_file_changed</code> leaves it as it is, looks up again what it names, and refreshes the icon.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--warn)">② Before</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Text rewritten.</b> The location bar replaced your text with the folder's full path and a slash, <code>…/fil/</code>. So its list of suggestions moved from the parent folder into <code>fil</code>.</li>
+    <li data-k="6"><b>Crash.</b> That freed the parent folder, which was still busy with step 2. Thunar went on using the freed memory. The crash dump in #200 shows the freed folder; the steps before that were read in the code.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="fix">
+  <h3 class="sec">The two fixes</h3>
+<pre data-k="typed"><span class="add">+ thunar_path_entry_file_changed (path_entry, file)      # thunar-path-entry.c
++   if (g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), path_entry-&gt;current_file_text) != 0)
++     {
++       thunar_path_entry_changed (GTK_EDITABLE (path_entry));
++       thunar_path_entry_update_icon (path_entry);
++     }
++   else
++     thunar_path_entry_set_current_file (path_entry, file);</span></pre>
+  <p data-k="typedtext"><code>current_file_text</code> is new: the last text that Thunar itself put in the location bar. If the bar shows something else, someone typed it, so it stays as typed. If it is still the same text, the path is rewritten as before, so it still follows a rename. It doesn't matter what has the focus, or whether the text ends in a slash.</p>
+<pre data-k="ref">_thunar_folder_files_update_timeout (gpointer data)      # thunar-folder.c
+  …
+<span class="add">+ g_object_ref (folder);</span>
+  …                                                      # the work, as before
+  folder-&gt;files_update_timeout_source_id = 0;
+<span class="add">+ g_object_unref (folder);</span></pre>
+  <p data-k="reftext">The folder is held at the start and let go at the end. The similar function for thumbnails, <code>_thunar_folder_thumbnail_updated_timeout</code>, now does the same. That one is only a precaution: the one thing that reacts to it just redraws the file list.</p>
+  <div class="note warn" data-k="nocover"><b>No test covers the folder fix in the final code.</b> A path you typed is no longer rewritten, so the location bar can't let go of the parent folder any more. <code>verify/200.sh</code> passes with and without the folder fix. Runs on the first version of this PR show that it does stop the crash. It stays because Thunar must not go on using a folder that any other code lets go of.</div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What you see, case by case</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>In the location bar</th><th>What happens</th><th>Before</th><th>Now</th></tr>
+    <tr data-k="t1"><td>You are typing <code>…/fil</code></td><td><code>touch</code> or <code>chmod</code> on <code>fil</code></td><td>Thunar crashed</td><td>Your text stays, and you can type on</td></tr>
+    <tr data-k="t2"><td>You are typing <code>…/fil</code></td><td><code>fil</code> is renamed to <code>fil2</code></td><td>The text became <code>…/fil2/</code></td><td>Your text stays, and you can type on</td></tr>
+    <tr data-k="t3"><td>You typed <code>…/fil</code>, then clicked in the file list (location entry style)</td><td><code>touch</code> on <code>fil</code></td><td>Thunar crashed</td><td>Your text stays, and Thunar keeps running</td></tr>
+    <tr data-k="t4"><td>You typed <code>~/fil/</code>, with a slash at the end</td><td><code>touch</code> on <code>fil</code></td><td>The text became the full path</td><td>Your text stays</td></tr>
+    <tr data-k="t5"><td>The path of the open folder, nothing typed</td><td>That folder is renamed in another Thunar window</td><td colspan="2">The same before and now: the path follows the rename</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The new test, <code>verify/200.sh</code></h3>
+  <p data-k="how">It runs once for each location bar style: the path bar, then the location entry. Each time it makes fresh folders <code>start</code>, <code>fil</code> and <code>files</code>, and opens <code>start</code>. It takes 4 before/after pairs and 3 single screenshots.</p>
+  <ul class="tight">
+    <li data-k="s1"><b>While typing:</b> it types the path of <code>fil</code>, then runs <code>touch</code>, <code>chmod</code> or a rename on it. Thunar must still be running, and typing <code>es</code> and Enter must open <code>files</code>. After the rename, it also checks that the text is still <code>…/fil</code>.</li>
+    <li data-k="s4"><b>With a short path:</b> it types <code>~/fil/</code> and runs <code>touch</code> on that folder. The text must still be <code>~/fil/</code>.</li>
+    <li data-k="s2"><b>After a click in the file list</b> (location entry only): it runs <code>touch</code> on <code>fil</code>. Thunar must still be running, and the bar must still show <code>…/fil</code>.</li>
+    <li data-k="s3"><b>Nobody typing:</b> it renames the open folder in a second Thunar window. The path in the first window must follow.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+├── thunar-folder.c      # a folder is kept while it works, in 2 places
+└── thunar-path-entry.c  # a path you typed stays
+verify/
+└── 200.sh               # new: the folder changes while its path is typed
+explainers/
+├── 200-path-typing-crash.html            # this page
+└── 200-path-typing-crash.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Nothing is stored on disk. The crash comes back.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">CI's build, page check and review passed on the first push and on the second, and so did the 2 of 54 tests it ran each time. The second push has the final code, with the changes that followed CI's first review. All 54 tests run on it in CI before the merge. The building session ran its own checks in its cloud container, late on December 22 and just after midnight on December 23, 2026 (Pacific time). Most of them ran on the first version, so those are listed apart.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">What it was checked against</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>main</h3><p>Thunar without this PR. It shows the crash, and what must stay the same.</p></div>
+    <div class="card" data-k="r2"><h3>The first version, in halves</h3><p>Once with only the folder fix, and once with only the text fix. They show what each one does.</p></div>
+    <div class="card" data-k="r3"><h3>The final code, changed</h3><p>Once with CI's own fix instead, and once without the folder fix. They show what the final test notices.</p></div>
+  </div>
+  <p data-k="same">All builds use the same build flags and differ only in <code>thunar-folder.c</code> and <code>thunar-path-entry.c</code>.</p>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked: the final code</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="d1"><td>The final test passes</td><td>The final <code>verify/200.sh</code> on a Thunar built from the final code</td><td class="ok">pass, in 78 s</td></tr>
+    <tr data-k="d2"><td>It notices a rewritten <code>~/fil/</code></td><td>The same test on CI's own fix, commit <code>3169659</code>. The typed <code>~/fil/</code> became the full path (R2 under “Code review”)</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="d3"><td>It doesn't notice a missing folder fix</td><td>The same test on the final code without the folder fix. It passes there too, also in 78 s, so it doesn't cover that fix</td><td class="no">not covered</td></tr>
+    <tr data-k="d4"><td>The thumbnail function</td><td>#200 asked to check <code>_thunar_folder_thumbnail_updated_timeout</code>. It now holds its folder too. Read in the code: its signal only makes the file list redraw, so nothing known could free the folder there</td><td class="no">read, no test</td></tr>
+    <tr data-k="d5"><td>Other tests that use the location bar</td><td>In the cloud container, on a Thunar built with <code>make</code>, not from a package: <code>verify/200.sh</code>, 10 others (21, 22, 143, 157, 167, 171, 185, 188, 189 and 190) and the smoke test</td><td class="ok">12 of 12 pass</td></tr>
+    <tr data-k="d6"><td>CI on the second push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51282757026">CI run 51282757026</a> on <code>429ce64</code>. The build, the page check and the review passed. It ran 2 of the 54 tests: <code>verify/200.sh</code>, in 74 s, and the smoke test</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="d7"><td>Every test on the final code</td><td>All 54 run in CI on the commit that adds this update of the page. The result is in the verify comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a></td><td class="open">see the PR</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="first">
+  <h3 class="sec">What was checked before that: the first version</h3>
+  <p data-k="what">The first pushed version, <code>97d73f9</code>, left your text alone only while the location bar had the focus and the text had no slash at the end. With the focus in the file list, it still rewrote the path. That is why the test could tell there whether the folder fix was in.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The test fails on <code>main</code></td><td>The test as first pushed, on the <code>main</code> build. It stopped at the first <code>touch</code>, with the path bar style: Thunar crashed. The final test does the same there</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c2"><td>With only the folder fix</td><td>The same test. No crash, which shows that the folder fix stops it. But the text was rewritten, so typing <code>es</code> never reached <code>files</code></td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c3"><td>With only the text fix of the first version</td><td>The same test. Thunar crashed after <code>touch</code> with the focus in the file list</td><td class="ok">fails, as it should</td></tr>
+    <tr data-k="c4"><td>With both</td><td>The same test on the first version</td><td class="ok">pass, in 67 s</td></tr>
+    <tr data-k="c5"><td><code>touch</code> and <code>chmod</code>, one case per run</td><td>Separate runs on <code>main</code> and on the first version, each change with both location bar styles, so 4 cases</td><td class="ok">4 of 4 crashed, then 0</td></tr>
+    <tr data-k="c6"><td>Renaming the typed folder</td><td>Separate runs, both styles. On <code>main</code> the text became <code>…/fil2/</code>. On the first version it stayed <code>…/fil</code>, and typing <code>es</code> opened <code>files</code></td><td class="ok">text stays</td></tr>
+    <tr data-k="c8"><td>Packages build</td><td><code>dpkg-buildpackage</code>. It gave 2 documentation warnings for <code>thunar-path-entry.c</code>, about a comment this PR doesn't touch</td><td class="ok">built</td></tr>
+    <tr data-k="c9"><td>Every test, on those packages</td><td>The smoke test and all 53 scripts, with the earliest version of <code>verify/200.sh</code>. That was the one that failed, because it assumed something wrong: renaming the open folder from a terminal sends Thunar to the parent folder, on <code>main</code> too. The test now renames it in a second Thunar window</td><td class="no">53 of 54 pass</td></tr>
+    <tr data-k="c13"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51278864480">CI run 51278864480</a> on <code>97d73f9</code>. The build, the page check and the review passed. It ran 2 of the 54 tests: <code>verify/200.sh</code>, in 68 s, and the smoke test</td><td class="ok">2 of 2 pass</td></tr>
+    <tr data-k="c12"><td>CI's screenshots show what they claim</td><td>An independent audit of the 12 screenshots from that run</td><td class="ok">12 of 12 OK</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent reviewed the branch at level high. It had 1 finding. It was fixed, and none were skipped.</p>
+  <ul class="tight">
+    <li data-k="f1"><b>The test missed half of the fix (fixed then):</b> <code>verify/200.sh</code> passed even without the folder fix, because its check with the focus in the file list ran too late. It was moved, and the test then failed without that fix. In the final code the text fix alone is enough, so the test can't tell again (see “The two fixes”).</li>
+  </ul>
+  <p data-k="ci">CI's first review, of <code>97d73f9</code>, had no medium or high findings and 5 low ones. CI confirmed 1 and fixed it itself. The building session fixed 3 more. You accepted the last one, R4, so it isn't fixed. This was its second attempt. CI threw out the first, because it had recorded only 4 checks for 6 findings.</p>
+  <ul class="tight">
+    <li data-k="ci1"><b>R1, a typed path was lost after a click elsewhere (confirmed, fixed):</b> with the focus outside the location bar, a changed folder still overwrote the path you had typed. CI fixed it in <code>3169659</code>. The building session then made that fix simpler: one condition instead of several.</li>
+    <li data-k="ci2"><b>R2, a path with a slash at the end (not confirmed, fixed):</b> it was still rewritten while you typed it. The final test covers this with <code>~/fil/</code>.</li>
+    <li data-k="ci3"><b>R3, the thumbnail function (not confirmed, fixed):</b> it used its folder without holding it. Now it holds it too.</li>
+    <li data-k="ci5"><b>R5, clicks at fixed points in the test (not confirmed, fixed):</b> the test now works out where to click from the window's size.</li>
+    <li data-k="ci4"><b>R4, a change that could get lost (not confirmed, accepted by you, not fixed):</b> if some code reported another change to a folder while that folder is still handling the last ones, the new one would be dropped. This is older than this PR, and no code does that today.</li>
+  </ul>
+  <p data-k="second">CI's second review, of <code>429ce64</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51282757026">run 51282757026</a>), had no medium or high findings and 1 new low one, R6. Its list calls R2, R3 and R5 “unconfirmed”, because CI doesn't check those again. All 3 are fixed in <code>049c6e3</code>.</p>
+  <ul class="tight">
+    <li data-k="ci6"><b>R6, one click at a fixed height in the test (not confirmed, accepted, not fixed):</b> <code>verify/200.sh</code> clicks 45 pixels from the top of the window to get back into the location bar. Ctrl+L would need no position. CI's screen, theme and settings never change, and <code>verify/190.sh</code> clicks at the same height. If the click missed, the test would fail, not pass by mistake.</li>
+  </ul>
+  <p data-k="where">That makes 6 findings from CI, all low: 4 are fixed (R1, R2, R3 and R5) and 2 are accepted (R4 and R6). They are all in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code></td><td>CI runs them all on each push to <code>main</code></td><td class="open">the merge</td></tr>
+    <tr data-k="a2"><td>Your own Thunar</td><td>It gets the fix only with a package built from the new <code>main</code></td><td class="open">next package install</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, its changes and CI's comments: <a href="https://github.com/alexhu98/thunar/pull/202">PR #202</a></li>
+    <li data-k="l2">The issue, with the crash and its cause: <a href="https://github.com/alexhu98/thunar/issues/200">#200</a></li>
+    <li data-k="l3">By hand, once installed: make the folders <code>fil</code> and <code>files</code> next to each other. In a terminal, run <code>sleep 20; touch</code> with the path of <code>fil</code>. Within those 20 seconds, press Ctrl+L in Thunar and type the path of <code>fil</code>, without a slash. After the 20 seconds, type <code>es</code> and press Enter. <code>files</code> opens.</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: no issue depends on it</h2>
+  <p class="intro" data-k="intro">No open issue builds on #200. What is left for you is installing the fix after the merge. One older problem was found along the way. It is not in this PR, and you decided to leave it, so it gets no issue.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR leaves a typed path alone, which fixes the crash, and keeps a folder while it handles a change; the owner then installs a package built from main after the merge. Separately, the window title keeps the old name after the open folder is renamed in another window, which the owner decided to leave as it is.">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Text stays</text>
+      <text x="36" y="114" class="b">a path you typed isn't</text>
+      <text x="36" y="134" class="b">rewritten, so Thunar</text>
+      <text x="36" y="154" class="b">no longer crashes</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Folder kept</text>
+      <text x="286" y="114" class="b">while it handles a</text>
+      <text x="286" y="134" class="b">change, as a safeguard</text>
+    </g>
+    <text class="lane" x="520" y="44">After the merge</text>
+    <text class="lane" x="770" y="44" style="fill:var(--future)">Found along the way</text>
+    <g data-k="n3">
+      <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Install it</text>
+      <text x="536" y="114" class="b">a package built from</text>
+      <text x="536" y="134" class="b">the new main</text>
+    </g>
+    <g data-k="n4">
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Old window title</text>
+      <text x="786" y="114" class="b">after a rename in</text>
+      <text x="786" y="134" class="b">another window; on</text>
+      <text x="786" y="154" class="b">main too, left as it is</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not in this PR, left as it is</span>
+  </div>
+  <ul class="tight">
+    <li data-k="oldtitle"><b>The window title keeps the old name:</b> when the open folder is renamed in another Thunar window, the path in the location bar follows, but the title bar still shows the old name. <code>main</code> does the same. You decided to leave it, so no issue is opened for it.</li>
+  </ul>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="bar"><dt>Location bar</dt><dd>The bar above the files that shows the open folder's path. Ctrl+L lets you type in it.</dd></div>
+    <div data-k="styles"><dt>Location bar styles</dt><dd>The path bar shows each folder as a button. The location entry is always a text field.</dd></div>
+    <div data-k="parent"><dt>Parent folder</dt><dd>The folder that another folder is in.</dd></div>
+    <div data-k="suggestions"><dt>List of suggestions</dt><dd>The names the location bar offers under your text while you type a path.</dd></div>
+    <div data-k="focus"><dt>Focus</dt><dd>The part of the window that gets your key presses. After Ctrl+L, that is the location bar.</dd></div>
+    <div data-k="touch"><dt>touch, chmod</dt><dd>Commands that change the date (<code>touch</code>) or the permissions (<code>chmod</code>) of a file or folder.</dd></div>
+    <div data-k="reference"><dt>Reference</dt><dd>A note that says “I still need this”. Thunar frees something only when no references to it are left.</dd></div>
+    <div data-k="freed"><dt>Freed memory</dt><dd>Memory a program has given back. Using it afterwards can crash the program.</dd></div>
+    <div data-k="dump"><dt>Crash dump</dt><dd>A snapshot of a program at the moment it crashed.</dd></div>
+    <div data-k="findings"><dt>R1 to R6</dt><dd>The numbers CI gives to the findings of its code review.</dd></div>
+    <div data-k="thumbnail"><dt>Thumbnail</dt><dd>The small preview picture of a file.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
