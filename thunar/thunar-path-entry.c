@@ -160,6 +160,7 @@ struct _ThunarPathEntry
   ThunarFile        *current_folder;
   ThunarFile        *current_file;
   GFile             *working_directory;
+  gchar             *current_file_text;
 
   guint drag_button;
 
@@ -337,6 +338,8 @@ thunar_path_entry_finalize (GObject *object)
   /* drop the check_completion_idle source */
   if (G_UNLIKELY (path_entry->check_completion_idle_id != 0))
     g_source_remove (path_entry->check_completion_idle_id);
+
+  g_free (path_entry->current_file_text);
 
   (*G_OBJECT_CLASS (thunar_path_entry_parent_class)->finalize) (object);
 }
@@ -761,7 +764,10 @@ static void
 thunar_path_entry_file_changed (ThunarPathEntry *path_entry,
                                 ThunarFile      *file)
 {
-  if (gtk_widget_is_focus (GTK_WIDGET (path_entry)) && path_entry->current_folder != file)
+  gboolean has_focus = gtk_widget_is_focus (GTK_WIDGET (path_entry));
+
+  if ((has_focus && path_entry->current_folder != file)
+      || (!has_focus && g_strcmp0 (gtk_entry_get_text (GTK_ENTRY (path_entry)), path_entry->current_file_text) != 0))
     {
       thunar_path_entry_changed (GTK_EDITABLE (path_entry));
       thunar_path_entry_update_icon (path_entry);
@@ -1404,7 +1410,8 @@ thunar_path_entry_set_current_file (ThunarPathEntry *path_entry,
       gtk_entry_set_text (GTK_ENTRY (path_entry), unescaped);
       gtk_editable_set_position (GTK_EDITABLE (path_entry), -1);
     }
-  g_free (unescaped);
+  g_free (path_entry->current_file_text);
+  path_entry->current_file_text = unescaped;
 
   /* update the icon */
   thunar_path_entry_update_icon (path_entry);
