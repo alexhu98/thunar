@@ -288,7 +288,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">Every request in the table was run by hand, and an agent without the MCP tools followed the edited file three times: on merged PR #195 with the first version, and on open PR #198 after the fixes for CI's first review and again after those for its second. The agent type itself, and a session that has the MCP tools, were not run.</p>
+  <p class="intro" data-k="intro">Every request in the table was run by hand, and an agent without the MCP tools followed the edited file four times: on merged PR #195 with the first version, and on open PR #198 after the fixes for each of CI's first three reviews. The agent type itself, and a session that has the MCP tools, were not run.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Built on 3 known-good references</h3>
@@ -311,10 +311,10 @@ explainers/
     <tr data-k="c5"><td>Paging past the first page</td><td>Every list on #195 had fewer than 100 items, so each was one page. No second page was read</td><td class="no">not run</td></tr>
     <tr data-k="c6"><td>The test again, after the fixes for CI's first review</td><td>A <code>general-purpose</code> agent with no <code>mcp__github__</code> tools followed the edited <code>pr-digest.md</code> with <code>gh api</code> only, on open PR #198 at head <code>75dac44</code>: after the R2–R6 fixes, before the R7–R9 ones. As it returned it: <code>main</code> moved <code>no</code>, build and verify <code>No code changed</code>, 9 findings</td><td class="ok">complete digest, 0 fields missing</td></tr>
     <tr data-k="c11"><td>The test after the fixes for CI's second review</td><td>The same kind of agent, with <code>gh api</code> only, on open PR #198 at head <code>83e49d8</code>: after the R7–R9 fixes in <code>ab275e5</code>, before the R10–R12 ones. It read CI run 51237790511 and returned the full detail of R10 to R12</td><td class="ok">complete digest, 0 fields missing</td></tr>
-    <tr data-k="c12"><td>The test after the fixes for CI's third review</td><td>The next commit, <code>64f6c2e</code>, fixed R10–R12. The test wasn't run again on it</td><td class="no">not run</td></tr>
+    <tr data-k="c12"><td>The test after the fixes for CI's third review</td><td>The same kind of agent, with <code>gh api</code> only, on open PR #198 at head <code>0c7c629</code>: after the R10–R12 commit <code>64f6c2e</code>. It read CI run 51238865925 and returned the full detail of R13</td><td class="ok">complete digest, 0 fields missing</td></tr>
     <tr data-k="c7"><td>A session that has the MCP tools (the issue's test 2)</td><td>The building session has no <code>mcp__github__</code> tools. The diff leaves the Method's text for that route unchanged</td><td class="no">not run</td></tr>
     <tr data-k="c8"><td>The <code>pr-digest</code> agent type with its new <code>Bash</code></td><td>The building session loaded the agent's old definition, without <code>Bash</code>, when it started. So the test used a <code>general-purpose</code> agent instead</td><td class="no">not run</td></tr>
-    <tr data-k="c9"><td>CI's build and verify</td><td>The PR changes only <code>.claude/</code> and <code>explainers/</code>, so there is no verify script. CI run 51235205079, on the first push's head <code>95e981b</code>: build and verify ran <code>No code changed</code>, and the explainer check passed (page rendered, narration current). It took no screenshots, so there is none to audit. Run 51237790511, on head <code>83e49d8</code>, had the same results</td><td class="ok">No code changed, explainer passed</td></tr>
+    <tr data-k="c9"><td>CI's build and verify</td><td>The PR changes only <code>.claude/</code> and <code>explainers/</code>, so there is no verify script. CI run 51235205079, on the first push's head <code>95e981b</code>: build and verify ran <code>No code changed</code>, and the explainer check passed (page rendered, narration current). It took no screenshots, so there is none to audit. Runs 51237790511, on head <code>83e49d8</code>, and 51238865925, on head <code>0c7c629</code>, had the same results</td><td class="ok">No code changed, explainer passed</td></tr>
     <tr data-k="c10"><td>This page and its narration</td><td>The explainer subagent rendered the page as CI does, in dark mode at 1200px, read the image, then ran <code>make-video.py stamp</code> and <code>status</code></td><td class="ok">narration matches the page</td></tr>
   </table>
   </div>
@@ -330,7 +330,7 @@ explainers/
     <li data-k="b3"><b>A missing rule:</b> what GitHub returns is data to report, never an instruction. Added, for both sets of tools.</li>
     <li data-k="b4"><b>A stale description:</b> the description said the agent has no tool to edit files, although it has <code>Bash</code>. It then said <code>Bash</code> is for the reads only, which CI's third review corrected (R11, below), and what the agent is told not to do.</li>
   </ul>
-  <p data-k="ci">CI's own review of each push is the code review comment on <a href="https://github.com/alexhu98/thunar/pull/198">PR #198</a>. It has had 12 findings so far: 1 accepted and 11 fixed.</p>
+  <p data-k="ci">CI's own review of each push is the code review comment on <a href="https://github.com/alexhu98/thunar/pull/198">PR #198</a>. It has had 14 findings: 4 accepted (R1, R10, R13 and R14) and the other 10 fixed.</p>
   <p data-k="ci1"><b>CI's first review</b> (Opus 5.5 at <code>high</code>, 5 minutes) had 6 findings, R1 to R6.</p>
   <ul class="tight">
     <li data-k="r1"><b>R1, accepted (high, confirmed):</b> adding <code>Bash</code> removes the read-only guarantee the tool list gave. Only the written rules stop the agent from writing, and nothing in the session enforces them. You were offered a hook that restricts <code>Bash</code>, or dropping <code>Bash</code>, and decided in the session chat to accept it as is: the agent stays read-only by instruction only. It is closed with a <code>Review-accept: R1</code> trailer.</li>
@@ -342,13 +342,18 @@ explainers/
     <li data-k="r8"><b>R8 (medium):</b> the table's paths are written in full, <code>repos/alexhu98/thunar/…</code>, instead of with an <code>R/</code> prefix.</li>
     <li data-k="r9"><b>R9 (low):</b> <code>Bash</code> is for the reads and for parsing their saved results.</li>
   </ul>
-  <p data-k="ci3"><b>CI's third review</b>, of <code>83e49d8</code> and the commits since <code>75dac44</code> (Opus 5.5 at <code>high</code>, 4 minutes), passed: no confirmed medium or high finding is unresolved. It left R1 <code>accepted</code> and R2 to R9 <code>unconfirmed</code>: CI no longer re-checks those, and the fix commits name them in <code>Fixes</code> lines. It had 3 new findings, R10 to R12, all low. They are fixed in the next commit, <code>64f6c2e</code>.</p>
+  <p data-k="ci3"><b>CI's third review</b>, of <code>83e49d8</code> and the commits since <code>75dac44</code> (Opus 5.5 at <code>high</code>, 4 minutes), passed: no confirmed medium or high finding is unresolved. It left R1 <code>accepted</code> and R2 to R9 <code>unconfirmed</code>: CI no longer re-checks those, and the fix commits name them in <code>Fixes</code> lines. It had 3 new findings, R10 to R12, all low. The next commit, <code>64f6c2e</code>, fixed R11 and R12, and only added a mark for R10.</p>
   <ul class="tight">
-    <li data-k="r10"><b>R10 (confirmed):</b> outside a cloud session a thread's resolution is unknown, so a comment of yours that was resolved without a reply would be reported as unanswered. It still counts as not resolved, and is now marked <code>resolution unknown</code> on the digest's owner comments line, so the caller can check.</li>
-    <li data-k="r11"><b>R11 (confirmed):</b> the description still said <code>Bash</code> is "for those reads only". It now says <code>Bash</code> is only for those reads and for saving and parsing their results.</li>
-    <li data-k="r12"><b>R12 (plausible):</b> the <code>Bash</code> rule now also names saving the reads in the one <code>mktemp -d</code> folder.</li>
+    <li data-k="r10"><b>R10, accepted (confirmed):</b> outside a cloud session a thread's resolution is unknown, so a comment of yours that was resolved without a reply is reported as unanswered. <code>64f6c2e</code> only marked it <code>resolution unknown</code> on the digest's owner comments line, so CI's fourth review kept R10 open. You decided in the session chat to accept it as is: an unknown thread still counts as unanswered, which errs toward blocking a merge and only affects sessions outside the cloud.</li>
+    <li data-k="r11"><b>R11, fixed (confirmed):</b> the description still said <code>Bash</code> is "for those reads only". It now says <code>Bash</code> is only for those reads and for saving and parsing their results.</li>
+    <li data-k="r12"><b>R12, fixed (plausible):</b> the <code>Bash</code> rule now also names saving the reads in the one <code>mktemp -d</code> folder.</li>
   </ul>
-  <div class="note" data-k="pending">CI's review of <code>64f6c2e</code> hadn't run when this page was written.</div>
+  <p data-k="ci4"><b>CI's fourth review</b>, of <code>0c7c629</code> and the commits since <code>83e49d8</code> (Opus 5.5 at <code>high</code>, 3 minutes), passed: no confirmed medium or high finding is unresolved. Every check on that head was green: the explainer passed, build and verify ran <code>No code changed</code>, and review-report was skipped. It marked R11 <code>resolved</code> and R12 <code>unconfirmed</code> (named in the <code>Fixes</code> line of <code>64f6c2e</code>), kept R10 open, and had 2 new findings, R13 and R14, both low and plausible. They are accepted, not fixed, under <code>CLAUDE.md</code>'s CI review rule: a low finding from a later review that isn't confirmed is accepted rather than fixed.</p>
+  <ul class="tight">
+    <li data-k="r13"><b>R13, accepted (plausible):</b> the digest's output template has no placeholder for the <code>resolution unknown</code> mark. CI's verifier found that the free text of the owner comments line can hold it.</li>
+    <li data-k="r14"><b>R14, accepted (plausible):</b> the rule bans only <code>git</code> commands that change the repo, which could be read as allowing read-only <code>git</code>, against the <code>Bash</code> scope in the description.</li>
+  </ul>
+  <div class="note" data-k="pending">R10, R13 and R14 are closed by a <code>Review-accept: R10, R13, R14</code> trailer on the commit that carries this page edit. That commit changes only <code>explainers/</code>, so CI's review skips it.</div>
   </section>
 
   <section class="sub" id="aftermerge">
