@@ -26,7 +26,6 @@ reopen() {  # path, view key (1 icon, 2 details, 3 compact), expected title
   focus "$WID"
   xdotool key ctrl+l
   sleep 0.3
-  xdotool key Home shift+End
   xdotool type --delay 5 "$1"
   xdotool key Return
   wait_title "$WID" "${3:-$(basename "$1")}"

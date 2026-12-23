@@ -29,7 +29,6 @@ go() {  # path
   focus "$WID"
   xdotool key ctrl+l
   sleep 0.3
-  xdotool key Home shift+End
   xdotool type --delay 5 "$1"
   xdotool key Return
   wait_title "$WID" "$(basename "$1")"
@@ -134,7 +133,6 @@ pasted_is path apple1.txt
 focus "$WID"
 xdotool key ctrl+l
 sleep 0.3
-xdotool key Home shift+End
 windows=$(xdotool search --onlyvisible --pid "$THUNAR_PID" "" 2>/dev/null | sort)
 xdotool type --delay 20 "$WORK/pick-"
 for ((i = 0; i < 50; i++)); do
