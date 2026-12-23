@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #195 First match</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-old { fill: var(--panel); stroke: var(--warn); stroke-width: 2; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #195: After a search, Enter then Down selects the first match</h1>
+  <p class="lead" data-k="lead">Branch <code>189-search-enter-down</code> → <code>main</code>, closes #189. With Expandable Folders on, Up and Down no longer skip a file when nothing is selected.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: no issue depends on it</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">In the detailed list, when nothing is selected, the first press of Up or Down now selects the file the cursor is on. The change is in <code>thunar/thunar-details-view.c</code>. A new test covers it, and <code>verify/135.sh</code> runs with your settings again.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="After a search, Enter puts the cursor on the first row with nothing selected. Down now selects that row, the first match; before, it moved on and selected the second match.">
+  <svg viewBox="0 0 1000 410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Now: search for apple, Enter, Down</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Enter</text>
+      <text x="36" y="114" class="b">focus moves to the</text>
+      <text x="36" y="134" class="b">results; cursor on row</text>
+      <text x="36" y="154" class="b">one, nothing selected</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Down</text>
+      <text x="286" y="114" class="b">Thunar handles the key</text>
+      <text x="286" y="134" class="b">itself: Expandable</text>
+      <text x="286" y="154" class="b">Folders is on</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Select the row</text>
+      <text x="536" y="114" class="b">nothing selected, so</text>
+      <text x="536" y="134" class="b">the cursor stays and</text>
+      <text x="536" y="154" class="b">its row is selected</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">First match</text>
+      <text x="786" y="114" class="b">apple1.txt selected;</text>
+      <text x="786" y="134" class="b">the next Down goes to</text>
+      <text x="786" y="154" class="b">apple2.txt</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-old" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Always move on</text>
+      <text x="536" y="314" class="b">the cursor left row</text>
+      <text x="536" y="334" class="b">one, although it was</text>
+      <text x="536" y="354" class="b">never selected</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-old" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Second match</text>
+      <text x="786" y="314" class="b">apple2.txt selected;</text>
+      <text x="786" y="334" class="b">apple1.txt skipped</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M375,180 V320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="324" style="fill:var(--warn)">② Before: without step 3</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>unchanged</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>added by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--warn)"></span>what happened before</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">#135 made Enter in the search box move to the results, so that Down selects the first match. With your Expandable Folders setting on, Down selected the second match instead. #172 found this when it ran <code>verify/135.sh</code> with your settings, and turned the setting off in that test until this fix.</p>
+  <div class="note" data-k="note">The cursor and the selection are two different things. After a search, the cursor is already on the first row, but no row is selected.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Now</div>
+  <ol class="steps">
+    <li data-k="1"><b>Enter.</b> The focus moves from the search box to the results. The cursor is on the first row, and nothing is selected.</li>
+    <li data-k="2"><b>Down.</b> With Expandable Folders on, <code>thunar_details_view_key_press_event</code> handles the arrow keys itself, because it has to step in and out of expanded folders.</li>
+    <li data-k="3"><b>Select the row.</b> If no modifier is held and no file is selected, it sets the cursor on the row it is already on. That selects the row and scrolls to it. A selected “Loading…” row doesn't count as a selection, because it has no file.</li>
+    <li data-k="4"><b>First match.</b> <code>apple1.txt</code> is selected. Something is selected now, so the next Down moves on to <code>apple2.txt</code> as usual.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--warn)">② Before</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Always move on.</b> The handler took the cursor's row and always moved on from it, without checking whether that row was selected.</li>
+    <li data-k="6"><b>Second match.</b> <code>apple2.txt</code> was selected, and the first match was skipped.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="fix">
+  <h3 class="sec">The fix, in <code>thunar_details_view_key_press_event</code></h3>
+<pre data-k="diff">  case GDK_KEY_Down:
+  case GDK_KEY_KP_Down:
+<span class="add">+   if (state == 0
++       &amp;&amp; !thunar_standard_view_has_selected_items (THUNAR_STANDARD_VIEW (details_view))
++       &amp;&amp; tree_view_set_cursor_if_file_not_null (tree_view, model, path))
++     {
++       stopPropagation = TRUE;
++       break;
++     }</span></pre>
+  <p data-k="check">The middle line asks whether any <em>file</em> is selected. It uses a function that <code>thunar-standard-view.c</code> already had, which ignores “Loading…” rows. The PR shares that function through <code>thunar-standard-view.h</code>.</p>
+  <p data-k="cleanup">The handler used to call a helper from #120, <code>thunar_standard_view_select_cursor_if_none</code>, after a plain arrow key. The new check makes that call redundant, so it is gone. The helper is now private to <code>thunar-standard-view.c</code>, which still uses it for Home and End and for the other views.</p>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What each key does now, with Expandable Folders on</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>When</th><th>Key</th><th>What happens</th></tr>
+    <tr data-k="k1"><td>Nothing selected</td><td>Up or Down</td><td>Selects the file at the cursor (new)</td></tr>
+    <tr data-k="k2"><td>A file selected</td><td>Up or Down</td><td>Moves one file up or down, as before</td></tr>
+    <tr data-k="k3"><td>Any</td><td>Shift or Ctrl with Up or Down</td><td>As before: this code path didn't change</td></tr>
+    <tr data-k="k4"><td>Cursor on a “Loading…” row</td><td>Up or Down</td><td>Moves past it, as before: the row has no file to select</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="blank"><b>You will also notice this outside search:</b> after you click blank space, Up or Down selects the file the cursor was on, not its neighbour. The second press moves on. GTK does the same when Expandable Folders is off.</div>
+  </section>
+
+  <section class="sub" id="test">
+  <h3 class="sec">The new test, <code>verify/189.sh</code></h3>
+  <p data-k="how">Each check presses the keys, copies the selection, pastes it into an empty folder and looks at which files arrive.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Start</th><th>Keys</th><th>Must be selected</th></tr>
+    <tr data-k="t1"><td>Search for apple, Enter</td><td>Down</td><td><code>apple1.txt</code></td></tr>
+    <tr data-k="t2"><td>Search for apple, Enter</td><td>Down, Down</td><td><code>apple2.txt</code></td></tr>
+    <tr data-k="t3"><td>Search for apple, Enter</td><td>Up</td><td><code>apple1.txt</code></td></tr>
+    <tr data-k="t4"><td>Blank click, cursor on <code>apple2.txt</code></td><td>Up</td><td><code>apple2.txt</code></td></tr>
+    <tr data-k="t5"><td>Blank click, cursor on <code>apple1.txt</code></td><td>Down</td><td><code>apple1.txt</code></td></tr>
+    <tr data-k="t6"><td>Blank click, cursor on <code>apple1.txt</code></td><td>Up, Up, Down, Down</td><td><code>apple2.txt</code></td></tr>
+    <tr data-k="t7"><td>Blank click, cursor on <code>inner.txt</code> in an expanded folder</td><td>Down</td><td><code>inner.txt</code></td></tr>
+    <tr data-k="t8"><td>Blank click, cursor on <code>apple1.txt</code></td><td>Shift+Down</td><td><code>apple1.txt</code> and <code>apple2.txt</code></td></tr>
+    <tr data-k="t9"><td>Expandable Folders off, blank click, cursor on <code>apple1.txt</code></td><td>Down</td><td><code>apple1.txt</code></td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">thunar/
+├── thunar-details-view.c    # the fix, and the helper call removed
+├── thunar-standard-view.c   # old helper now private, selection check now shared
+└── thunar-standard-view.h   # declares the selection check instead of the helper
+verify/
+├── 189.sh                   # new: nine checks of the arrow keys
+└── 135.sh                   # no longer turns Expandable Folders off
+explainers/
+├── 189-search-enter-down.html            # this page
+└── 189-search-enter-down.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR's squash commit. Nothing is stored on disk. Down then skips the first match again, and <code>verify/135.sh</code> gets its workaround back.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The building session ran every check here in its cloud container, except the bug itself, which was measured in the issue, and CI's own checks. The full local test run came before the fix for CI's first review. With that fix, CI has built the package and run 3 of the 52 tests so far.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Expandable Folders off</h3><p>GTK then handles the arrows itself and selects the cursor's row first. The fix had to do the same.</p></div>
+    <div class="card" data-k="r2"><h3>The older tests</h3><p>Tests from earlier issues already cover search (<code>135</code>) and Shift and Ctrl selection (<code>49</code>). They had to keep passing.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The bug</td><td>Measured in <a href="https://github.com/alexhu98/thunar/issues/189">#189</a> on <code>main</code> at <code>28fa9a7</code>: search, Enter, Down, copy. Not run again on an unfixed build for this PR</td><td class="ok"><code>apple2.txt</code> copied, wrong</td></tr>
+    <tr data-k="c2"><td><code>verify/189.sh</code> fails without the fix</td><td>The new test was only run against the fixed build</td><td class="no">not run</td></tr>
+    <tr data-k="c3"><td>Package builds</td><td><code>dpkg-buildpackage</code> in the building session's cloud container, before the fix for CI's review</td><td class="ok">OK</td></tr>
+    <tr data-k="c4"><td>Every test passes with the fix</td><td><code>verify-proof.sh run</code> at <code>5321dc0</code>, with the built packages installed: the smoke test and 51 scripts. This was before the fix for CI's review</td><td class="ok">52 of 52 pass</td></tr>
+    <tr data-k="c5"><td>The search bug is fixed with your settings</td><td><code>verify/135.sh</code> without its workaround, in that full run</td><td class="ok">pass</td></tr>
+    <tr data-k="c6"><td>Shift and Ctrl selection</td><td><code>verify/49.sh</code>, in that full run</td><td class="ok">pass</td></tr>
+    <tr data-k="c7"><td>The two changed tests, after later edits</td><td>The smoke test, <code>135</code> and <code>189</code>, after the local review's fix and a reworded caption in <code>189</code>. The other tests were not rerun</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c8"><td>Screenshots show what they claim</td><td>An independent audit of the 7 shots of <code>135</code> and <code>189</code> from the full run. One caption claimed a cursor outline that GTK doesn't draw after a mouse click. It was reworded, but not audited again</td><td class="ok">6 of 7 OK, 1 caption reworded</td></tr>
+    <tr data-k="c9"><td>The “Loading…” row</td><td>Read in the code only: that row has no file, so the arrows still move past it, and selecting it doesn't count as a selection. No test covers either case</td><td class="no">not run</td></tr>
+    <tr data-k="c10"><td>The fix for CI's review compiles</td><td><code>make</code> in the building session's cloud container. The tests were not rerun there; CI ran 3 of them, see “CI on the second push”</td><td class="ok">compiles</td></tr>
+    <tr data-k="c11"><td>CI on the first push</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51206059432">CI run 51206059432</a> on <code>7a71ce0</code>, before the fix for its review. Build, page check and review passed. It ran 3 of the 52 tests: the smoke test, <code>135</code> and <code>189</code></td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c13"><td>CI on the second push</td><td>CI's run on <code>4555913</code>, with the fix for its first review. Build, page check and review passed. It ran the same 3 of the 52 tests. None of them covers a selected “Loading…” row</td><td class="ok">3 of 3 pass</td></tr>
+    <tr data-k="c12"><td>CI on the final version</td><td>Build, review and all the tests run on the last commit before the merge</td><td class="open">before the merge</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a local review of the branch at level high had 1 finding. It was fixed, and none were skipped.</p>
+  <ul class="tight">
+    <li data-k="f1"><b>A check that could pass by luck (fixed):</b> some checks in <code>verify/189.sh</code> expected the same file as the check before them. A key that selected nothing could then have passed on what was still in the clipboard. The checks were reordered so that no check expects the same files as the one before it.</li>
+  </ul>
+  <p data-k="ci">CI's first review, of <code>7a71ce0</code>, passed with no medium or high findings and 2 low ones. They are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/195">PR #195</a>.</p>
+  <ul class="tight">
+    <li data-k="ci2"><b>R2, a “Loading…” row counted as a selection (fixed):</b> if only that row was selected, the new check took it for a selected file. The check now ignores rows with no file behind them. CI rated this plausible, not confirmed, and it has no test of its own.</li>
+    <li data-k="ci1"><b>R1, Shift with nothing selected (accepted as is, your decision):</b> Shift+Up or Shift+Down selects the cursor's row and the next one with Expandable Folders on, but only the cursor's row with it off. It stays that way, because the difference was there before the PR and #189 asks for Shift and Ctrl to stay as they are.</li>
+  </ul>
+  <p data-k="second">CI's second review, of <code>4555913</code>, passed too, with 1 new low finding.</p>
+  <ul class="tight">
+    <li data-k="ci3"><b>R3, a little extra work per key press (accepted, not changed):</b> the check from the R2 fix copies the list of selected rows on each plain Up or Down. The earlier count copied nothing. The code shared by all views already makes the same check on these keys, and the new one runs once per key press. CI rated this plausible, not confirmed, and the repo's rules accept such low findings from later reviews.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can't run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Every test on <code>main</code></td><td>CI runs them all on each push to <code>main</code></td><td class="open">the merge</td></tr>
+    <tr data-k="a2"><td>Your own Thunar</td><td>It gets the fix only with a package built from the new <code>main</code></td><td class="open">next package install</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, its changes and CI's comments: <a href="https://github.com/alexhu98/thunar/pull/195">PR #195</a></li>
+    <li data-k="l2">The issue, with the measurements: <a href="https://github.com/alexhu98/thunar/issues/189">#189</a></li>
+    <li data-k="l3">By hand, once installed: press Ctrl+F, type part of a file name, then press Enter and Down. The first match is selected.</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: no issue depends on it</h2>
+  <p class="intro" data-k="intro">No open issue builds on #189. What is left for you is installing the fix after the merge.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="This PR fixes the arrow keys and lets verify/135.sh run with the owner's settings; the owner then installs a package built from main.">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--merge)">This PR</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Arrows fixed</text>
+      <text x="36" y="114" class="b">Down selects the first</text>
+      <text x="36" y="134" class="b">match</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Workaround gone</text>
+      <text x="286" y="114" class="b">verify/135.sh runs with</text>
+      <text x="286" y="134" class="b">your settings</text>
+    </g>
+    <text class="lane" x="520" y="44">After the merge</text>
+    <g data-k="n3">
+      <rect class="box-you" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Install it</text>
+      <text x="536" y="114" class="b">a package built from</text>
+      <text x="536" y="134" class="b">the new main</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="expand"><dt>Expandable Folders</dt><dd>The setting that lets you open a folder in place inside the detailed list (<code>misc-expandable-folders</code>).</dd></div>
+    <div data-k="cursor"><dt>Cursor</dt><dd>The row the keyboard is on. It can be on a row that isn't selected.</dd></div>
+    <div data-k="selected"><dt>Selected</dt><dd>Highlighted, so that copy, delete and so on act on it.</dd></div>
+    <div data-k="modifier"><dt>Modifier</dt><dd>A key held with another one, such as Shift or Ctrl.</dd></div>
+    <div data-k="handler"><dt>Handler</dt><dd>The function that runs when a key is pressed.</dd></div>
+    <div data-k="gtk"><dt>GTK</dt><dd>The toolkit that draws Thunar's windows and lists.</dd></div>
+    <div data-k="loading"><dt>“Loading…” row</dt><dd>The placeholder in an expanded folder until its files are read.</dd></div>
+    <div data-k="helper"><dt>Helper</dt><dd>A small function that other code calls.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
+    <div data-k="owner"><dt>Your settings</dt><dd>The Thunar settings CI starts every test with, copied from yours.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>

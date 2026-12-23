@@ -248,8 +248,8 @@ thunar_standard_view_set_statusbar_text (ThunarStandardView *standard_view,
 void
 thunar_standard_view_transfer_selection (ThunarStandardView *standard_view,
                                          ThunarStandardView *old_view);
-void
-thunar_standard_view_select_cursor_if_none (ThunarStandardView *standard_view);
+gboolean
+thunar_standard_view_has_selected_items (ThunarStandardView *standard_view);
 void
 thunar_standard_view_select_first (ThunarStandardView *standard_view);
 

@@ -1540,6 +1540,14 @@ thunar_details_view_key_press_event (GtkTreeView       *tree_view,
     case GDK_KEY_KP_Up:
     case GDK_KEY_Down:
     case GDK_KEY_KP_Down:
+      if (state == 0
+          && !thunar_standard_view_has_selected_items (THUNAR_STANDARD_VIEW (details_view))
+          && tree_view_set_cursor_if_file_not_null (tree_view, model, path))
+        {
+          stopPropagation = TRUE;
+          break;
+        }
+
       old_cursor = gtk_tree_path_copy (path);
       if ((state & GDK_CONTROL_MASK) != 0)
         saved_rows = gtk_tree_selection_get_selected_rows (gtk_tree_view_get_selection (tree_view), NULL);
@@ -1564,8 +1572,6 @@ thunar_details_view_key_press_event (GtkTreeView       *tree_view,
           thunar_details_view_unblock_selection_changed (THUNAR_STANDARD_VIEW (details_view));
           thunar_standard_view_selection_changed (THUNAR_STANDARD_VIEW (details_view));
         }
-      else if (state == 0)
-        thunar_standard_view_select_cursor_if_none (THUNAR_STANDARD_VIEW (details_view));
 
       g_list_free_full (saved_rows, (GDestroyNotify) gtk_tree_path_free);
       gtk_tree_path_free (new_cursor);
