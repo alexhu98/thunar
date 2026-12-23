@@ -6,6 +6,7 @@ set -euo pipefail
 
 DIR="$WORK/files"
 mkdir -p "$DIR" "$WORK/target"
+DIR=$(realpath "$DIR")
 for f in apple1.txt apple2.txt banana.txt; do
   echo "$f" > "$DIR/$f"
 done
