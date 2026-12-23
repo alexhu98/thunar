@@ -102,7 +102,7 @@
 <main>
   <header id="title">
   <h1 data-k="title">PR #203: Ctrl+A no longer crashes a debug build of Thunar</h1>
-  <p class="lead" data-k="lead">Branch <code>201-debug-ctrl-a-crash</code> → <code>main</code>, closes #201. A debug build can now select all files in the detailed list, so tests that press Ctrl+A run on it. The Thunar you install doesn't change.</p>
+  <p class="lead" data-k="lead">Branch <code>201-debug-ctrl-a-crash</code> → <code>main</code>, closes #201. A debug build can now select all files in the detailed list, so tests that press Ctrl+A run on it. The Thunar you install behaves the same as before.</p>
 
   <nav class="parts" aria-label="Parts of this page">
     <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
@@ -115,7 +115,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">One line changes, in <code>thunar/thunar-tree-view-model.c</code>. A safety check that only debug builds contain no longer crashes on a valid request.</p>
+  <p class="intro" data-k="intro">A safety check that only debug builds contain no longer crashes on a valid request. The checks next to it are corrected too. It is all in <code>thunar/thunar-tree-view-model.c</code>.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="In a debug build, Ctrl+A makes Thunar ask the file list for its first top row, without naming a parent row. Now the check accepts that and the files are selected; before, the check read the missing parent and Thunar crashed.">
@@ -183,7 +183,7 @@
   <section class="sub" id="bigpic">
   <h3 class="sec">The big picture</h3>
   <p data-k="why">Thunar's code has extra checks that catch programming mistakes. They exist only in a debug build, which is made for testing with <code>--enable-debug=yes</code>. One of these checks was itself wrong: it crashed Thunar on Ctrl+A. So a debug build was no use for any test that presses Ctrl+A. This turned up while working on #190.</p>
-  <div class="note" data-k="note">The packages are built without these checks. Your Thunar never had this crash, and this PR doesn't change it.</div>
+  <div class="note" data-k="note">The packages are built without these checks. Your Thunar never had this crash, and it behaves the same after this PR.</div>
   </section>
 
   <section class="sub" id="steps">
@@ -207,14 +207,16 @@
   <h3 class="sec">The fix</h3>
 <pre data-k="diff">thunar_tree_view_model_iter_children (model, iter, parent)
 - _thunar_return_val_if_fail (parent-&gt;stamp == THUNAR_TREE_VIEW_MODEL (model)-&gt;stamp, FALSE);
-<span class="add">+ _thunar_return_val_if_fail (parent == NULL || parent-&gt;stamp == THUNAR_TREE_VIEW_MODEL (model)-&gt;stamp, FALSE);</span></pre>
-  <p data-k="form">The form isn't new. <code>thunar/thunar-tree-model.c</code>, the code behind the folder tree in the side pane, already writes the same check this way, on lines 716 and 770.</p>
+<span class="add">+ _thunar_return_val_if_fail (parent == NULL || parent-&gt;stamp == THUNAR_TREE_VIEW_MODEL (model)-&gt;stamp, FALSE);</span>
+<span class="add">+ _thunar_return_val_if_fail (parent == NULL || parent-&gt;user_data != NULL, FALSE);</span></pre>
+  <p data-k="form">The first added line is the fix. The form isn't new. <code>thunar/thunar-tree-model.c</code>, the code behind the folder tree in the side pane, already writes both checks this way.</p>
+  <p data-k="extra">The rest came from CI's review. The second added line checks that a parent row has data. <code>thunar_tree_view_model_iter_nth_child</code>, which finds a row by its number, now makes both checks too. <code>thunar_tree_view_model_iter_n_children</code>, which counts rows, now returns <code>0</code> instead of <code>FALSE</code> when a check fails. That is the same value.</p>
   </section>
 
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
-└── thunar-tree-view-model.c  # the check accepts a missing parent row
+└── thunar-tree-view-model.c  # the check that crashed, and the checks near it
 explainers/
 ├── 201-debug-ctrl-a-crash.html            # this page
 └── 201-debug-ctrl-a-crash.narration.json  # its narration</pre>
@@ -226,36 +228,44 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session made a debug build and ran the tests that crashed, before and after the fix. It also checked that the packaged code stays the same. All of it ran in the cloud container.</p>
+  <p class="intro" data-k="intro">The building session ran the tests that crashed on a debug build, before and after the fix, and then every test on the final code. It also checked that the packages behave the same. All of that ran in the cloud container.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">What it was compared with</h3>
   <div class="grid">
-    <div class="card" data-k="r1"><h3>A debug build of main</h3><p><code>main</code> at <code>710f8d6da</code>, with <code>--enable-maintainer-mode --enable-debug=yes</code>, in a folder of its own. The second build differs only by this fix.</p></div>
+    <div class="card" data-k="r1"><h3>A debug build of main</h3><p><code>main</code> at <code>710f8d6da</code>, with <code>--enable-maintainer-mode --enable-debug=yes</code>, in a folder of its own. The builds it is compared with differ only by this PR.</p></div>
     <div class="card" data-k="r2"><h3>The packaged code</h3><p>The changed file as it is on <code>main</code>, compiled the way the package build does it.</p></div>
   </div>
   </section>
 
   <section class="sub" id="checks">
   <h3 class="sec">What was checked</h3>
+  <p data-k="versions">The first version of this PR had only the line that fixes the crash. The final code, commit <code>276976378</code>, also has the changes from CI's review.</p>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="before"><td>The crash happens without the fix</td><td><code>.github/scripts/verify-proof.sh run 21 135 174</code> on the debug build of <code>main</code>. Tests 21, 135 and 174 each log a segmentation fault. The smoke test passes.</td><td class="ok">3 of 3 crash</td></tr>
-    <tr data-k="after"><td>The fix stops it</td><td>The same command on the debug build with the fix: the smoke test in 13 s, 174 in 49 s, 135 in 70 s and 21 in 73 s</td><td class="ok">4 of 4 pass</td></tr>
-    <tr data-k="all"><td>Every test on a debug build</td><td><code>.github/scripts/verify-proof.sh run</code> on the debug build with the fix: all 53 <code>verify/</code> tests and the smoke test, in 642 s. No log has a segmentation fault.</td><td class="ok">54 of 54 pass</td></tr>
-    <tr data-k="same"><td>The packages don't change</td><td>The changed file from <code>main</code> and from this branch, each compiled with the package build's own flags, minus debug info and link-time optimization. SHA-256 of both: <code>b7c75343a414…</code></td><td class="ok">identical</td></tr>
-    <tr data-k="control"><td>That comparison can see the fix</td><td>The same, but with the checks turned on (<code>-UNDEBUG</code>)</td><td class="ok">they differ</td></tr>
-    <tr data-k="package"><td>The package build and its tests</td><td>Not run in the building session. CI runs them on the PR.</td><td class="no">not run here</td></tr>
+    <tr data-k="before"><td>The crash happens without the fix</td><td><code>.github/scripts/verify-proof.sh run 21 135 174</code> on the debug build of <code>main</code>, run to compare with the first version. Tests 21, 135 and 174 each log a segmentation fault. The smoke test passes.</td><td class="ok">3 of 3 crash</td></tr>
+    <tr data-k="after"><td>The fix stops it (first version)</td><td>The same command on the debug build with the first version: the smoke test in 13 s, 174 in 49 s, 135 in 70 s and 21 in 73 s</td><td class="ok">4 of 4 pass</td></tr>
+    <tr data-k="all"><td>Every test on a debug build (final code)</td><td><code>.github/scripts/verify-proof.sh run</code> on the debug build with the final code: all 53 <code>verify/</code> tests and the smoke test, in 628 s. No log has a segmentation fault. The first version also passed 54 of 54.</td><td class="ok">54 of 54 pass</td></tr>
+    <tr data-k="same"><td>The packages behave the same (final code)</td><td>The changed file from this branch and from <code>main</code>, compiled with the package build's own flags, minus debug info and link-time optimization. The results differ, but only because three added lines shift the line numbers in Thunar's warnings. <code>main</code>'s file with three blank lines at the same places gives exactly this branch's result, SHA-256 <code>ffdce2f5890c…</code></td><td class="ok">same code</td></tr>
+    <tr data-k="control"><td>That comparison can see the fix (first version)</td><td>The first version and <code>main</code>, with the checks turned on (<code>-UNDEBUG</code>)</td><td class="ok">they differ</td></tr>
+    <tr data-k="package"><td>The package build and its tests (final code)</td><td>CI, <a href="https://github.com/alexhu98/thunar/actions/runs/51294468203">run 51294468203</a>: build, review and explainer pass. Verify passes too, but it is partial: it ran only the smoke test.</td><td class="ok">1 of 1 pass</td></tr>
+    <tr data-k="full"><td>Every test with the packages</td><td>CI, on the PR's last commit, before the merge</td><td class="open">still to come</td></tr>
   </table>
   </div>
-  <div class="note" data-k="notest"><b>There is no <code>verify/201.sh</code>.</b> CI tests the packages, and they don't contain the check that crashed. A new test would pass with or without the fix. Tests 21, 135 and 174 already press Ctrl+A, and they crash on a debug build without the fix.</div>
+  <div class="note" data-k="notest"><b>There is no <code>verify/201.sh</code>.</b> CI tests the packages, and they don't contain the check that crashed. A new test would pass with or without the fix. Tests 21, 135 and 174 already press Ctrl+A, and they crash on a debug build without the fix. CI's review lists the missing test as a finding (R3 below).</div>
   </section>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
   <p data-k="summary">Before the first push, a fresh agent reviewed the branch with <code>/code-review high</code>. It had 0 findings. It only read the code and ran nothing.</p>
-  <p data-k="ci">CI's own review comes after the push, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/203">PR #203</a>.</p>
+  <p data-k="ci">After the push, CI reviewed it twice and had 4 findings, all low. They are in the <a href="https://github.com/alexhu98/thunar/pull/203#issuecomment-7986575941">code review comment</a> on PR #203.</p>
+  <ul class="tight">
+    <li data-k="ci1"><b>R1, the wrong kind of value (fixed by CI):</b> the function that counts rows returned <code>FALSE</code> when a check failed. Now it returns <code>0</code>, the same value. Commit <code>da4b684de</code>.</li>
+    <li data-k="ci2"><b>R2, a parent row not fully checked (fixed):</b> two functions now also check that a parent row has data, and one of them now checks its stamp too. Commit <code>276976378</code>.</li>
+    <li data-k="ci3"><b>R3, no <code>verify/201.sh</code> in the PR (open):</b> waiting for the owner's decision.</li>
+    <li data-k="ci4"><b>R4, a negative row number (accepted, not fixed):</b> the function that finds a row by its number doesn't reject a negative one. Nothing can reach that: every call goes through GTK's <code>gtk_tree_model_iter_nth_child</code>, which rejects it first. This one is from the second review.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -295,6 +305,8 @@ explainers/
     <div data-k="segfault"><dt>Segmentation fault</dt><dd>The crash you get when a program reads memory that isn't there.</dd></div>
     <div data-k="sha"><dt>SHA-256</dt><dd>A fingerprint of a file. The same fingerprint means the same content.</dd></div>
     <div data-k="lto"><dt>Link-time optimization</dt><dd>A last speed-up step, when the compiled files are joined into one program.</dd></div>
+    <div data-k="findings"><dt>R1 to R4</dt><dd>The numbers CI gives to the findings of its code review.</dd></div>
+    <div data-k="gtk"><dt>GTK</dt><dd>The toolkit that draws Thunar's windows and lists.</dd></div>
     <div data-k="smoke"><dt>Smoke test</dt><dd>The check that Thunar starts and is still running after 10 seconds.</dd></div>
   </dl>
   </section>
