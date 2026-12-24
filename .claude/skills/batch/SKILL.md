@@ -73,7 +73,7 @@ Set its state to `working`, make sure a check-in is pending (step 4) and end the
 - it isn't after the stop point's group in the plan, if there is a stop point;
 - every group before it in the plan is `merged`, `blocked`, `parked`, `skipped` or itself held up by one of those, or the plan runs it in parallel with them;
 - every group its `After` names is `merged`, or is `skipped` and the owner has said this one may start anyway (record that in its notes);
-- it touches none of the files, by the plan's `Touches` column, that a `working`, `blocked` or `parked` group touches, or a `skipped` one whose session `get_session` doesn't show as archived.
+- it touches none of the files, by the plan's `Touches` column, that a `working`, `blocked` or `parked` group touches, or a `skipped` one with a session that `get_session` doesn't show as archived.
 
 A group held up only by a working, blocked, parked or skipped one stays `waiting`, with `held by <group>` in its notes, and the next group that may start does. It starts as soon as the conditions above hold.
 
