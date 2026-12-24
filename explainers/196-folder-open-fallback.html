@@ -116,7 +116,7 @@
   <section class="part" id="adds">
   <p class="part-label" data-k="label">Part 1</p>
   <h2 data-k="heading">What this PR adds</h2>
-  <p class="intro" data-k="intro">When the icon for an expanded folder, or for a folder you drag a file over, can't be loaded, Thunar now shows the plain folder icon. The change is one retry in <code>thunar/thunar-icon-factory.c</code>, with a new test.</p>
+  <p class="intro" data-k="intro">When the icon for an expanded folder, or for a folder you drag a file over, can't be loaded, Thunar now shows the plain folder icon. The change is in <code>thunar/thunar-icon-factory.c</code>, with a new test.</p>
 
   <section class="sub" id="flow">
   <div class="diagram" role="img" aria-label="A folder is expanded or has a file dragged over it, so Thunar asks for the icon of that state. If it can't be loaded, Thunar now loads the plain folder icon; before, it showed a text-file icon.">
@@ -144,7 +144,7 @@
     </g>
     <g data-k="3">
       <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
-      <text x="536" y="90" class="t">Retry</text>
+      <text x="536" y="90" class="t">Fall back</text>
       <text x="536" y="114" class="b">it didn't load, so</text>
       <text x="536" y="134" class="b">load the plain folder</text>
       <text x="536" y="154" class="b">icon instead</text>
@@ -168,7 +168,7 @@
     <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
     <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
     <path class="arrow" d="M375,180 V320 H516" marker-end="url(#ah-flow)"/>
-    <text class="lane" x="20" y="324" style="fill:var(--warn)">② Before: without the retry</text>
+    <text class="lane" x="20" y="324" style="fill:var(--warn)">② Before: without the fix</text>
   </svg>
   </div>
   <div class="legend">
@@ -192,7 +192,7 @@
   <ol class="steps">
     <li data-k="1"><b>Expand or drag.</b> You expand a folder in the detailed list, or drag a file over a folder.</li>
     <li data-k="2"><b>Ask for its icon.</b> <code>thunar_icon_factory_load_file_icon</code> tries <code>folder-open</code> for an expanded folder, or <code>folder-drag-accept</code> during a drag. If the icon loads, it is shown, as before.</li>
-    <li data-k="3"><b>Retry.</b> If it doesn't load, the function calls itself for the default state, as if the folder were neither expanded nor dragged over.</li>
+    <li data-k="3"><b>Fall back.</b> If it doesn't load, the function loads the folder's default icon instead: the one for a folder that is neither expanded nor dragged over.</li>
     <li data-k="4"><b>Folder icon.</b> The folder shows its plain folder icon. If that doesn't load either, the text-file icon is still the last resort, as before.</li>
   </ol>
   <div class="lane-h" style="color:var(--warn)">② Before</div>
@@ -220,17 +220,24 @@
 
   <section class="sub" id="fix">
   <h3 class="sec">The fix, in <code>thunar_icon_factory_load_file_icon</code></h3>
-<pre data-k="diff">  icon = thunar_icon_factory_load_icon (factory, …,
+<pre data-k="diff">  icon_name = thunar_file_get_icon_name (file, icon_state, factory-&gt;icon_theme);
+<span class="add">+ default_icon_name = icon_state == THUNAR_FILE_ICON_STATE_DEFAULT
++                     ? icon_name
++                     : thunar_file_get_icon_name (file, THUNAR_FILE_ICON_STATE_DEFAULT, factory-&gt;icon_theme);</span>
+  …
+  icon = thunar_icon_factory_load_icon (factory, …,
 <span class="del">-                                       icon_size, scale_factor, TRUE, symbolic, context);</span>
-<span class="add">+                                       icon_size, scale_factor,
-+                                       icon_state == THUNAR_FILE_ICON_STATE_DEFAULT,
-+                                       symbolic, context);
-+
-+ if (G_UNLIKELY (icon == NULL &amp;&amp; icon_state != THUNAR_FILE_ICON_STATE_DEFAULT))
-+   icon = thunar_icon_factory_load_file_icon (factory, file,
-+                                              THUNAR_FILE_ICON_STATE_DEFAULT,
-+                                              icon_size, scale_factor, symbolic, context);</span></pre>
-  <p data-k="how">The value that was <code>TRUE</code> allows the text-file icon as a stand-in. Now only the default state allows it. The other two states get nothing back instead, and that starts the retry. It can't loop, because the default state never retries.</p>
+<span class="add">+                                       icon_size, scale_factor, g_strcmp0 (icon_name, default_icon_name) == 0,
++                                       symbolic, context);</span>
+  …
+<span class="add">+ if (G_UNLIKELY (icon == NULL &amp;&amp; g_strcmp0 (icon_name, default_icon_name) != 0))
++   {
++     …
++     icon = thunar_icon_factory_load_icon (factory, xapp_icon_name != NULL ? xapp_icon_name : default_icon_name,
++                                           icon_size, scale_factor, TRUE, symbolic, context);
++     …
++   }</span></pre>
+  <p data-k="how">The value that was <code>TRUE</code> allows the text-file icon as a stand-in. Now the first try allows it only when the icon's name is also the folder's default one. When <code>folder-open</code> or <code>folder-drag-accept</code> doesn't load, the first try gives nothing back, and a second try loads the default icon. In that case, only the second try can end in the text-file icon.</p>
   <p data-k="where">The file lists and the side pane's tree get a folder's icon from this function, in colour or symbolic, so one change covers them all.</p>
   <p data-k="buttons">The location buttons, which the issue named as a risk, are unchanged. They pass the icon's name to GTK themselves. They show an icon only for the home, desktop and root folders, which normally have icon names of their own.</p>
   </section>
@@ -252,7 +259,7 @@
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">thunar/
-└── thunar-icon-factory.c    # the fix: one retry
+└── thunar-icon-factory.c    # the fix: fall back to the default icon
 verify/
 └── 196.sh                   # new: expand, drag over, and a theme with its own icon
 explainers/
@@ -266,7 +273,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The building session ran every check here in its cloud container on December 23, 2026 (PST). CI has not run on this PR yet, so none of its results are here.</p>
+  <p class="intro" data-k="intro">The building session ran its checks in its cloud container on December 23, 2026 (PST), and CI ran on the first push. Both tested the first version of the fix. CI's review then rewrote part of it, so the results for the final version are in CI's comments on the PR.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -285,20 +292,30 @@ explainers/
     <tr data-k="c2"><td>Expanding shows the bug without the fix</td><td>The first part of <code>verify/196.sh</code>, run alone against the package without the fix</td><td class="ok">fails, as it should: “the expanded adir lost its folder icon”</td></tr>
     <tr data-k="c3"><td>Dragging shows the bug without the fix</td><td>The second part, run alone against the same package</td><td class="ok">fails, as it should: 3 pink folders, expected 4</td></tr>
     <tr data-k="c4"><td>The theme's own icon was fine before</td><td>The third part, run alone against the same package</td><td class="ok">pass, as it should</td></tr>
-    <tr data-k="c5"><td>The fix works, and nothing else broke</td><td><code>verify-proof.sh run</code> with this branch's packages installed: the smoke test and all 54 <code>verify/</code> tests, <code>196</code> included</td><td class="ok">55 of 55 pass</td></tr>
-    <tr data-k="c6"><td>The build is clean</td><td>The build's output for the changed file</td><td class="ok">no compiler warnings</td></tr>
-    <tr data-k="c7"><td>Screenshots show what they claim</td><td><code>/visual-verify</code>, an audit by an independent read-only agent, on the 6 shots of <code>196</code></td><td class="ok">6 of 6 OK</td></tr>
-    <tr data-k="c8"><td>Symbolic icons</td><td>Read in the code only: they take the same retry. <code>verify/196.sh</code> uses coloured icons</td><td class="no">not run</td></tr>
+    <tr data-k="c5"><td>The fix works, and nothing else broke</td><td><code>verify-proof.sh run</code> in the container, with the first version of the fix (<code>8902576cc</code>): the smoke test and all 54 <code>verify/</code> tests, <code>196</code> included</td><td class="ok">55 of 55 pass</td></tr>
+    <tr data-k="c6"><td>The build is clean</td><td>The container build's output for the changed file, in the first version</td><td class="ok">no compiler warnings</td></tr>
+    <tr data-k="c7"><td>Screenshots show what they claim</td><td><code>/visual-verify</code>, an audit by an independent read-only agent, on the container's 6 shots of <code>196</code></td><td class="ok">6 of 6 OK</td></tr>
+    <tr data-k="c11"><td>The first push passes in CI</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51478453152">CI run 51478453152</a> on <code>75ae53a7ba10</code>, which has the first version: the build, then <code>verify/196.sh</code> and the smoke test</td><td class="ok">build passed, 2 of 2 tests pass</td></tr>
+    <tr data-k="c12"><td>CI's screenshots show what they claim</td><td><code>/visual-verify pr:205</code>, the same kind of audit, on that run's 7 shots</td><td class="ok">PASS, 7 of 7 OK</td></tr>
+    <tr data-k="c8"><td>Symbolic icons</td><td>Read in the code only: they take the same fallback. <code>verify/196.sh</code> uses coloured icons</td><td class="no">not run</td></tr>
     <tr data-k="c9"><td>Location buttons</td><td>Read in the code only: they don't use this function</td><td class="no">not run</td></tr>
     <tr data-k="c10"><td>CI's machine has no SVG loader</td><td>Not checked there. GTK and Adwaita only recommend <code>librsvg2-common</code>, CI's verify job installs without recommended packages, and the symptom is the same. The explainer of #150 also says that SVG test icons didn't load in CI</td><td class="no">inferred</td></tr>
-    <tr data-k="c11"><td>CI on this PR</td><td>Build, verify and review run after the push</td><td class="open">still to come</td></tr>
+    <tr data-k="c13"><td>The final version of the fix</td><td>CI builds it, runs every test and reviews it again on the PR's last commit. The results are in the Verify and Code review comments on the PR</td><td class="open">see the PR's comments</td></tr>
   </table>
   </div>
   </section>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">Before the first push, a local review of the branch at level high had 0 findings. CI's own review comes after the push, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/205">PR #205</a>.</p>
+  <p data-k="summary">Before the first push, a local review of the branch at level high had 0 findings. CI's review of that push, also at level high, had 3, all of them low, and all 3 are now fixed. The details are in the <a href="https://github.com/alexhu98/thunar/pull/205#issuecomment-8015404883">code review comment</a>.</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Finding</th><th>What it said</th><th>What was done</th></tr>
+    <tr data-k="f1"><td>R1, confirmed</td><td>The first version of the fix ran the whole function again for the default state. That repeated the lookups of a custom icon and a thumbnail</td><td>Fixed by CI in <code>3dbb22bc43ae</code>: only the default icon is looked up and loaded. Going by the code, the folder shows the same icon as with the first version</td></tr>
+    <tr data-k="f2"><td>R2, confirmed</td><td>The new test had two explanatory comments, which this repo's rules don't allow</td><td>Fixed by CI in the same commit: both removed</td></tr>
+    <tr data-k="f3"><td>R3, plausible</td><td>If the screenshot during the drag failed, the test ended without stopping its loop that moves the pointer</td><td>CI found that it does no harm there and left it. Fixed by hand in <code>1ce46dab8</code>: the loop now stops either way</td></tr>
+  </table>
+  </div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -317,7 +334,7 @@ explainers/
   <ul class="tight">
     <li data-k="l1">The PR, its changes and CI's comments: <a href="https://github.com/alexhu98/thunar/pull/205">PR #205</a></li>
     <li data-k="l2">The issue: <a href="https://github.com/alexhu98/thunar/issues/196">#196</a>. Its explanation of the cause is not quite right; the table in Part 1 has what was measured.</li>
-    <li data-k="l3">The before and after screenshots, in CI's verify comment once it has run: <code>expand</code>, <code>drag-over</code> and <code>own-open</code></li>
+    <li data-k="l3">The before and after screenshots, in CI's <a href="https://github.com/alexhu98/thunar/pull/205#issuecomment-8015405137">verify comment</a>: <code>expand</code>, <code>drag-over</code> and <code>own-open</code></li>
   </ul>
   </section>
   </section>
