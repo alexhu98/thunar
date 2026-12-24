@@ -301,14 +301,14 @@ explainers/
     <tr data-k="c8"><td>Symbolic icons</td><td>Read in the code only: they take the same fallback. <code>verify/196.sh</code> uses coloured icons</td><td class="no">not run</td></tr>
     <tr data-k="c9"><td>Location buttons</td><td>Read in the code only: they don't use this function</td><td class="no">not run</td></tr>
     <tr data-k="c10"><td>CI's machine has no SVG loader</td><td>Not checked there. GTK and Adwaita only recommend <code>librsvg2-common</code>, CI's verify job installs without recommended packages, and the symptom is the same. The explainer of #150 also says that SVG test icons didn't load in CI</td><td class="no">inferred</td></tr>
-    <tr data-k="c13"><td>The PR's last commit</td><td>CI runs every test and reviews once more on it. The results are in the Verify and Code review comments on the PR</td><td class="open">see the PR's comments</td></tr>
+    <tr data-k="c13"><td>The PR's last commit</td><td>CI runs every test on it. The results are in the Verify comment on the PR. It changes only this page and its narration, so CI doesn't review it: the third review covered every code change</td><td class="open">see the PR's comments</td></tr>
   </table>
   </div>
   </section>
 
   <section class="sub" id="review">
   <h3 class="sec">Code review</h3>
-  <p data-k="summary">Before the first push, a local review of the branch at level high had 0 findings. CI has reviewed the PR twice, also at level high, with 3 findings each time: R1 to R3, then R4 to R6. All 6 are low. 4 are fixed, and 2 are accepted, so they stay as they are. The details are in the <a href="https://github.com/alexhu98/thunar/pull/205#issuecomment-8015404883">code review comment</a>.</p>
+  <p data-k="summary">Before the first push, a local review of the branch at level high had 0 findings. CI has reviewed the PR 3 times, also at level high: the first review found R1 to R3, the second R4 to R6, and the third R7. All 7 are low. 4 are fixed, and 3 are accepted, so they stay as they are. The details are in the <a href="https://github.com/alexhu98/thunar/pull/205#issuecomment-8015404883">code review comment</a>.</p>
   <div class="table-wrap">
   <table>
     <tr><th>Finding</th><th>What it said</th><th>What was done</th></tr>
@@ -318,6 +318,7 @@ explainers/
     <tr data-k="f4"><td>R4, confirmed</td><td>If the loop that moves the pointer had already stopped, the test's own command to stop it would have failed and ended the test without a message</td><td>Fixed by CI in <code>e36b37d3179c</code>: the test goes on in that case</td></tr>
     <tr data-k="f5"><td>R5, confirmed</td><td>When a <code>folder-open</code> or <code>folder-drag-accept</code> icon can't be loaded, Thunar's icon code doesn't remember that, so it may try again on later redraws</td><td>Accepted by the owner. <code>main</code> does the same already. It costs a little speed, and nothing shows wrong. Fixing it needs a new kind of entry in the icon cache, which is outside #196</td></tr>
     <tr data-k="f6"><td>R6, plausible</td><td>If the test ends early during the drag, its cleanup stops only the loop, not the <code>xdotool</code> command that the loop is running. It would also replace a cleanup that was set earlier</td><td>Accepted under this repo's review rules, as an unconfirmed low finding from a later review. CI found no real effect: no cleanup is set earlier, and the leftover pointer movement stays in the test's own virtual display</td></tr>
+    <tr data-k="f7"><td>R7, plausible</td><td>Since the fix for R4, the test doesn't say so if the loop that moves the pointer stopped early</td><td>Accepted under the same rules. CI judged it only a nicer error message, not a bug: if the loop stopped, the folder under the pointer would open, and the test's count of folder icons would still fail</td></tr>
   </table>
   </div>
   </section>
