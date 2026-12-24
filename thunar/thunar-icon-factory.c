@@ -1088,8 +1088,13 @@ thunar_icon_factory_load_file_icon (ThunarIconFactory  *factory,
       icon_name = thunar_file_get_icon_name (file, icon_state, factory->icon_theme);
       xapp_icon_name = symbolic ? thunar_util_get_xapp_icon_name (factory->icon_theme, icon_name) : NULL;
       icon = thunar_icon_factory_load_icon (factory, xapp_icon_name != NULL ? xapp_icon_name : icon_name,
-                                            icon_size, scale_factor, TRUE, symbolic, context);
+                                            icon_size, scale_factor, icon_state == THUNAR_FILE_ICON_STATE_DEFAULT,
+                                            symbolic, context);
       g_free (xapp_icon_name);
+
+      if (G_UNLIKELY (icon == NULL && icon_state != THUNAR_FILE_ICON_STATE_DEFAULT))
+        icon = thunar_icon_factory_load_file_icon (factory, file, THUNAR_FILE_ICON_STATE_DEFAULT,
+                                                   icon_size, scale_factor, symbolic, context);
     }
 
   /* skip icon store */
