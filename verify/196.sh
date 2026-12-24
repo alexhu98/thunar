@@ -103,9 +103,11 @@ while :; do
   xdotool mousemove_relative -- 1 0 sleep 0.2 mousemove_relative -- -1 0 sleep 0.2
 done &
 MOVER=$!
+trap 'kill "$MOVER" 2>/dev/null || true' EXIT
 shot "$WID" after-drag-over "note.txt is dragged over bdir in the left pane; bdir still shows the pink folder icon, though the theme's folder-drag-accept is a broken file"
 kill "$MOVER"
 wait "$MOVER" 2>/dev/null || true
+trap - EXIT
 xdotool key Escape
 sleep 0.3
 xdotool mouseup 1
