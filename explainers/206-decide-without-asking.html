@@ -343,7 +343,7 @@ explainers/
 
   <section class="sub" id="cireviews">
   <h3 class="sec">CI’s reviews</h3>
-  <p data-k="summary">Five rounds reported 36 findings: 28 were fixed and 8 are accepted. The review job failed in each round. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
+  <p data-k="summary">Six rounds reported 43 findings: 33 were fixed and 10 are accepted. The review job failed in each round. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
   <p data-k="q1"><b>Round 1</b>, on <code>28a85d4962cb</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51513701997">run 51513701997</a>): 10 findings, 7 fixed in <code>7e785c2262c4</code>.</p>
   <ul class="tight">
     <li data-k="q1a"><b>Batch (R1, R2, R3, medium, and R4, low):</b> a group could start while another was changing the same files, a session waiting on a permission prompt was forgotten or its note outlived the wait, and a parked PR’s number wasn’t recorded.</li>
@@ -364,13 +364,18 @@ explainers/
     <li data-k="q4b"><b>The common cause:</b> “waiting on an answer in its session” was a note that every step had to clear. It is now a state of its own, <code>blocked</code>.</li>
     <li data-k="q4c"><b>The first walk-through’s 7 gaps, fixed in the same commit:</b> a repeated report, an ended batch that could restart, two sessions owning one PR after a group failed twice, a session still working when you ended the batch left out of the report, an answer given before the report not watched, an outdated “told to go on” note, and skipping a group that had just merged.</li>
   </ul>
-  <p data-k="q5"><b>Round 5</b>, on <code>51b340778cba</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51518015688">run 51518015688</a>): 5 new findings, all in the batch skill. All 5 are fixed in the commit after it.</p>
+  <p data-k="q5"><b>Round 5</b>, on <code>51b340778cba</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51518015688">run 51518015688</a>): 5 new findings, all in the batch skill, all fixed in <code>f869cbe47983</code>.</p>
   <ul class="tight">
     <li data-k="q5a"><b>Ending a batch (R32, medium):</b> after you ended a batch, a session that failed stayed “working” for good, so the last report never came. An ended batch now keeps watching the sessions still running, but starts and replaces none, except a new session your own answer asks for.</li>
     <li data-k="q5b"><b>Not confirmed by CI’s verifier, fixed anyway (R33, R34, R35, medium, and R36, low):</b> a waiting session whose PR had merged wasn’t noticed, a group skipped just after it merged could be recorded as skipped, the “told to go on” note was worded unclearly, and the mark for an ended batch was missing from the tracking issue’s format.</li>
     <li data-k="q5c"><b>The second walk-through’s 3 gaps, fixed in the same commit:</b> the batch could stall after a check-in parked a group, an ended batch asked questions whose answers did nothing, and a waiting session that restarted after the report wasn’t watched.</li>
   </ul>
-  <p data-k="acc"><b>Accepted, not fixed (8):</b></p>
+  <p data-k="q6"><b>Round 6</b>, on <code>f869cbe47983</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51519085393">run 51519085393</a>): 7 new findings, all in the batch skill. 5 are fixed in the commit after it.</p>
+  <ul class="tight">
+    <li data-k="q6a"><b>An ended batch (R37, medium, and R40, low):</b> your answer about a failed group went to its dead session, and the tracking issue was never closed. The dead session is now archived, so your answer starts a new one.</li>
+    <li data-k="q6b"><b>Skipping and waiting (R38, R39, R41, low):</b> skipping a group that had just merged still asked about the groups after it, a waiting session whose PR was closed without merging stayed waiting, and skipping didn’t check that the session was really archived.</li>
+  </ul>
+  <p data-k="acc"><b>Accepted, not fixed (10):</b></p>
   <ul class="tight">
     <li data-k="x7"><b>R7, low:</b> two rows of the <code>CLAUDE.md</code> table seemed to conflict, “found on the way” and “known bug”. CI’s verifier disproved it: the more specific row governs.</li>
     <li data-k="x8"><b>R8, low:</b> “fix the capture until it passes” seemed to rule out the known-bug exception. CI’s verifier disproved it: that line covers shots the agent presents, and the exception covers CI’s verdict.</li>
@@ -380,6 +385,8 @@ explainers/
     <li data-k="x24"><b>R24, low:</b> “needs no trailer” could be misread, but the line before it says “trailer or not”.</li>
     <li data-k="x25"><b>R25, low:</b> “the only place this counts” could be read as ruling out your comments. Disproved: they still count.</li>
     <li data-k="x31"><b>R31, low, not confirmed:</b> you aren’t told the link of a replacement session. The follow-up report links it.</li>
+    <li data-k="x42"><b>R42, low, not confirmed:</b> the rule for an ended batch doesn’t repeat that the checks for a merged PR and a usage limit run first. The steps for replacing a session already say so.</li>
+    <li data-k="x43"><b>R43, low, not confirmed:</b> it isn’t said what a missing “ended” line means. It reads as not ended, which is right.</li>
   </ul>
   <p data-k="ci">The review of the last fix is in CI’s code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
   </section>
