@@ -59,11 +59,11 @@ On a PR, post that output as a comment whose first line is `<!-- visual-verify <
 | Verdict | Meaning | Caller action |
 |---|---|---|
 | `PASS` | every shot is present and OK, every test passed | the shots may be posted or presented as proof |
-| `FAIL` | a shot is BLANK, MISMATCH or MISSING | fix the capture or the code, run again |
+| `FAIL` | a shot is BLANK, MISMATCH or MISSING | fix the capture or the code, run again; for a shot only a known bug on `main` spoils, name the bug's issue beside it (`CLAUDE.md`'s merge rule allows that) |
 | `FAIL (test: …)` | the shots are OK but a test's assertions failed | fix the code or the test |
 | `NOT NEEDED (…)` | `pr:<n>` only: build and verify ran `No code changed`, so CI took no shots | post nothing; `CLAUDE.md`'s merge rule needs no verdict for that head |
 | `NOT YET (…)` | `pr:<n>` only: build or verify hasn't finished for the head | post nothing; run again after CI's next event |
-| `INCONCLUSIVE (cause)` | no trustworthy audit was possible (no manifest, stale shots, capture errored) | surface the cause, hand to the owner; never present the shots as proof |
+| `INCONCLUSIVE (cause)` | no trustworthy audit was possible (no manifest, stale shots, capture errored) | surface the cause and retry, then park the PR (`CLAUDE.md`, "Choices and stops"); never present the shots as proof |
 
 - **BLANK** means one colour, a view still loading, or the target out of frame. **MISMATCH** means the wrong state, or an after shot identical to its before shot. **MISSING** means no file.
 - The final line is always `VERDICT: PASS|FAIL|INCONCLUSIVE|NOT NEEDED|NOT YET[ (cause)]`.
