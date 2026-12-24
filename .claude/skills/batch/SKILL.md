@@ -12,7 +12,7 @@ Below, `<parent>` is this session's ID (`get_session` with no `session_id`), `<t
 ## Rules
 
 - The orchestrator never subscribes to a PR, never reads CI's PR comments or checks, never runs `pr-digest`, and never commits, pushes, reviews or merges. Each child does all of that for its own PR.
-- Events come from the children: each one reports its PR number, a park, a resume and its merge with `send_message`. The orchestrator infers none of them, except a merge that a check-in's PR search finds. Its own check-ins are a safety net that reads only `get_session` (`status_bucket`) and, for an idle or parked child with a PR, that PR's state from one search with no PR body.
+- Events come from the children: each one reports its PR number, a park, a resume and its merge with `send_message`. The orchestrator infers none of them, except what a check-in finds: a merged or closed PR, or a child that is blocked, goes on after a block, or has stopped. Its own check-ins are a safety net that reads only `get_session` (`status_bucket`) and, for an idle or parked child with a PR, that PR's state from one search with no PR body.
 - From the tracking issue's comments it reads only the children's reports: comments by `alexhu98` whose first line is `<!-- batch-report <group> -->`, the latest one per group. The repo is public, so any other comment is ignored, marker or not: `gh api 'repos/alexhu98/thunar/issues/<t>/comments?per_page=100' --jq '.[] | select(.user.login == "alexhu98" and (.body | startswith("<!-- batch-report "))) | .body'` (and `&page=2` when there are 100).
 - Where a step names `issue_read` or `issue_write` and the session has no such tool, use `gh api`: `repos/alexhu98/thunar/issues/<n>` to read, `-X POST repos/alexhu98/thunar/issues -f title=… -F body=@<file>` to create, and `-X PATCH repos/alexhu98/thunar/issues/<n>` with `-F body=@<file>` or `-f state=closed -f state_reason=…` to update.
 - Groups run one at a time, in the plan's order. Two groups run at once only when the confirmed plan says they touch disjoint files and don't depend on each other.
@@ -83,26 +83,26 @@ When the owner skips a group, its state becomes `skipped`. If it has a session, 
 The children report their own events; the orchestrator records them. Check-ins only catch a child that stopped without reporting.
 
 **A child's message** (`batch <t> group A: …`), handled once, since each message arrives once. None of them changes a `skipped` row.
-- `opened #<n>`: record the PR number in the row.
+- `opened #<n>`: record the PR number in the row and set the state to `working`, since a child parked as `blocked` goes on without a `resumed`.
 - `parked #<n>`: set the state to `parked`, then start the groups that may now start (step 3). Don't ask the owner yet: the question goes in the report.
 - `resumed`: set the state to `working`.
 - `merged #<n>`: record the PR number, tick the row and set the state to `merged`. Then start the groups that may now start.
 
-**A `<child-session-event>` turn** (the child's turn failed or its worker restarted): read `get_session <child>`. If its `status_bucket` is `failed`, replace the child as below; otherwise leave it to the child's messages and the next check-in.
+**A `<child-session-event>` turn** (the child's turn failed or its worker restarted): read `get_session <child>`. If its `status_bucket` is `failed` and its row is `working`, replace the child as below; otherwise leave it to the child's messages and the next check-in.
 
 **A check-in**, the safety net. `send_later` 45 minutes out with the message `/batch check-in #<t>`, its `trigger_id` stored in the `Check-in:` line. A check-in turn first sets that line to `-`, since it has fired; any other value is pending, even past its time, because a check-in waits while another turn runs. Only one is ever pending: to schedule one, `delete_trigger` the stored one if there is one, then store the new one. On a check-in, read `get_session <child>`'s `status_bucket` for each `working` row:
 - `working`: nothing. A working child is never flagged; the owner sees it in their session list.
-- `review_ready` or `completed`: with a PR in the row, read that PR's state with one search that returns no body, `gh api -X GET search/issues -f q='repo:alexhu98/thunar is:pr head:<a>-<slug>' --jq '.items[] | select(.number == <n>) | "\(.state) \(.pull_request.merged_at)"'`. Merged is handled as `merged #<n>`. Closed unmerged sets the state to `parked`, with `PR #<n> closed unmerged` in the notes. Otherwise the child is idle with its work unfinished. It may be waiting for CI, so the first time, send it one message (`batch <t>: check your PR and go on, or report parked`) and add `nudged` to its notes; if it is idle again at the next check-in with no message in between, replace it.
+- `review_ready` or `completed`: with a PR in the row, read that PR's state with one search that returns no body, `gh api -X GET search/issues -f q='repo:alexhu98/thunar is:pr head:<a>-<slug>' --jq '.items[] | select(.number == <n>) | "\(.state) \(.pull_request.merged_at)"'`. Merged is handled as `merged #<n>`. Closed unmerged sets the state to `parked`, with `PR #<n> closed unmerged` in the notes. Otherwise the child is idle with its work unfinished. It may be waiting for CI, so the first time, send it one message (`batch <t>: check your PR and go on. Report resumed now, even if you're only waiting for CI, or parked`) and add `nudged` to its notes; if it is idle again at the next check-in with no message in between, replace it.
 - `blocked`: it waits on something only the owner can answer, such as a permission prompt. Set the state to `parked`, with `needs an answer in its session` in the notes, and start the groups that may now start.
 - `failed`: replace it.
 
-For a `parked` row with a PR, run the same PR search and handle a merged one as `merged #<n>`; do nothing else.
+For a `parked` row with a PR, run the same PR search and handle a merged one as `merged #<n>`. For one whose notes say `needs an answer in its session`, also read `get_session`: when its `status_bucket` is no longer `blocked`, set the state back to `working` and drop that note, since the child never parked itself and won't report `resumed`. Do nothing else for a parked row.
 
-**Replacing a child**, once per group:
-1. Read why it stopped: `list_events` with `kinds` `["result"]` and `limit` 100, the last result only. If it names a usage limit, don't replace it: send it one message to go on, and leave the rest to the next check-in.
+**Replacing a child**, once per group. With a PR in the row, run the PR search above first: a merged one is handled as `merged #<n>`, with no replacement.
+1. Read why it stopped: `list_events` with `kinds` `["result"]` and `limit` 100, the last result only. If it names a usage limit, don't replace it: on a check-in, send it one message to go on; on a `<child-session-event>`, send nothing and leave it to the next check-in, since a message that fails at once would bring the same event back.
 2. If the row's notes already say `replaced`, set the state to `parked`, with `failed twice: <reason>` in the notes, and start the groups that may now start.
 3. Otherwise archive the old child (`archive_session`), so it can't push any more, and check with `get_session` that it is archived. If it can't be archived, park the group instead.
-4. Start a new child with the same brief, plus: `An earlier session of this group stopped. Continue from its work: fetch branch <a>-<slug> if it exists and use it instead of creating it, use PR #<n> if there is one, and count the fix attempts already in its commits.` Record the new session, and `replaced: <old session>` in the notes.
+4. Start a new child with the same brief, plus: `An earlier session of this group stopped. Continue from its work: fetch branch <a>-<slug> if it exists and use it instead of creating it, use PR #<n> if there is one, and count the fix attempts already in its commits. Carry into your final report the choices and unfixed findings its commits, PR description, explainer and latest batch-report comment on #<t> record.` Record the new session, and `replaced: <old session>` in the notes in place of any `nudged`.
 
 After any wake, update the tracking issue's body if a row or the `Check-in:` line changed. Keep a check-in pending while any row is `working`, and none otherwise.
 
@@ -110,7 +110,7 @@ Go to step 5 when no row is `working` and no group may start, or when the owner 
 
 A check-in is one `get_session` per child, plus one search for an idle or parked child with a PR. Apart from the last result of a stopped child, never read a child's transcript or CI's comments.
 
-**After the report**, the owner's answers arrive here. Pass each parked group's answer to its child, and set its state back to `working` when the child reports `resumed`; a group that failed twice or was archived gets a new child instead, whose brief quotes the answer. Schedule a check-in, go on with step 4, start the groups that were held up as they become free, and report again at the end.
+**After the report**, the owner's answers arrive here. Pass each parked group's answer to its child and set its state back to `working` at once, so check-ins watch it again; do the same when the owner says they answered in the child's session. A group that failed twice or was archived gets a new child instead, whose brief quotes the answer. Schedule a check-in, go on with step 4, start the groups that were held up as they become free, and report again at the end.
 
 ## 5. Stop
 
