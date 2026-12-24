@@ -220,7 +220,7 @@
   <div class="lane-h" style="color:var(--merge)">② A batch: several issues overnight</div>
   <ol class="steps" start="5" style="counter-reset: s 4">
     <li data-k="5"><b>Confirm plan.</b> <code>/batch</code> lists the groups, each open choice with its default, and each likely showstopper. Your confirmation accepts the defaults and is the only question until the report.</li>
-    <li data-k="6"><b>Run the groups.</b> Each group gets its own session. A parked group holds up only groups that depend on it or touch the same files; the next one that may start does. The orchestrator checks every 45 minutes, instead of 90, while a session is working.</li>
+    <li data-k="6"><b>Run the groups.</b> Each group gets its own session. A group waits while one it depends on isn’t merged, or while a working or parked one touches the same files; the next one that may start does. The orchestrator checks every 45 minutes, instead of 90, while a session is working.</li>
     <li data-k="7"><b>Recover once.</b> A failed session is archived and replaced by one new session that continues from its branch and PR. A second failure parks the group.</li>
     <li data-k="8"><b>One report.</b> Each session posts its lists as a comment on the tracking issue before it reports. The orchestrator reads those comments, renumbers the entries, names the PR in each, and sends you one message.</li>
   </ol>
@@ -273,7 +273,7 @@
     <li data-k="h1"><b>High findings that aren’t CONFIRMED:</b> the issue had no rule for them, so they got their own row in the table.</li>
     <li data-k="h2"><b>A nudge first:</b> a session that stopped but didn’t fail is told once to go on before it is replaced.</li>
     <li data-k="h3"><b>Replacing archives the old session:</b> so it can’t push any more. Confirming the plan allows that.</li>
-    <li data-k="h4"><b>No check-ins while only parked groups are left:</b> your answer in the orchestrator’s session is what starts things again.</li>
+    <li data-k="h4"><b>Almost no check-ins while only parked groups are left:</b> your answer in the orchestrator’s session is what starts things again. The exception is a session stuck on a permission prompt, which you answer there: it is checked every 4 hours.</li>
     <li data-k="h5"><b>Two rules the issue didn’t list:</b> what you ask for during the work joins the current issue when it fits its PR, and a fix adds a <code>verify</code> script too, unless CI can’t make it fail without the fix.</li>
   </ul>
   </section>
@@ -300,7 +300,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, two commands from the batch skill were run, and the text was reviewed. No real batch has run under these rules.</p>
+  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, three commands from the instructions were run, and the text was reviewed locally and by CI. No real batch has run under these rules.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -320,8 +320,9 @@ explainers/
     <tr data-k="c3"><td>Only real reports are read</td><td>The batch skill’s <code>jq</code> filter, on 4 made-up comments</td><td class="ok">2 of 4 kept: your account<br>with the marker. Dropped: 1<br>forged, 1 without marker</td></tr>
     <tr data-k="c4"><td>The same filter on a real issue</td><td>Issue #151’s comments, which hold no reports</td><td class="ok">0 matches, as expected</td></tr>
     <tr data-k="c5"><td>Reading a PR’s state</td><td>The batch skill’s search command, for PR #202</td><td class="ok">closed, merged<br>12:29 AM PST, Dec 23</td></tr>
-    <tr data-k="c6"><td>Leftover “ask the owner” rules</td><td><code>git grep</code> for “ask / tell / hand to the owner” and similar in <code>CLAUDE.md</code>, <code>.claude</code> and <code>.github</code></td><td class="ok">2 left: an upstream-merge run that got stuck, which is meant to ask, and the summary text in S1</td></tr>
-    <tr data-k="c7"><td>Thunar itself</td><td>No Thunar code changed, so there is no <code>verify/206.sh</code>. CI’s build and verify are expected to run <code>No code changed</code></td><td class="no">not run</td></tr>
+    <tr data-k="c8"><td>Reading the explainer at the PR’s head</td><td>The new <code>gh api</code> lookup in <code>pr-digest.md</code>, added after CI’s first review</td><td class="ok">returned the page</td></tr>
+    <tr data-k="c6"><td>Leftover “ask the owner” rules</td><td><code>git grep</code> for “ask / tell / hand to the owner” and similar in <code>CLAUDE.md</code>, <code>.claude</code> and <code>.github</code></td><td class="ok">2 left: an upstream-merge<br>run that got stuck, which is<br>meant to ask, and the<br>summary text in S1</td></tr>
+    <tr data-k="c7"><td>Thunar itself</td><td>No Thunar code changed, so there is no <code>verify/206.sh</code>. CI’s build and verify skipped their steps and ran <code>No code changed</code> on <code>28a85d4962cb</code></td><td class="no">not run</td></tr>
   </table>
   </div>
   <div class="note" data-k="latest">The filter keeps every report from your account. The orchestrator then uses only the latest one for each group.</div>
@@ -337,7 +338,22 @@ explainers/
     <li data-k="b4"><b>The other files (3 fixed):</b> two in <code>pr-digest.md</code> and one in the visual-verify README.</li>
     <li data-k="b5"><b>S1, left unfixed:</b> <code>.github/scripts/pr-summary.py:165</code> still titles CI’s summary “Screenshot audit inconclusive: the owner decides”, and the summary shows a cross for a failed shot the rules now allow. It is only text, and editing the script would turn this into a full build. Recommended fix: a follow-up.</li>
   </ul>
-  <p data-k="ci">CI’s own review comes after the push, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
+  </section>
+
+  <section class="sub" id="cireview">
+  <h3 class="sec">CI’s first review</h3>
+  <p data-k="summary">CI reviewed <code>28a85d4962cb</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51513701997">run 51513701997</a>: 10 findings, 4 medium and 6 low, so its review job failed. 7 are fixed in the next commit and 3 are accepted. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
+  <ul class="tight">
+    <li data-k="f1"><b>Batch, shared files (R1, medium, fixed):</b> a group could start while a working group was changing the same files.</li>
+    <li data-k="f2"><b>Batch, permission prompts (R2 and R3, medium, fixed):</b> a session waiting on one was no longer watched once nothing else ran, and the note about that wait stayed after it was over.</li>
+    <li data-k="f3"><b>Batch, PR number (R4, low, fixed):</b> a <code>parked</code> message didn’t record it.</li>
+    <li data-k="f4"><b>pr-digest (R5, medium, and R6, low, fixed):</b> it looked for the reason a finding was accepted in the local copy of the explainer, not the PR’s, and one rule for settled findings could be read two ways.</li>
+    <li data-k="f5"><b>Skipped findings (R10, low, fixed):</b> the rule to list them after a <code>/code-review --fix</code> run on its own had been dropped.</li>
+    <li data-k="f6"><b>R7, low, accepted:</b> two rows of the <code>CLAUDE.md</code> table seemed to conflict, “found on the way” and “known bug”. CI’s verifier disproved it: the more specific row governs.</li>
+    <li data-k="f7"><b>R8, low, accepted:</b> “fix the capture until it passes” seemed to rule out the known-bug exception. CI’s verifier disproved it: that line covers shots the agent presents, and the exception covers CI’s verdict.</li>
+    <li data-k="f8"><b>R9, low, accepted:</b> the finding is real, but it is the same outdated text as S1, left for a follow-up.</li>
+  </ul>
+  <p data-k="ci">CI reviews this fix next, and that result is still open. It will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">

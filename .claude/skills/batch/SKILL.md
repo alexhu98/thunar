@@ -50,7 +50,7 @@ Open the tracking issue with `issue_write` in `alexhu98/thunar`:
 - Body: the confirmed table, then one checklist row per group, the stop point if there is one, `Orchestrator: <parent>` and `Check-in: -`.
 
 A row: `- [ ] A: #52 #53 | branch 52-review-skip | session - | PR - | state: waiting | notes: <the group's brief notes and confirmed defaults, or ->`. The states:
-- `waiting`: not started. `held by <group>` in the notes says which parked or skipped group holds it up.
+- `waiting`: not started. `held by <group>` in the notes says which working, parked or skipped group holds it up.
 - `working`: its child is running.
 - `parked`: its child left a question, or failed twice. The notes say which.
 - `merged`: done, and the row is ticked.
@@ -72,9 +72,9 @@ Set its state to `working`, make sure a check-in is pending (step 4) and end the
 - it isn't after the stop point's group in the plan, if there is a stop point;
 - every group before it in the plan is `merged`, `parked`, `skipped` or itself held up by one of those, or the plan runs it in parallel with them;
 - every group its `After` names is `merged`, or is `skipped` and the owner has said this one may start anyway (record that in its notes);
-- it touches none of the files a `parked` group touches, by the plan's `Touches` column.
+- it touches none of the files a `working` or `parked` group touches, by the plan's `Touches` column.
 
-A group held up only by a parked or skipped one stays `waiting`, with `held by <group>` in its notes, and the next group that may start does. It starts once what holds it up is merged.
+A group held up only by a working, parked or skipped one stays `waiting`, with `held by <group>` in its notes, and the next group that may start does. It starts once what holds it up is merged.
 
 When the owner skips a group, its state becomes `skipped`. If it has a session, tell them it may still be running and that they stop it there. Then start the groups that may now start, and ask in "What I need from you" whether each group whose `After` names it should start anyway; each one the owner declines is skipped the same way.
 
@@ -82,9 +82,9 @@ When the owner skips a group, its state becomes `skipped`. If it has a session, 
 
 The children report their own events; the orchestrator records them. Check-ins only catch a child that stopped without reporting.
 
-**A child's message** (`batch <t> group A: …`), handled once, since each message arrives once. None of them changes a `skipped` row.
+**A child's message** (`batch <t> group A: …`), handled once, since each message arrives once. None of them changes a `skipped` row. Any other one first drops `needs an answer in its session` from the row's notes, since the child has gone on.
 - `opened #<n>`: record the PR number in the row and set the state to `working`, since a child parked as `blocked` goes on without a `resumed`.
-- `parked #<n>`: set the state to `parked`, then start the groups that may now start (step 3). Don't ask the owner yet: the question goes in the report.
+- `parked #<n>`: record the PR number and set the state to `parked`, then start the groups that may now start (step 3). Don't ask the owner yet: the question goes in the report.
 - `resumed`: set the state to `working`.
 - `merged #<n>`: record the PR number, tick the row and set the state to `merged`. Then start the groups that may now start.
 
@@ -104,7 +104,7 @@ For a `parked` row with a PR, run the same PR search and handle a merged one as 
 3. Otherwise archive the old child (`archive_session`), so it can't push any more, and check with `get_session` that it is archived. If it can't be archived, park the group instead.
 4. Start a new child with the same brief, plus: `An earlier session of this group stopped. Continue from its work: fetch branch <a>-<slug> if it exists and use it instead of creating it, use PR #<n> if there is one, and count the fix attempts already in its commits. Carry into your final report the choices and unfixed findings its commits, PR description, explainer and latest batch-report comment on #<t> record.` Record the new session, and `replaced: <old session>` in the notes in place of any `nudged`.
 
-After any wake, update the tracking issue's body if a row or the `Check-in:` line changed. Keep a check-in pending while any row is `working`, and none otherwise.
+After any wake, update the tracking issue's body if a row or the `Check-in:` line changed. Keep a check-in pending while any row is `working`, 45 minutes out. When none is but a parked row's notes say `needs an answer in its session`, keep one 4 hours out, after the report too, since the owner answers in that session. Otherwise keep none.
 
 Go to step 5 when no row is `working` and no group may start, or when the owner says to end the batch.
 
@@ -115,7 +115,7 @@ A check-in is one `get_session` per child, plus one search for an idle or parked
 ## 5. Stop
 
 When no row is `working` and no group may start (every group merged, skipped, parked, held up or past the stop point), or when the owner says to end the batch:
-1. Delete the pending check-in, if there is one (`delete_trigger` with its `trigger_id`), and set `Check-in:` to `-`.
+1. Delete the pending check-in, if there is one (`delete_trigger` with its `trigger_id`), and set `Check-in:` to `-`, or to the 4-hour one that step 4 keeps for a session waiting on an answer.
 2. Read the children's reports from the tracking issue (see "Rules").
 3. Update the tracking issue's body (each row's PR, state and tick), and post the report below on it as a comment.
 4. Close it (`issue_write` with `state: closed`, `state_reason: completed`) when every group merged or was skipped, with `state_reason: not_planned` instead when none merged. Leave it open while a group is parked, held up or never started.
