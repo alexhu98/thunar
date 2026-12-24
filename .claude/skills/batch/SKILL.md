@@ -77,7 +77,7 @@ Set its state to `working`, make sure a check-in is pending (step 4) and end the
 
 A group held up only by a working, blocked, parked or skipped one stays `waiting`, with `held by <group>` in its notes, and the next group that may start does. It starts once what holds it up is merged, or, when that is a skipped group its `After` names, once the owner says it may start anyway.
 
-When the owner skips a group and it has a session, first archive it (`archive_session`), so it can't push or merge any more, and tell them; its PR and branch stay. Check with `get_session` that it is archived; if it isn't, tell them it may still be running and that they stop it there. Then, with a PR in the row, run step 4's PR search: a merged one is handled as `merged #<n>`. In every other case its state becomes `skipped`, and you ask in "What I need from you" whether each group whose `After` names it should start anyway; each one the owner declines is skipped the same way. Then start the groups that may now start.
+When the owner skips a group and it has a session, first archive it (`archive_session`), so it can't push or merge any more, and tell them; its PR and branch stay. Check with `get_session` that it is archived; if it isn't, tell them to stop it there, and set its state to `parked`, with `skip requested, still running` in the notes, instead of `skipped`. While that note stands, only a merge changes the row, whatever another step says: don't message or replace its child. Retry the archive at each check-in and each message from the owner, and set `skipped` once it is archived. Then, with a PR in the row, run step 4's PR search: a merged one is handled as `merged #<n>`. In every other case an archived or never started group's state becomes `skipped`, and you ask in "What I need from you" whether each group whose `After` names it should start anyway; each one the owner declines is skipped the same way. Then start the groups that may now start.
 
 ## 4. Watch cheaply
 
@@ -99,10 +99,10 @@ The children report their own events; the orchestrator records them. Check-ins o
 
 For a `parked` row with a PR, run the same PR search and handle a merged one as `merged #<n>`. Do nothing else for a parked row.
 
-**Replacing a child**, once per group. With a PR in the row, run the PR search above first: a merged one is handled as `merged #<n>`, with no replacement.
+**Replacing a child**, once per group. With a PR in the row, run the PR search above first: a merged or closed one is handled as in a check-in, with no replacement.
 1. Read why it stopped: `list_events` with `kinds` `["result"]` and `limit` 100, the last result only. If it names a usage limit, don't replace it: set the state to `working` and make sure a check-in is pending. On a check-in, also send it one message to go on; on a `<child-session-event>`, send nothing, since a message that fails at once would bring the same event back.
 2. If the row's notes already say `replaced`, set the state to `parked`, with `failed twice: <reason>` in the notes, and start the groups that may now start.
-3. Otherwise archive the old child (`archive_session`), so it can't push any more, and check with `get_session` that it is archived. If it can't be archived, park the group instead.
+3. Otherwise archive the old child (`archive_session`), so it can't push any more, and check with `get_session` that it is archived. If it can't be archived, park the group instead, with `can't archive <session>` in the notes, and, when the owner's answer asked for the new child, tell them to stop the old one there.
 4. Start a new child with the same brief, plus: `An earlier session of this group stopped. Continue from its work: fetch branch <a>-<slug> if it exists and use it instead of creating it, use PR #<n> if there is one, and count the fix attempts already in its commits. Carry into your final report the choices and unfixed findings its commits, PR description, explainer and latest batch-report comment on #<t> record.` Record the new session, put `replaced: <old session>` in the notes in place of any `nudged`, set the state to `working` and make sure a check-in is pending.
 
 After any wake, start the groups that may now start (step 3), then update the tracking issue's body if a row or the `Check-in:` line changed. Keep a check-in pending while any row is `working`, and none otherwise. After the report, a `blocked` child needs no check-in: once answered, it goes on by itself, and its next message (or its failure event) wakes this session. Handle that as above, which schedules a check-in again when the row becomes `working`.
@@ -111,7 +111,7 @@ Go to step 5 when no row is `working` and no group may start, or when the owner 
 
 A check-in is one `get_session` per child, plus one search for an idle, blocked or parked child with a PR. Apart from the last result of a stopped child, never read a child's transcript or CI's comments.
 
-**The owner's answers** arrive here, before or after the report. Pass each parked group's answer to its child and set its state back to `working` at once, so check-ins watch it again; set a `blocked` one to `working` when the owner says they answered in its session. A group that failed twice or whose child was archived gets a new child instead, by steps 3 and 4 of "Replacing a child", and its brief also quotes the answer. Schedule a check-in, go on with step 4, start the groups that were held up as they become free, and report again at the end.
+**The owner's answers** arrive here, before or after the report. On any message from the owner, first run the PR search for each `blocked` or `parked` row with a PR, since the owner may have merged or closed it by hand, and handle the result as in a check-in. When the owner says they closed a PR themselves, skip the group (step 3) instead of passing that on. Pass each other parked group's answer to its child and set its state back to `working` at once, so check-ins watch it again; set a `blocked` one to `working` when the owner says they answered in its session. A group that failed twice or whose child was archived gets a new child instead, by steps 3 and 4 of "Replacing a child", and its brief also quotes the answer. Schedule a check-in, go on with step 4, start the groups that were held up as they become free, and report again at the end.
 
 ## 5. Stop
 
@@ -119,10 +119,10 @@ When no row is `working` and no group may start (every group merged, skipped, bl
 1. When no row is `working`, delete the pending check-in, if there is one (`delete_trigger` with its `trigger_id`), and set `Check-in:` to `-`.
 2. Read the children's reports from the tracking issue (see "Rules").
 3. Update the tracking issue's body (each row's PR, state and tick), and post the report below on it as a comment.
-4. Close it (`issue_write` with `state: closed`, `state_reason: completed`) when every group merged or was skipped, with `state_reason: not_planned` instead when none merged. Leave it open while a group is working, blocked, parked, held up or never started; in a batch the owner ended, only while one is working, blocked or parked.
+4. Close it (`issue_write` with `state: closed`) when no row is `working`, `blocked` or `parked` and either every group is `merged` or `skipped` or the owner ended the batch: `state_reason: completed` when any group merged, otherwise `not_planned`. In every other case leave it open.
 5. Report.
 
-When the owner ends the batch, set `Ended: yes` in the tracking issue's body before the steps above. From then on no group starts and no child is replaced, whatever another step says: where one would be replaced, archive it and set its row to `parked`, with the reason and `child archived` in the notes. The one exception is a new child the owner's answer to a parked question asks for. Don't ask whether a held-up group should start anyway. The rest of step 4 goes on, check-ins included, while a row is `working`; once none is, do this step once more.
+When the owner ends the batch, set `Ended: yes` in the tracking issue's body before the steps above. From then on no group starts and no child is replaced, whatever another step says: where one would be replaced, set its row to `parked` with the reason in the notes, and, when it failed, archive it as step 3 of "Replacing a child" says and note `child archived` once it is. An idle one isn't archived, since it may only be waiting for CI and can still finish. The one exception is a new child the owner's answer to a parked question asks for. Don't ask whether a held-up group should start anyway. The rest of step 4 goes on, check-ins included, while a row is `working`; once none is, do this step once more.
 
 ## Report
 
@@ -130,6 +130,6 @@ One message, the same as the comment, in this order:
 1. One line: `batch #<t>: <m> of <k> groups merged (PRs #…)`.
 2. Each group not merged: still working, blocked, parked, held up, skipped or not started, and why.
 3. One S series and one C series across the batch, in the format of `CLAUDE.md`'s "Choices and stops". Every child starts at S1 and C1, so renumber them, and name the PR in each entry. Only these numbers count in this session. A child that merged or parked with no report comment gets the line `no report from group X`, never "no choices made".
-4. "**What I need from you**": the parked questions (for a `blocked` child, the link to its session and a reply such as "1. Answered there"), then the follow-ups to open or drop, in one numbered series with lettered options, the recommended one first as A, so one reply such as "1A 2B" answers them all.
+4. "**What I need from you**": the parked questions (for a `blocked` child, the link to its session and a reply such as "1. Answered there"), each parked PR's question with a last option "I merged or closed it myself", then the follow-ups to open or drop, in one numbered series with lettered options, the recommended one first as A, so one reply such as "1A 2B" answers them all.
 
 The owner's reply to a label follows "Choices and stops". For `undo C3` or `fix S2`, pass it to the child while its PR is open, and open an issue once it has merged; the orchestrator never edits code.
