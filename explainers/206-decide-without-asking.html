@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #207 Fewer questions</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #207: Sessions decide routine questions themselves</h1>
+  <p class="lead" data-k="lead">Branch <code>206-decide-without-asking</code> → <code>main</code>, closes #206. You confirm a plan once, the work runs without stopping for routine questions, and you read one report at the end.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: the first real batch</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">New rules for the agent, in Markdown only: <code>CLAUDE.md</code> gets a section called “Choices and stops”, and the batch, pr-digest and visual-verify instructions now follow it. No Thunar code changes.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="A session asks once, decides, merges or parks, and reports; a batch confirms its plan, runs the groups, recovers once and sends one report">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① Every session: one issue, one PR</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Ask once</text>
+      <text x="36" y="114" class="b">before work starts,</text>
+      <text x="36" y="134" class="b">only what is open and</text>
+      <text x="36" y="154" class="b">changes the result</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Decide</text>
+      <text x="286" y="114" class="b">look first, then use</text>
+      <text x="286" y="134" class="b">the table; write each</text>
+      <text x="286" y="154" class="b">choice down</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Merge or park</text>
+      <text x="536" y="114" class="b">merges by itself;</text>
+      <text x="536" y="134" class="b">parks only for a</text>
+      <text x="536" y="154" class="b">showstopper</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Final report</text>
+      <text x="786" y="114" class="b">S: left unfixed</text>
+      <text x="786" y="134" class="b">C: choices made</text>
+      <text x="786" y="154" class="b">then what it needs</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H766" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="244" style="fill:var(--merge)">② A batch: several issues overnight</text>
+    <g data-k="5">
+      <rect class="box-you" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">Confirm plan</text>
+      <text x="36" y="314" class="b">the only question</text>
+      <text x="36" y="334" class="b">until the report;</text>
+      <text x="36" y="354" class="b">accepts the defaults</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-merge" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Run the groups</text>
+      <text x="286" y="314" class="b">one session each; a</text>
+      <text x="286" y="334" class="b">parked one holds up</text>
+      <text x="286" y="354" class="b">only what needs it</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <g data-k="7">
+      <rect class="box-merge" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Recover once</text>
+      <text x="536" y="314" class="b">a failed session is</text>
+      <text x="536" y="334" class="b">replaced one time,</text>
+      <text x="536" y="354" class="b">then parked</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <g data-k="8">
+      <rect class="box-merge" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">One report</text>
+      <text x="786" y="314" class="b">merged, parked, S, C</text>
+      <text x="786" y="334" class="b">and one numbered</text>
+      <text x="786" y="354" class="b">list of questions</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">8</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you answer</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>rules for every session (<code>CLAUDE.md</code>)</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>rules for a batch (the batch skill)</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">A session used to stop and ask you whenever a review finding or a design choice came up. Behind the last 10 PRs (#187 to #205) that was 25 decisions, and 19 times you picked the option the agent had recommended. The questions that blocked a merge waited about 21 hours in total, by the issue’s count. A batch of several issues could not get through a night like that.</p>
+  <div class="note" data-k="note">All 14 questions about a review finding ended in “accept”. So the agent now settles those by a fixed table, writes down what it decided, and stops only for a short list of showstoppers.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① Every session: one issue, one PR</div>
+  <ol class="steps">
+    <li data-k="1"><b>Ask once.</b> Before work starts, the agent asks in one round, and only what the issue, the code, the docs or an earlier answer leaves open and would change the result. With nothing open, it starts without asking.</li>
+    <li data-k="2"><b>Decide.</b> After that it takes the recommended option, writes it down and keeps going. The table below says what to do with each kind of finding, choice and failure.</li>
+    <li data-k="3"><b>Merge or park.</b> A PR that used such a choice still merges by itself under the merge rule. It is parked, left open with its questions, only for a showstopper, and only after all the safe work is done.</li>
+    <li data-k="4"><b>Final report.</b> S entries are findings left unfixed. C entries are choices made for you. “What I need from you” comes last, with a parked PR’s questions and follow-ups to open or drop.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② A batch: several issues overnight</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Confirm plan.</b> <code>/batch</code> lists the groups, each open choice with its default, and each likely showstopper. Your confirmation accepts the defaults and is the only question until the report.</li>
+    <li data-k="6"><b>Run the groups.</b> Each group gets its own session. A parked group holds up only groups that depend on it or touch the same files; the next one that may start does. The orchestrator checks every 45 minutes, instead of 90, while a session is working.</li>
+    <li data-k="7"><b>Recover once.</b> A failed session is archived and replaced by one new session that continues from its branch and PR. A second failure parks the group.</li>
+    <li data-k="8"><b>One report.</b> Each session posts its lists as a comment on the tracking issue before it reports. The orchestrator reads those comments, renumbers the entries, names the PR in each, and sends you one message.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="table">
+  <h3 class="sec">What the agent does in each case</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Situation</th><th>Rule</th></tr>
+    <tr data-k="t1"><td><code>low</code> finding, <code>medium</code> one that isn’t CONFIRMED, or a problem <code>main</code> already has</td><td>Accept it, with an S entry. Still fix it when the PR caused it, it is a real bug and the fix is a few lines. A crash or data loss <code>main</code> already has gets an issue too.</td></tr>
+    <tr data-k="t2"><td>CONFIRMED <code>medium</code> or <code>high</code> finding, or a CI failure, the PR caused</td><td>Fix it, in at most two attempts, then park the PR.</td></tr>
+    <tr data-k="t3"><td><code>high</code> finding that isn’t CONFIRMED</td><td>Read the code. Disproved: accept it, with the evidence. Real, or can’t tell: treat it as CONFIRMED.</td></tr>
+    <tr data-k="t4"><td>Design choice</td><td>Take the recommended option, with a C entry.</td></tr>
+    <tr data-k="t5"><td>Test or screenshot that fails only because of a known bug on <code>main</code></td><td>Name the bug’s issue, work around the bug in the test, and merge. A screenshot that still fails needs no workaround when the verdict names the issue.</td></tr>
+    <tr data-k="t6"><td>Something found on the way</td><td>Open an issue only for a crash or data loss that can be reproduced. List the rest as follow-ups.</td></tr>
+    <tr data-k="t7"><td>CI or network failure the PR didn’t cause</td><td>Retry up to three times, spaced out, then park the PR.</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="stops">
+  <h3 class="sec">What still parks a PR</h3>
+  <div class="grid">
+    <div class="card" data-k="s1"><h3>Harm</h3><p>Merging would still risk your files or a security problem, or a step can’t be undone.</p></div>
+    <div class="card" data-k="s2"><h3>Cost or reach</h3><p>It costs extra money, reaches other people, or changes something outside this repo.</p></div>
+    <div class="card" data-k="s3"><h3>Two failed fixes</h3><p>A CONFIRMED medium or high finding, or a CI failure the PR caused, survives two fixes.</p></div>
+    <div class="card" data-k="s4"><h3>Wrong premise</h3><p>The problem isn’t real, your decision turns out wrong, or the fix would remove existing behavior.</p></div>
+    <div class="card" data-k="s5"><h3>Needs you</h3><p>A permission or credential only you can give, or an upstream merge (#30).</p></div>
+    <div class="card" data-k="s6"><h3>No result</h3><p>CI, the network or the screenshot audit gives no result after the retries.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="replies">
+  <h3 class="sec">What your reply means</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>You write</th><th>What happens</th></tr>
+    <tr data-k="y1"><td><code>1</code> or <code>2B</code></td><td>Answers a question under “What I need from you”.</td></tr>
+    <tr data-k="y2"><td><code>C3</code> or <code>S2</code></td><td>Opens a discussion. Nothing changes.</td></tr>
+    <tr data-k="y3"><td><code>undo C3</code> or <code>fix S2</code></td><td>Acts: in the PR while it is open, or by opening an issue once it has merged.</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="choices">
+  <h3 class="sec">Choices made while building this</h3>
+  <ul class="tight">
+    <li data-k="h1"><b>High findings that aren’t CONFIRMED:</b> the issue had no rule for them, so they got their own row in the table.</li>
+    <li data-k="h2"><b>A nudge first:</b> a session that stopped but didn’t fail is told once to go on before it is replaced.</li>
+    <li data-k="h3"><b>Replacing archives the old session:</b> so it can’t push any more. Confirming the plan allows that.</li>
+    <li data-k="h4"><b>No check-ins while only parked groups are left:</b> your answer in the orchestrator’s session is what starts things again.</li>
+    <li data-k="h5"><b>Two rules the issue didn’t list:</b> what you ask for during the work joins the current issue when it fits its PR, and a fix adds a <code>verify</code> script too, unless CI can’t make it fail without the fix.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">CLAUDE.md                    # new "Choices and stops"; the merge rule and CI review point to it
+.claude/
+├── agents/pr-digest.md      # when a finding counts as settled; names a failed shot's issue
+└── skills/
+    ├── batch/SKILL.md       # plan defaults, states, parking, replacing, one report
+    └── visual-verify/
+        ├── SKILL.md         # a shot spoiled by a known bug; inconclusive means retry
+        └── README.md        # the same, in its verdict table
+explainers/
+├── 206-decide-without-asking.html            # this page
+└── 206-decide-without-asking.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR. Only instructions change, so no installed package is affected.</div>
+  </section>
+
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, two commands from the batch skill were run, and the text was reviewed. No real batch has run under these rules.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>25 past decisions</h3><p>Three read-only agents read the session transcripts behind the last 10 PRs (#187 to #205) and listed every decision you were asked for.</p></div>
+    <div class="card" data-k="r2"><h3>Issue #206</h3><p>Its rules, showstoppers, report format and test list are what this PR writes into the instructions.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>Would the rules have stopped a past PR?</td><td>A separate agent applied the first version (<code>f54561a</code>) to the 25 decisions, from descriptions of them, not from the PRs</td><td class="ok">21 decided without asking<br>1 asked before work starts<br>0 clearly parked<br>3 ambiguous</td></tr>
+    <tr data-k="c2"><td>The 3 ambiguous ones, and several smaller ambiguities</td><td>#198 R1 (a security finding), #203 R3 (a missing test) and #205 R5 (a different fix from the issue’s). The wording was tightened in <code>b7fb7d5</code></td><td class="no">replay not run again</td></tr>
+    <tr data-k="c3"><td>Only real reports are read</td><td>The batch skill’s <code>jq</code> filter, on 4 made-up comments</td><td class="ok">2 of 4 kept: your account<br>with the marker. Dropped: 1<br>forged, 1 without marker</td></tr>
+    <tr data-k="c4"><td>The same filter on a real issue</td><td>Issue #151’s comments, which hold no reports</td><td class="ok">0 matches, as expected</td></tr>
+    <tr data-k="c5"><td>Reading a PR’s state</td><td>The batch skill’s search command, for PR #202</td><td class="ok">closed, merged<br>12:29 AM PST, Dec 23</td></tr>
+    <tr data-k="c6"><td>Leftover “ask the owner” rules</td><td><code>git grep</code> for “ask / tell / hand to the owner” and similar in <code>CLAUDE.md</code>, <code>.claude</code> and <code>.github</code></td><td class="ok">2 left: an upstream-merge run that got stuck, which is meant to ask, and the summary text in S1</td></tr>
+    <tr data-k="c7"><td>Thunar itself</td><td>No Thunar code changed, so there is no <code>verify/206.sh</code>. CI’s build and verify are expected to run <code>No code changed</code></td><td class="no">not run</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="latest">The filter keeps every report from your account. The orchestrator then uses only the latest one for each group.</div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a fresh agent ran <code>/code-review high --fix</code> on <code>f54561a</code>: 11 findings, 10 fixed in <code>b7fb7d5</code>, 1 skipped.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Batch, replacing too eagerly (2 fixed):</b> a session only waiting for slow CI could be replaced, and so could a group already merged or parked.</li>
+    <li data-k="b2"><b>Batch, stuck groups (3 fixed):</b> a parked session wasn’t watched again after your answer, and a blocked one could stay marked as parked in two cases.</li>
+    <li data-k="b3"><b>Batch, recovery (2 fixed):</b> a usage limit could start an endless loop of messages, and a replacement session lost the earlier one’s choices.</li>
+    <li data-k="b4"><b>The other files (3 fixed):</b> two in <code>pr-digest.md</code> and one in the visual-verify README.</li>
+    <li data-k="b5"><b>S1, left unfixed:</b> <code>.github/scripts/pr-summary.py:165</code> still titles CI’s summary “Screenshot audit inconclusive: the owner decides”, and the summary shows a cross for a failed shot the rules now allow. It is only text, and editing the script would turn this into a full build. Recommended fix: a follow-up.</li>
+  </ul>
+  <p data-k="ci">CI’s own review comes after the push, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why it can’t run earlier</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>A real batch of two issues, the first one parked: the second still starts, and the report lists both</td><td>New sessions read the rules from <code>main</code></td><td class="open">first batch</td></tr>
+    <tr data-k="a2"><td>Your answer in the orchestrator’s session reaches the parked session, which goes on</td><td>Needs that batch</td><td class="open">first batch</td></tr>
+    <tr data-k="a3"><td>A bare <code>C1</code> changes nothing; <code>undo C1</code> on a merged PR opens an issue</td><td>Needs a report with a C entry</td><td class="open">first batch</td></tr>
+    <tr data-k="a4"><td>The C and S lists can be read after the group sessions have ended</td><td>Needs that batch’s comments</td><td class="open">first batch</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a> → “Files changed”</li>
+    <li data-k="l2">The evidence and the full list of rules: <a href="https://github.com/alexhu98/thunar/issues/206">issue #206</a></li>
+    <li data-k="l3">CI’s runs for this branch: <a href="https://github.com/alexhu98/thunar/actions?query=branch%3A206-decide-without-asking">Actions</a></li>
+  </ul>
+  </section>
+
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: the first real batch</h2>
+  <p class="intro" data-k="intro">No other issue is open, so none builds on #206. What is left is the first batch under the new rules, and one follow-up.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="The new rules, then a small batch you confirm, then its report, then your replies">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/></marker></defs>
+    <text class="lane" x="20" y="44" style="fill:var(--future)">After the merge</text>
+    <g data-k="n1">
+      <rect class="box-merge" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">The new rules</text>
+      <text x="36" y="114" class="b">Choices and stops,</text>
+      <text x="36" y="134" class="b">batch, pr-digest,</text>
+      <text x="36" y="154" class="b">visual-verify</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-you" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">A small batch</text>
+      <text x="286" y="114" class="b">you confirm two</text>
+      <text x="286" y="134" class="b">independent issues,</text>
+      <text x="286" y="154" class="b">the first one parks</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Its report</text>
+      <text x="536" y="114" class="b">lists both groups;</text>
+      <text x="536" y="134" class="b">your answer reaches</text>
+      <text x="536" y="154" class="b">the parked session</text>
+    </g>
+    <g data-k="n4">
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Your replies</text>
+      <text x="786" y="114" class="b">a bare C1 changes</text>
+      <text x="786" y="134" class="b">nothing, undo C1</text>
+      <text x="786" y="154" class="b">opens an issue</text>
+    </g>
+    <path class="arrow-future" d="M230,120 H266" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M730,120 H766" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>you</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not run yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="runs">
+  <h3 class="sec">The first batch (next)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>A small batch.</b> You confirm a plan of two independent issues, where the first one will park. The second should still start.</li>
+    <li data-k="2"><b>Its report.</b> It should list both groups, with no label used twice and a PR named in every entry. Your answer to the parked question should reach that session.</li>
+    <li data-k="3"><b>Your replies.</b> A bare <code>C1</code> should only be answered. <code>undo C1</code> for a merged PR should open an issue.</li>
+    <li data-k="4"><b>The follow-up.</b> The outdated text in CI’s summary (S1 above) still needs its own issue, if you want it fixed.</li>
+  </ol>
+  </div>
+  <div class="note warn" data-k="risk">Some accepted findings will reach <code>main</code> before you see them. The report has to list every one, so a long night means a long S list. The evidence is also small: 25 decisions, only one of them on a high finding.</div>
+  </section>
+
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="batch"><dt>Batch</dt><dd>Several issues done as a series of PRs, started with <code>/batch</code>.</dd></div>
+    <div data-k="orchestrator"><dt>Orchestrator</dt><dd>The session that plans and tracks a batch. It never edits code.</dd></div>
+    <div data-k="group"><dt>Group</dt><dd>One or more issues of a batch that share one PR and one session.</dd></div>
+    <div data-k="park"><dt>Park</dt><dd>Leave the PR open with its question, and stop working on it until you answer.</dd></div>
+    <div data-k="showstopper"><dt>Showstopper</dt><dd>One of the few reasons that may park a PR.</dd></div>
+    <div data-k="finding"><dt>Finding</dt><dd>A problem the code review reports, rated low, medium or high. CI numbers its own R1, R2, ….</dd></div>
+    <div data-k="confirmed"><dt>CONFIRMED</dt><dd>The review checked the finding and is sure it is real.</dd></div>
+    <div data-k="s"><dt>S entry</dt><dd>A finding left unfixed, with the reason and a recommended fix.</dd></div>
+    <div data-k="c"><dt>C entry</dt><dd>A choice the agent made for you, with its source.</dd></div>
+    <div data-k="tracking"><dt>Tracking issue</dt><dd>The GitHub issue that holds a batch’s state and its reports.</dd></div>
+    <div data-k="digest"><dt>pr-digest</dt><dd>The agent that reads a PR’s comments and checks, and says whether it may merge.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
