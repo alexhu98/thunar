@@ -356,7 +356,7 @@ explainers/
 
   <section class="sub" id="cireview2">
   <h3 class="sec">CI’s second review</h3>
-  <p data-k="summary">CI reviewed <code>7e785c2262c4</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51515033059">run 51515033059</a>. The 7 fixes hold (resolved) and the 3 accepted findings stay accepted. It reported 9 new ones, 4 medium and 5 low, so its review job failed again. All 9 are fixed in the next commit.</p>
+  <p data-k="summary">CI reviewed <code>7e785c2262c4</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51515033059">run 51515033059</a>. The 7 fixes hold (resolved) and the 3 accepted findings stay accepted. It reported 9 new ones, 4 medium and 5 low, so its review job failed again. All 9 were fixed in <code>0f62cbeac589</code>.</p>
   <ul class="tight">
     <li data-k="g1"><b>Batch, a check every 4 hours (R11, R12 and R13, medium, fixed):</b> the first round’s fix had added one for a session stuck on a permission prompt. It repeated the same report without end, one step deleted it while another kept it, and it went on after you ended the batch. It is gone: once answered, the session reports by itself.</li>
     <li data-k="g2"><b>pr-digest, the explainer lookup (R14, medium, R17 and R18, low, fixed):</b> the first round’s lookup of the PR’s explainer wasn’t among the reads the agent is allowed, its fallback could mislead, and its command was split across lines. It is gone too: the reason for accepting a finding now counts only in a commit message.</li>
@@ -364,7 +364,20 @@ explainers/
     <li data-k="g4"><b>Batch, no PR yet (R16, low, fixed):</b> a group blocked before it had a PR wasn’t checked again.</li>
     <li data-k="g5"><b>Wording (R19, low, fixed):</b> one sentence could be misread.</li>
   </ul>
-  <p data-k="ci">CI reviews this fix next, and that result is still open. It will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
+  </section>
+
+  <section class="sub" id="cireview3">
+  <h3 class="sec">CI’s third review</h3>
+  <p data-k="summary">CI reviewed <code>0f62cbeac589</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51516027332">run 51516027332</a>. It marked R11 to R15 resolved and closed R16 to R19 as unconfirmed. It reported 6 new findings, 2 medium and 4 low, and its review job failed. The 2 that CI confirmed are fixed in the commit after it. The other 4, which CI’s verifier didn’t confirm, are accepted.</p>
+  <ul class="tight">
+    <li data-k="k1"><b>Batch, replaced sessions (R20, medium, fixed):</b> when a session that had waited on a permission prompt failed and was replaced, the new one wasn’t watched. Now it is.</li>
+    <li data-k="k2"><b>Batch, shared files (R21, low, fixed):</b> a group held up only because it shares files with another waited for your word when that other group was skipped. Now it waits for your word only when it depends on the skipped group.</li>
+    <li data-k="k3"><b>R22, medium, accepted:</b> after the report, nothing watches a session you answered in its own chat. Your reply in the batch session and that session’s own messages cover it, except when you skip that reply.</li>
+    <li data-k="k4"><b>R23, low, accepted:</b> the report can hold an item with one answer among items with lettered options. The format in <code>CLAUDE.md</code> allows it.</li>
+    <li data-k="k5"><b>R24, low, accepted:</b> “needs no trailer” could be misread, but the line before it says “trailer or not”.</li>
+    <li data-k="k6"><b>R25, low, accepted:</b> “the only place this counts” could be read as ruling out your comments. Disproved: they still count.</li>
+  </ul>
+  <p data-k="ci">The review of this fix is in CI’s code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">

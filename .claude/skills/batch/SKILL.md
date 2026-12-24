@@ -74,7 +74,7 @@ Set its state to `working`, make sure a check-in is pending (step 4) and end the
 - every group its `After` names is `merged`, or is `skipped` and the owner has said this one may start anyway (record that in its notes);
 - it touches none of the files a `working` or `parked` group touches, by the plan's `Touches` column.
 
-A group held up only by a working, parked or skipped one stays `waiting`, with `held by <group>` in its notes, and the next group that may start does. It starts once what holds it up is merged, or, when that is a skipped group, once the owner says it may start anyway.
+A group held up only by a working, parked or skipped one stays `waiting`, with `held by <group>` in its notes, and the next group that may start does. It starts once what holds it up is merged, or, when that is a skipped group its `After` names, once the owner says it may start anyway.
 
 When the owner skips a group, its state becomes `skipped`. If it has a session, tell them it may still be running and that they stop it there. Then start the groups that may now start, and ask in "What I need from you" whether each group whose `After` names it should start anyway; each one the owner declines is skipped the same way.
 
@@ -102,7 +102,7 @@ For a `parked` row with a PR, run the same PR search and handle a merged one as 
 1. Read why it stopped: `list_events` with `kinds` `["result"]` and `limit` 100, the last result only. If it names a usage limit, don't replace it: on a check-in, send it one message to go on; on a `<child-session-event>`, send nothing and leave it to the next check-in, since a message that fails at once would bring the same event back.
 2. If the row's notes already say `replaced`, set the state to `parked`, with `failed twice: <reason>` in the notes, and start the groups that may now start.
 3. Otherwise archive the old child (`archive_session`), so it can't push any more, and check with `get_session` that it is archived. If it can't be archived, park the group instead.
-4. Start a new child with the same brief, plus: `An earlier session of this group stopped. Continue from its work: fetch branch <a>-<slug> if it exists and use it instead of creating it, use PR #<n> if there is one, and count the fix attempts already in its commits. Carry into your final report the choices and unfixed findings its commits, PR description, explainer and latest batch-report comment on #<t> record.` Record the new session, and `replaced: <old session>` in the notes in place of any `nudged`.
+4. Start a new child with the same brief, plus: `An earlier session of this group stopped. Continue from its work: fetch branch <a>-<slug> if it exists and use it instead of creating it, use PR #<n> if there is one, and count the fix attempts already in its commits. Carry into your final report the choices and unfixed findings its commits, PR description, explainer and latest batch-report comment on #<t> record.` Record the new session, put `replaced: <old session>` in the notes in place of any `nudged` or `needs an answer in its session`, set the state to `working` and make sure a check-in is pending.
 
 After any wake, update the tracking issue's body if a row or the `Check-in:` line changed. Keep a check-in pending while any row is `working`, and none otherwise. After the report, a child that needs an answer in its session needs no check-in: once answered, it goes on by itself, and its next message (or its failure event) wakes this session. Handle that as above, which schedules a check-in again when the row becomes `working`.
 
