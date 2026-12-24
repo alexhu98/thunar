@@ -105,7 +105,7 @@ done &
 MOVER=$!
 trap 'kill "$MOVER" 2>/dev/null || true' EXIT
 shot "$WID" after-drag-over "note.txt is dragged over bdir in the left pane; bdir still shows the pink folder icon, though the theme's folder-drag-accept is a broken file"
-kill "$MOVER"
+kill "$MOVER" 2>/dev/null || true
 wait "$MOVER" 2>/dev/null || true
 trap - EXIT
 xdotool key Escape
