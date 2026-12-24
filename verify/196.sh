@@ -15,7 +15,6 @@ mkdir -p "$DIR/adir" "$DIR/bdir" "$CONF"
 echo inner > "$DIR/adir/inner.txt"
 echo note > "$DIR/note.txt"
 
-# Without gdk-pixbuf's SVG loader, GTK finds no folder-open: Adwaita only has it as an SVG
 : > "$WORK/loaders.cache"
 export GDK_PIXBUF_MODULE_FILE="$WORK/loaders.cache"
 
@@ -100,7 +99,7 @@ for ((s = 1; s <= 10; s++)); do
   xdotool mousemove --window "$WID" $((X + 40 + s * 4)) $((Y + ROW - ROW * s / 10))
   sleep 0.08
 done
-while :; do  # Thunar opens a folder that a drag rests on for 1 s; each motion restarts that
+while :; do
   xdotool mousemove_relative -- 1 0 sleep 0.2 mousemove_relative -- -1 0 sleep 0.2
 done &
 MOVER=$!
