@@ -301,7 +301,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, two commands from the batch skill were run, and the text was reviewed locally, by CI and in a walk-through. No real batch has run under these rules.</p>
+  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, two commands from the batch skill were run, and the text was reviewed locally, by CI and in two walk-throughs. No real batch has run under these rules.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -321,7 +321,7 @@ explainers/
     <tr data-k="c3"><td>Only real reports are read</td><td>The batch skill’s <code>jq</code> filter, on 4 made-up comments</td><td class="ok">2 of 4 kept: your account<br>with the marker. Dropped: 1<br>forged, 1 without marker</td></tr>
     <tr data-k="c4"><td>The same filter on a real issue</td><td>Issue #151’s comments, which hold no reports</td><td class="ok">0 matches, as expected</td></tr>
     <tr data-k="c5"><td>Reading a PR’s state</td><td>The batch skill’s search command, for PR #202</td><td class="ok">closed, merged<br>12:29 AM PST, Dec 23</td></tr>
-    <tr data-k="c9"><td>Gaps in the batch steps</td><td>After CI’s fourth review, a separate agent walked through the steps as a state machine. It only read them; nothing was run</td><td class="ok">7 more gaps found<br>(4 medium, 3 low),<br>all fixed</td></tr>
+    <tr data-k="c9"><td>Gaps in the batch steps</td><td>After each of CI’s fourth and fifth reviews, a separate agent walked through the steps as a state machine. It only read them; nothing was run</td><td class="ok">7 gaps, then 3 more<br>(5 medium, 5 low),<br>all fixed</td></tr>
     <tr data-k="c6"><td>Leftover “ask the owner” rules</td><td><code>git grep</code> for “ask / tell / hand to the owner” and similar in <code>CLAUDE.md</code>, <code>.claude</code> and <code>.github</code></td><td class="ok">2 left: an upstream-merge<br>run that got stuck, which is<br>meant to ask, and the<br>summary text in S1</td></tr>
     <tr data-k="c7"><td>Thunar itself</td><td>No Thunar code changed, so there is no <code>verify/206.sh</code>. CI’s build and verify skipped their steps and ran <code>No code changed</code> on <code>28a85d4962cb</code></td><td class="no">not run</td></tr>
   </table>
@@ -343,7 +343,7 @@ explainers/
 
   <section class="sub" id="cireviews">
   <h3 class="sec">CI’s reviews</h3>
-  <p data-k="summary">Four rounds reported 31 findings: 23 were fixed and 8 are accepted. The review job failed in each round. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
+  <p data-k="summary">Five rounds reported 36 findings: 28 were fixed and 8 are accepted. The review job failed in each round. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
   <p data-k="q1"><b>Round 1</b>, on <code>28a85d4962cb</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51513701997">run 51513701997</a>): 10 findings, 7 fixed in <code>7e785c2262c4</code>.</p>
   <ul class="tight">
     <li data-k="q1a"><b>Batch (R1, R2, R3, medium, and R4, low):</b> a group could start while another was changing the same files, a session waiting on a permission prompt was forgotten or its note outlived the wait, and a parked PR’s number wasn’t recorded.</li>
@@ -358,11 +358,17 @@ explainers/
   <ul class="tight">
     <li data-k="q3a"><b>Batch (R20, medium, and R21, low):</b> a replacement session wasn’t watched when the old one had waited on a permission prompt, and a group that only shared files with a skipped one waited for your word.</li>
   </ul>
-  <p data-k="q4"><b>Round 4</b>, on <code>684c721f9292</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51516867569">run 51516867569</a>): 6 new findings, all in the batch skill. 5 are fixed in the commit after it.</p>
+  <p data-k="q4"><b>Round 4</b>, on <code>684c721f9292</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51516867569">run 51516867569</a>): 6 new findings, all in the batch skill, 5 fixed in <code>51b340778cba</code>.</p>
   <ul class="tight">
     <li data-k="q4a"><b>Wrong state (R26, R27, medium, and R28, R29, R30, low):</b> a skipped group could start running again, a session stopped by a usage limit after a permission prompt was never looked at again, a group that failed twice went back to working, a group could start while a skipped session still changed the same files, and a failed waiting session was marked working instead of replaced.</li>
     <li data-k="q4b"><b>The common cause:</b> “waiting on an answer in its session” was a note that every step had to clear. It is now a state of its own, <code>blocked</code>.</li>
-    <li data-k="q4c"><b>The walk-through’s 7 gaps, fixed in the same commit:</b> a repeated report, an ended batch that could restart, two sessions owning one PR after a group failed twice, a session still working when you ended the batch left out of the report, an answer given before the report not watched, an outdated “told to go on” note, and skipping a group that had just merged.</li>
+    <li data-k="q4c"><b>The first walk-through’s 7 gaps, fixed in the same commit:</b> a repeated report, an ended batch that could restart, two sessions owning one PR after a group failed twice, a session still working when you ended the batch left out of the report, an answer given before the report not watched, an outdated “told to go on” note, and skipping a group that had just merged.</li>
+  </ul>
+  <p data-k="q5"><b>Round 5</b>, on <code>51b340778cba</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51518015688">run 51518015688</a>): 5 new findings, all in the batch skill. All 5 are fixed in the commit after it.</p>
+  <ul class="tight">
+    <li data-k="q5a"><b>Ending a batch (R32, medium):</b> after you ended a batch, a session that failed stayed “working” for good, so the last report never came. An ended batch now keeps watching the sessions still running, but starts and replaces none, except a new session your own answer asks for.</li>
+    <li data-k="q5b"><b>Not confirmed by CI’s verifier, fixed anyway (R33, R34, R35, medium, and R36, low):</b> a waiting session whose PR had merged wasn’t noticed, a group skipped just after it merged could be recorded as skipped, the “told to go on” note was worded unclearly, and the mark for an ended batch was missing from the tracking issue’s format.</li>
+    <li data-k="q5c"><b>The second walk-through’s 3 gaps, fixed in the same commit:</b> the batch could stall after a check-in parked a group, an ended batch asked questions whose answers did nothing, and a waiting session that restarted after the report wasn’t watched.</li>
   </ul>
   <p data-k="acc"><b>Accepted, not fixed (8):</b></p>
   <ul class="tight">
