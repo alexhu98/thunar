@@ -15,7 +15,7 @@ mkdir -p "$DIR/adir" "$DIR/bdir" "$CONF"
 echo inner > "$DIR/adir/inner.txt"
 echo note > "$DIR/note.txt"
 
-# Without gdk-pixbuf's SVG loader, as on CI's runner, GTK finds no folder-open: Adwaita only has it as an SVG
+# Without gdk-pixbuf's SVG loader, GTK finds no folder-open: Adwaita only has it as an SVG
 : > "$WORK/loaders.cache"
 export GDK_PIXBUF_MODULE_FILE="$WORK/loaders.cache"
 
