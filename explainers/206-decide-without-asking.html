@@ -343,7 +343,7 @@ explainers/
 
   <section class="sub" id="cireviews">
   <h3 class="sec">CI’s reviews</h3>
-  <p data-k="summary">Ten rounds reported 65 findings: 49 were fixed and 16 are accepted. The review job failed in each round. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
+  <p data-k="summary">Eleven rounds reported 67 findings: 49 were fixed and 18 are accepted. The review job failed in the first ten rounds and passed in the eleventh. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
   <ul class="tight">
     <li data-k="q1"><b>Round 1</b>, <code>28a85d4962cb</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51513701997">run 51513701997</a>): 10 findings, 7 fixed (R1 to R6, R10). For example, a group could start while another was changing the same files.</li>
     <li data-k="q2"><b>Round 2</b>, <code>7e785c2262c4</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51515033059">run 51515033059</a>): 9 new, all fixed (R11 to R19). Two of round 1’s fixes were removed because they caused new problems: a check every 4 hours, and pr-digest’s lookup of the explainer.</li>
@@ -354,10 +354,11 @@ explainers/
     <li data-k="q7"><b>Round 7</b>, <code>fd6b94b8e336</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51519920187">run 51519920187</a>): 4 new, all fixed (R44 to R47), together with the rest of R40 and R41. For example, a parked PR you merged by hand went unnoticed once nothing was running. The orchestrator now checks each waiting PR whenever you write.</li>
     <li data-k="q8"><b>Round 8</b>, <code>ba8b70336d1f</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51520834213">run 51520834213</a>): 6 new, all fixed (R48 to R53), mostly by removing special cases instead of adding more. For example, a group whose PR you closed is now skipped, unless you ask to go on with it.</li>
     <li data-k="q9"><b>Round 9</b>, <code>7079f205786a</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51521839674">run 51521839674</a>): 5 new, all fixed (R54 to R58). For example, when a skipped group’s session can’t be archived, groups touching the same files now wait until it is.</li>
-    <li data-k="q10"><b>Round 10</b>, <code>2e3db68a6304</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51522755304">run 51522755304</a>): 7 new, 1 fixed in the commit after it (R59, medium). Read literally, a skipped group that never had a session held its files forever. One wording change fixes that.</li>
+    <li data-k="q10"><b>Round 10</b>, <code>2e3db68a6304</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51522755304">run 51522755304</a>): 7 new, 1 fixed in <code>865e89e69b00</code> (R59, medium). Read literally, a skipped group that never had a session held its files forever. One wording change fixes that.</li>
+    <li data-k="q11"><b>Round 11</b>, <code>865e89e69b00</code> (<a href="https://github.com/alexhu98/thunar/actions/runs/51523616703">run 51523616703</a>): passed. R59 is resolved, and no confirmed medium or high finding is left. 2 new, both low and about this page, both accepted.</li>
   </ul>
   <p data-k="walks"><b>The five walk-throughs</b> found 15 gaps CI hadn’t reported: 7 after round 4, 3 after round 5, 3 after round 7, 1 after round 8 and 1 after round 9, each fixed in that round’s commit. The one after round 8 had been there since before the first walk-through: one sentence made a waiting group wait until the group before it merged, so one parked group could have stopped the whole night. That sentence is gone. The one after round 9: a later message from you could skip a group you had asked to go on with after its PR was closed.</p>
-  <p data-k="acc"><b>Accepted, not fixed (16):</b></p>
+  <p data-k="acc"><b>Accepted, not fixed (18):</b></p>
   <ul class="tight">
     <li data-k="x7"><b>R7, low:</b> two rows of the <code>CLAUDE.md</code> table seemed to conflict, “found on the way” and “known bug”. CI’s verifier disproved it: the more specific row governs.</li>
     <li data-k="x8"><b>R8, low:</b> “fix the capture until it passes” seemed to rule out the known-bug exception. CI’s verifier disproved it: that line covers shots the agent presents, and the exception covers CI’s verdict.</li>
@@ -375,8 +376,9 @@ explainers/
     <li data-k="x63"><b>R63, low, not confirmed:</b> a running session whose PR is closed is skipped. Only you close PRs.</li>
     <li data-k="x64"><b>R64, low, not confirmed:</b> the list of what the orchestrator may read. It limits only check-ins.</li>
     <li data-k="x65"><b>R65, low, not confirmed:</b> a skipped group’s PR number isn’t read again. It is there for the report.</li>
+    <li data-k="x66"><b>R66 and R67, low:</b> accepting medium findings that aren’t confirmed, and doing so in a commit that also changed the batch skill, seemed to break <code>CLAUDE.md</code>’s rules. CI’s verifier disproved both against those rules.</li>
   </ul>
-  <p data-k="ci">The review of the last fix is in CI’s code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
+  <p data-k="ci">The last fix was reviewed clean in round 11. Every finding is in CI’s code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
   </section>
 
   <section class="sub" id="aftermerge">
