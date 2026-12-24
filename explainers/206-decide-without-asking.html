@@ -273,7 +273,7 @@
     <li data-k="h1"><b>High findings that aren’t CONFIRMED:</b> the issue had no rule for them, so they got their own row in the table.</li>
     <li data-k="h2"><b>A nudge first:</b> a session that stopped but didn’t fail is told once to go on before it is replaced.</li>
     <li data-k="h3"><b>Replacing archives the old session:</b> so it can’t push any more. Confirming the plan allows that.</li>
-    <li data-k="h4"><b>Almost no check-ins while only parked groups are left:</b> your answer in the orchestrator’s session is what starts things again. The exception is a session stuck on a permission prompt, which you answer there: it is checked every 4 hours.</li>
+    <li data-k="h4"><b>No check-ins while only parked groups are left:</b> your answer in the orchestrator’s session is what starts things again. A session stuck on a permission prompt is answered there, then goes on and reports by itself.</li>
     <li data-k="h5"><b>Two rules the issue didn’t list:</b> what you ask for during the work joins the current issue when it fits its PR, and a fix adds a <code>verify</code> script too, unless CI can’t make it fail without the fix.</li>
   </ul>
   </section>
@@ -300,7 +300,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, three commands from the instructions were run, and the text was reviewed locally and by CI. No real batch has run under these rules.</p>
+  <p class="intro" data-k="intro">The rules were replayed against 25 past decisions, two commands from the batch skill were run, and the text was reviewed locally and by CI. No real batch has run under these rules.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Checked against 2 references</h3>
@@ -320,7 +320,6 @@ explainers/
     <tr data-k="c3"><td>Only real reports are read</td><td>The batch skill’s <code>jq</code> filter, on 4 made-up comments</td><td class="ok">2 of 4 kept: your account<br>with the marker. Dropped: 1<br>forged, 1 without marker</td></tr>
     <tr data-k="c4"><td>The same filter on a real issue</td><td>Issue #151’s comments, which hold no reports</td><td class="ok">0 matches, as expected</td></tr>
     <tr data-k="c5"><td>Reading a PR’s state</td><td>The batch skill’s search command, for PR #202</td><td class="ok">closed, merged<br>12:29 AM PST, Dec 23</td></tr>
-    <tr data-k="c8"><td>Reading the explainer at the PR’s head</td><td>The new <code>gh api</code> lookup in <code>pr-digest.md</code>, added after CI’s first review</td><td class="ok">returned the page</td></tr>
     <tr data-k="c6"><td>Leftover “ask the owner” rules</td><td><code>git grep</code> for “ask / tell / hand to the owner” and similar in <code>CLAUDE.md</code>, <code>.claude</code> and <code>.github</code></td><td class="ok">2 left: an upstream-merge<br>run that got stuck, which is<br>meant to ask, and the<br>summary text in S1</td></tr>
     <tr data-k="c7"><td>Thunar itself</td><td>No Thunar code changed, so there is no <code>verify/206.sh</code>. CI’s build and verify skipped their steps and ran <code>No code changed</code> on <code>28a85d4962cb</code></td><td class="no">not run</td></tr>
   </table>
@@ -342,7 +341,7 @@ explainers/
 
   <section class="sub" id="cireview">
   <h3 class="sec">CI’s first review</h3>
-  <p data-k="summary">CI reviewed <code>28a85d4962cb</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51513701997">run 51513701997</a>: 10 findings, 4 medium and 6 low, so its review job failed. 7 are fixed in the next commit and 3 are accepted. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
+  <p data-k="summary">CI reviewed <code>28a85d4962cb</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51513701997">run 51513701997</a>: 10 findings, 4 medium and 6 low, so its review job failed. 7 were fixed in <code>7e785c2262c4</code> and 3 are accepted. CI can’t push fixes to <code>.claude/</code> or <code>CLAUDE.md</code>, so the session made them.</p>
   <ul class="tight">
     <li data-k="f1"><b>Batch, shared files (R1, medium, fixed):</b> a group could start while a working group was changing the same files.</li>
     <li data-k="f2"><b>Batch, permission prompts (R2 and R3, medium, fixed):</b> a session waiting on one was no longer watched once nothing else ran, and the note about that wait stayed after it was over.</li>
@@ -352,6 +351,18 @@ explainers/
     <li data-k="f6"><b>R7, low, accepted:</b> two rows of the <code>CLAUDE.md</code> table seemed to conflict, “found on the way” and “known bug”. CI’s verifier disproved it: the more specific row governs.</li>
     <li data-k="f7"><b>R8, low, accepted:</b> “fix the capture until it passes” seemed to rule out the known-bug exception. CI’s verifier disproved it: that line covers shots the agent presents, and the exception covers CI’s verdict.</li>
     <li data-k="f8"><b>R9, low, accepted:</b> the finding is real, but it is the same outdated text as S1, left for a follow-up.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="cireview2">
+  <h3 class="sec">CI’s second review</h3>
+  <p data-k="summary">CI reviewed <code>7e785c2262c4</code> in <a href="https://github.com/alexhu98/thunar/actions/runs/51515033059">run 51515033059</a>. The 7 fixes hold (resolved) and the 3 accepted findings stay accepted. It reported 9 new ones, 4 medium and 5 low, so its review job failed again. All 9 are fixed in the next commit.</p>
+  <ul class="tight">
+    <li data-k="g1"><b>Batch, a check every 4 hours (R11, R12 and R13, medium, fixed):</b> the first round’s fix had added one for a session stuck on a permission prompt. It repeated the same report without end, one step deleted it while another kept it, and it went on after you ended the batch. It is gone: once answered, the session reports by itself.</li>
+    <li data-k="g2"><b>pr-digest, the explainer lookup (R14, medium, R17 and R18, low, fixed):</b> the first round’s lookup of the PR’s explainer wasn’t among the reads the agent is allowed, its fallback could mislead, and its command was split across lines. It is gone too: the reason for accepting a finding now counts only in a commit message.</li>
+    <li data-k="g3"><b>Batch, held groups (R15, low, fixed):</b> a group held up by a skipped one never started. It now does once you say it may.</li>
+    <li data-k="g4"><b>Batch, no PR yet (R16, low, fixed):</b> a group blocked before it had a PR wasn’t checked again.</li>
+    <li data-k="g5"><b>Wording (R19, low, fixed):</b> one sentence could be misread.</li>
   </ul>
   <p data-k="ci">CI reviews this fix next, and that result is still open. It will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/207">PR #207</a>.</p>
   </section>

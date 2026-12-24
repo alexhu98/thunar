@@ -97,10 +97,8 @@ variable, which can make a command wait for a permission nobody is there to give
    by one. A range such as `R30-R36` closes only R30 and R36: flag it. Each commit message's `Fixes R4, R6` line,
    and with `get_commit` whether that commit changes each named finding's file. When the review skipped the head,
    check with `get_commit` whether the head changes only `explainers/`. For an `accepted` or `unconfirmed`
-   finding that step 7 settles only by a stated reason, look for its ID in the commit messages, then in the
-   PR's `explainers/` page as of the PR head, never the local checkout's: `gh api -H 'Accept:
-   application/vnd.github.raw' 'repos/alexhu98/thunar/contents/explainers/<page>?ref=<head sha>'`, searched
-   for the ID, or without `gh`, that file's patch from `pull_request_read get_files`.
+   finding that step 7 settles only by a stated reason, look for its ID and that reason in the PR's commit
+   messages, the only place this counts.
 5. **The screenshot audit.** The latest comment holding `<!-- visual-verify <sha> -->` and a `VERDICT:` line, by
    the owner, a collaborator or `claude[bot]`. Report its verdict and SHA, and whether that SHA is the head. On a
    FAIL, also report each shot that isn't OK with the issue the comment names for it, or `no issue`. With
@@ -115,8 +113,8 @@ variable, which can make a command wait for a permission nobody is there to give
    - `accepted` or `unconfirmed`, when it is `low` (CONFIRMED or not) or it is `medium` and not CONFIRMED;
    - `unconfirmed` otherwise, when a later commit's `Fixes` line names it (mark it `other file` when that commit
      doesn't change the finding's file, for the caller to check);
-   - `accepted` or `unconfirmed` otherwise, when an owner comment decided it, or when a commit's message or the
-     explainer says that `main` already has the problem or gives the evidence that disproves it (mark it
+   - `accepted` or `unconfirmed` otherwise, when an owner comment decided it, or when a commit's message names
+     it and says that `main` already has the problem or gives the evidence that disproves it (mark it
      `accepted: on main` or `accepted: disproved`, for the caller to check).
    List every finding that isn't settled. This line is your judgement; the caller checks the gate again before
    merging.
