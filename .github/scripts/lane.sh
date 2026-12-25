@@ -2,8 +2,8 @@
 # Prints a PR's lane and the reason, as "fast: <reason>" or "full: <reason>" (CLAUDE.md, "Lanes"). The session runs it on
 # its commits before each push and CI's explainer job runs it on the PR's head, so both get the same answer.
 #   full  a commit has the trailer Lane: full, or the PR is an upstream merge, changes .github/ or debian/, changes a file
-#         in FILE_OPS (it copies, moves, deletes or renames the user's files, or decides which), changes a binary file outside verify/ and the docs, or
-#         changes more than LIMIT lines of code
+#         in FILE_OPS (the list of the code that copies, moves, deletes or renames the user's files), changes a binary
+#         file outside verify/ and the docs, or changes more than LIMIT lines of code
 #   fast  every other PR
 # Lines of code are the added and removed lines outside verify/ and the docs (*.md, .claude/ and explainers/).
 # Env: BASE (default origin/main), HEAD_SHA (default HEAD). Fails when nothing is committed on top of BASE.

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #215 Lane wording</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #215: The full-lane rule now says what the script does</h1>
+  <p class="lead" data-k="lead">Branch <code>214-lane-wording</code> → <code>main</code>, closes #214. The rule was written down in two places that promised more than the script checks. Now both match it. No PR changes lane, and Thunar itself doesn’t change.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: nothing planned</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">Clearer wording in two places: the “Lanes” section of <code>CLAUDE.md</code>, and the comment at the top of <code>.github/scripts/lane.sh</code>. No code changes.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="The rule now points to the script’s list of files; a file on the list puts a PR in the full lane, and for any other Thunar source file the 50-line limit decides">
+  <svg viewBox="0 0 1000 330" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <g data-k="1">
+      <rect class="box-merge" x="20" y="105" width="270" height="120" rx="10"/>
+      <text x="36" y="135" class="t">The rule’s wording</text>
+      <text x="36" y="159" class="b">now says: a file on the</text>
+      <text x="36" y="179" class="b">script’s list means the</text>
+      <text x="36" y="199" class="b">full lane</text>
+      <circle class="badge" cx="270" cy="127" r="12"/><text class="badge-n" x="270" y="131.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="365" y="105" width="270" height="120" rx="10"/>
+      <text x="381" y="135" class="t">The script’s list</text>
+      <text x="381" y="159" class="m">FILE_OPS in lane.sh</text>
+      <text x="381" y="179" class="b">decides, as before</text>
+      <circle class="badge" cx="615" cy="127" r="12"/><text class="badge-n" x="615" y="131.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="710" y="20" width="270" height="120" rx="10"/>
+      <text x="726" y="50" class="t">On the list</text>
+      <text x="726" y="74" class="b">full lane, even if only</text>
+      <text x="726" y="94" class="b">one line changes</text>
+      <circle class="badge" cx="960" cy="42" r="12"/><text class="badge-n" x="960" y="46.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="710" y="190" width="270" height="120" rx="10"/>
+      <text x="726" y="220" class="t">Not on the list</text>
+      <text x="726" y="244" class="b">the 50-line limit</text>
+      <text x="726" y="264" class="b">decides, so a small</text>
+      <text x="726" y="284" class="b">change can be fast</text>
+      <circle class="badge" cx="960" cy="212" r="12"/><text class="badge-n" x="960" y="216.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M290,165 H361" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M635,150 H672 V80 H706" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M635,180 H672 V250 H706" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>changed by this PR</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>works as before</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Since <a href="https://github.com/alexhu98/thunar/pull/213">PR #213</a>, a small PR can take a fast lane with fewer steps, unless it touches a risky file. The script <code>lane.sh</code> has a list of those files. The rule said that any file that copies, moves, deletes or renames your files “or decides which” is risky. The list is narrower than that, and CI’s review of PR #213 pointed it out (finding R7).</p>
+  <div class="note" data-k="note">The list stays as it is on purpose, so only the words change. A longer list would put small fixes like PR #195 in the full lane, and issue #210 wants that one in the fast lane.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>The rule’s wording.</b> <code>CLAUDE.md</code> and the script’s comment no longer say “or decides which”. Both now point to the list. The agent reads the rule, and the script applies the list.</li>
+    <li data-k="2"><b>The script’s list.</b> <code>FILE_OPS</code> in <code>lane.sh</code> holds the names of the guarded files. It is unchanged.</li>
+    <li data-k="3"><b>On the list.</b> The PR is in the full lane, with the local review and a page like this one, even if only one line changes.</li>
+    <li data-k="4"><b>Not on the list.</b> <code>thunar-standard-view.c</code>, <code>thunar-tree-view.c</code>, <code>thunar-dbus-service.c</code>, <code>thunar-properties-dialog.c</code> and the bulk-rename dialog and its model start file operations too, but aren’t on the list. A change to them of at most 50 lines is in the fast lane, unless something else in the PR needs the full one. CI still reviews it and runs every test.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="words">
+  <h3 class="sec">The new words in <code>CLAUDE.md</code></h3>
+<pre data-k="diff">Whatever its size, it is in the full lane when it changes …
+  before:  a file that copies, moves, deletes or renames the user’s files
+           or decides which (the list is in the script)
+<span class="add">  after:   a file on lane.sh’s list of the code that copies, moves, deletes
+           or renames the user’s files (FILE_OPS)</span></pre>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">CLAUDE.md                            # “Lanes”, second bullet: the list decides
+.github/scripts/lane.sh              # the same in its top comment, with a too-long line rewrapped
+explainers/
+├── 214-lane-wording.html            # this page
+└── 214-lane-wording.narration.json  # its narration</pre>
+  <div class="note" data-k="self">This PR is tiny, but it is in the full lane itself, because it changes a file in <code>.github/</code>. That is why it has this page. To undo it, revert the PR: only the old wording comes back.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The session that built this PR ran the checks below in its cloud container, on the commit with the change, <code>3ddf454</code>. CI hadn’t run yet when this page was written.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Checked against 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Issue #214</h3><p>It says which words to change, and to leave the list, its test and the page of #210 alone.</p></div>
+    <div class="card" data-k="r2"><h3>The list in <code>lane.sh</code></h3><p>It is what really decides, so the new wording follows it.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The old words are gone</td><td><code>git grep "or decides which"</code>, outside <code>explainers/</code>. The page of #210 still has them, as the issue asks</td><td class="ok">no match</td></tr>
+    <tr data-k="c2"><td>The lanes work as before</td><td><code>verify/210.sh</code>, the test of the lanes, which this PR doesn’t change</td><td class="ok">passed in 3 s</td></tr>
+    <tr data-k="c3"><td>The script still parses</td><td><code>bash -n .github/scripts/lane.sh</code></td><td class="ok">no error</td></tr>
+    <tr data-k="c4"><td>This PR’s own lane</td><td><code>.github/scripts/lane.sh</code> on this branch</td><td class="ok">full: it changes<br><code>lane.sh</code></td></tr>
+    <tr data-k="c5"><td>Thunar builds, installs and starts</td><td><code>dpkg-buildpackage</code>, then the smoke test in <code>verify-proof.sh</code> with the built packages installed</td><td class="ok">built; smoke test<br>passed in 12 s</td></tr>
+    <tr data-k="c6"><td>A test for this change</td><td>There is no <code>verify/214.sh</code>. Only wording changes, so CI can’t make a test fail without the fix. No screenshot shows the change either</td><td class="no">none</td></tr>
+    <tr data-k="c7"><td>The other tests in <code>verify/</code></td><td>Not run in the session. CI runs them on the push</td><td class="no">not run</td></tr>
+    <tr data-k="c8"><td>CI’s build, tests and review</td><td>They start with the first push. The comments on the PR have the results</td><td class="open">not run yet</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a local review at level <code>high</code> read the whole change and reported 0 findings. CI’s own review comes after the push, in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/215">the PR</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <p data-k="a1">Nothing. The script decides as before, so there is no new behaviour to watch for.</p>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/215">PR #215</a> → “Files changed”</li>
+    <li data-k="l2">Why the words change and the list doesn’t: <a href="https://github.com/alexhu98/thunar/issues/214">issue #214</a></li>
+    <li data-k="l3">How the lanes work: <a href="https://github.com/alexhu98/thunar/pull/213">PR #213</a>, whose explainer comment shows its page</li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: nothing planned</h2>
+  <p class="intro" data-k="intro">No open issue builds on this PR. It is itself the follow-up that PR #213 left for finding R7.</p>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="lane"><dt>Lane</dt><dd>The set of steps a PR goes through before it merges: fast or full.</dd></div>
+    <div data-k="ci"><dt>CI</dt><dd>The automatic checks GitHub runs on every push: build, tests, code review and this page.</dd></div>
+    <div data-k="guarded"><dt>Guarded file</dt><dd>A file on the script’s list. Changing it always puts a PR in the full lane.</dd></div>
+    <div data-k="fileops"><dt>FILE_OPS</dt><dd>The name of that list in <code>lane.sh</code>, short for “file operations”.</dd></div>
+    <div data-k="local"><dt>Local review</dt><dd>The code review in the agent’s own session, before CI sees the work.</dd></div>
+    <div data-k="finding"><dt>Finding</dt><dd>One problem that a code review reports. R7 is the seventh one that CI gave PR #213.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The simplest test: Thunar opens and is still running 10 seconds later.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
