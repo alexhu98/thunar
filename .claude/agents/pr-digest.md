@@ -66,17 +66,19 @@ variable, which can make a command wait for a permission nobody is there to give
 2. **Checks.** `pull_request_read get_check_runs` for the head: build, verify, explainer, review, review-report
    and summary, each as pass, fail, running, skipped or missing. A job that concluded `skipped` is `skipped`, never
    pass. review-report runs when the review left a fix to push, or when the review job's own report step didn't
-   write the review comment; otherwise review-report is `skipped`, which the merge rule allows. For build, verify and explainer, also `actions_list list_workflow_jobs` on the build run (its ID is in the
-   check run's `details_url`) and say whether each ran its steps or skipped them all. Build and verify have a third
-   state, `No code changed`: the job and its `No code changed` step both concluded `success`, and its other steps
-   were skipped.
+   write the review comment; otherwise review-report is `skipped`, which the merge rule allows. The tests run in four `verify-tests (n)` jobs, whose results verify merges: verify fails when one of them
+   failed, was cancelled or sent no results, so report verify only. While one is queued or running, verify has no
+   check run yet: report it as running, not missing. For build, verify and explainer, also `actions_list list_workflow_jobs` on the build run (its ID is in the
+   check run's `details_url`) and say whether each ran its steps or skipped them all. Build and verify have two more
+   states, in which the job and one step concluded `success` and its other steps were skipped: `No code changed`,
+   and `reused <sha>`, from a step named `Tests reused from <sha>`: every test passed on that earlier head and no
+   code changed since, on `main` either.
 3. **CI's comments.** `pull_request_read get_comments`, `perPage: 10`, every page. With those tools, a result too
    large to show is saved to a file; `Read` it, with `allow_large` when it is one long line. CI's four comments are by `github-actions[bot]` and start with
    `<!-- pr-proof:summary -->`, `review`, `verify` or `explainer`. Parse the hidden markers, not the tables:
    - `<!-- pr-proof:status {"sha":…,"state":…,"text":…} -->` in the review, verify and explainer comments: that
-     check's state, its text and the SHA it covers. A status whose `sha` isn't the head is stale; say so.
-     The verify status also has `full`: true when verify ran all tests (its text says `all <M> tests`), false
-     when it ran only the smoke test and the PR's own tests (`<N> of <M> tests (partial)`) or its text says `tests run unknown`.
+     check's state, its text and the SHA it covers. A status whose `sha` isn't the head is stale; say so. The verify
+     status isn't stale when its `sha` is the one build and verify reused.
    - `<!-- review:state {...} -->` in the review comment: `sha` (the last head a review ran on), `reason`, and
      `findings`, each with `id`, `sha` (the head it was found on), `severity`, `verdict`, `status`, `file`, `line`, `summary`, `detail`, `commit`.
      Closed findings from earlier reviews keep at most 80 characters of `summary` and `detail`.
@@ -100,7 +102,8 @@ variable, which can make a command wait for a permission nobody is there to give
    finding that step 7 settles only by a stated reason, look for its ID and that reason in the PR's commit
    messages, the only place this counts.
 5. **The screenshot audit.** The latest comment holding `<!-- visual-verify <sha> -->` and a `VERDICT:` line, by
-   the owner, a collaborator or `claude[bot]`. Report its verdict and SHA, and whether that SHA is the head. On a
+   the owner, a collaborator or `claude[bot]`. Report its verdict and SHA, and whether that SHA is the head. When
+   build and verify show `reused <sha>`, the latest verdict for that SHA is the head's: mark it `reused`. On a
    FAIL, also report each shot that isn't OK with the issue the comment names for it, or `no issue`. With
    none for the head, and build and verify both `No code changed` for it, print the `not needed` form instead.
 6. **The owner's comments.** Comments by `alexhu98` (issue comments and `get_review_comments` threads) that don't
@@ -126,8 +129,8 @@ Return exactly this, plus the `detail` lines when asked for, and nothing else: n
 ```
 PR #<n> <title> (<open|merged|closed>)
 head <sha12> · base main <sha12> · mergeable <state> · main moved since CI: yes|no|n/a (yes when unknown)
-checks: build <s> · verify <s> · explainer <s> · review <s> · review-report <s> · summary <s> (steps: build <ran|No code changed|skipped> · verify <ran|No code changed|skipped> · explainer <ran|skipped>)
-verify scope: all <M> tests | <N> of <M> tests (partial) | tests run unknown for <sha12> (head|not head) (or "n/a" when verify ran No code changed)
+checks: build <s> · verify <s> · explainer <s> · review <s> · review-report <s> · summary <s> (steps: build <ran|No code changed|reused <sha>|skipped> · verify <ran|No code changed|reused <sha>|skipped> · explainer <ran|skipped>)
+verify: <its status text, such as "55 of 55 passed"> for <sha12> (head|reused|not head) (or "n/a" when verify ran No code changed)
 review: last ran on <sha12> · head <reviewed|skipped: reason>
 findings: <total> total · highest <Rn> · fixed <IDs> · resolved <IDs> · accepted <IDs> · unconfirmed <IDs, each with any mark> · open <IDs>
 new since <since or "the last review">:
@@ -135,7 +138,7 @@ new since <since or "the last review">:
 open, but the table lets the agent accept it (`low`, or `medium` and not CONFIRMED): <IDs, or "none">
 not settled, besides those: <IDs, each with its status and any mark, or "none">
 Review-accept trailers: <commit12>: <IDs> … (or "none"; flag any range)
-visual-verify: <VERDICT> for <sha12> (head|not head) (on a FAIL, each failing shot: #<issue> or no issue) (or "not needed: build and verify ran No code changed", else "none")
+visual-verify: <VERDICT> for <sha12> (head|reused|not head) (on a FAIL, each failing shot: #<issue> or no issue) (or "not needed: build and verify ran No code changed", else "none")
 owner comments unanswered: <n> — <link or one-line quote each> (or "none")
 merge rule: holds | fails: <each condition that fails, one line>
 ```

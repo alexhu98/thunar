@@ -11,9 +11,10 @@ verify-shots.py build OUT
 verify-shots.py manifest OUT
     Prints the manifest with each file named as on the shots branch; a file whose upload failed ($OUT/urls.tsv) is -.
 verify-shots.py comment OUT
-    Prints the verify comment's body (the scope, the results, the key result, the shots table, then every other
-    numbered shot, and one line for the other tests that passed) from $OUT/numbered.json, $OUT/results.tsv, $OUT/scope,
-    the logs and $OUT/urls.tsv ("<local file><tab><url or ->", plus "verify-shots.tsv<tab>-" when verify.tsv was lost). Env: HEAD_SHA, HEAD_REF, RUN_URL, PR.
+    Prints the verify comment's body (the results, the key result, the shots table, then every other numbered shot,
+    and one line for the other tests that passed) from $OUT/numbered.json, $OUT/results.tsv, $OUT/stopped, the logs and
+    $OUT/urls.tsv ("<local file><tab><url or ->", plus "verify-shots.tsv<tab>-" when verify.tsv was lost). When everything
+    passed, its status holds $CODE_KEY as key. Env: HEAD_SHA, HEAD_REF, RUN_URL, PR, CODE_KEY.
 verify-shots.py status SHA STATE TEXT
     Prints the <!-- pr-proof:status {...} --> marker of a comment with that head, state and text.
 """
@@ -75,16 +76,6 @@ def own(out):
 def shown(out):
     mine = own(out)
     return [r for r in tests(out) if mine is None or r[0] in mine or r[1] != 'pass']
-
-
-def scope(out):
-    path = os.path.join(out, 'scope')
-    words = open(path).read().split() if os.path.exists(path) else []
-    if words[:1] == ['partial'] and len(words) == 3:
-        return f'{words[1]} of {words[2]} tests (partial)', False
-    if words[:1] == ['all'] and len(words) == 2:
-        return f'all {words[1]} tests', True
-    return 'tests run unknown', False
 
 
 def number(out):
@@ -247,28 +238,25 @@ def comment(out):
     lines = []
     if not res:
         status = {'sha': sha, 'state': 'fail', 'text': 'did not run', 'shots': False}
-        lines += ['### Verify: did not run', '', f'The job stopped before the tests, as of `{sha[:12]}`. See [the run]({run_url}).']
+        lines += ['### Verify: did not run', '', f'The job stopped before it had any results, as of `{sha[:12]}`. See [the run]({run_url}).']
         return status, lines
     total = len(res)
     passed = sum(1 for r in res if r[1] == 'pass')
     complete = os.path.exists(os.path.join(out, 'complete'))
-    scope_text, full = scope(out)
     head = f'{passed} of {total} passed' if complete else f'cut short, {passed} of {total} passed'
-    head += f'; {scope_text}'
     unnumbered = not os.path.exists(numbered)
     ok = complete and passed == total and not lost and not unnumbered and not manifest_lost
     text = head + (f'; {len(lost)} image(s) missing' if lost else '') + ('; verify.tsv missing' if manifest_lost else '')
-    status = {'sha': sha, 'state': 'pass' if ok else 'fail', 'text': text, 'full': full,
+    status = {'sha': sha, 'state': 'pass' if ok else 'fail', 'text': text,
               'shots': any(e['image'] and u.get(e['image'], '-') != '-' for e in entries)}
+    if ok and os.environ.get('CODE_KEY'):
+        status['key'] = os.environ['CODE_KEY']
     theme = open(os.path.join(out, 'theme')).read().strip() if os.path.exists(os.path.join(out, 'theme')) else 'default'
     lines += [f'### Verify: {head}', '']
-    if scope_text.endswith('(partial)'):
-        lines += ["Only the smoke test and the PR's own tests ran. A head commit with the trailer `Verify: full` runs "
-                  'all of them, as the merge needs.', '']
-    elif not full:
-        lines += ['The run did not record which tests it ran, so it does not count as a run of all of them.', '']
     if not complete:
-        lines += ['The run step stopped before it finished, so the tests it had not finished are marked cut short.', '']
+        path = os.path.join(out, 'stopped')
+        stopped = [ln.strip() for ln in open(path, encoding='utf-8') if ln.strip()] if os.path.exists(path) else []
+        lines += [' '.join(stopped + ['The tests without a result are marked not run or cut short, and verify fails.']), '']
     if unnumbered:
         status['text'] += '; the shots could not be numbered'
         lines += ["The shots could not be numbered, so none were published; see the run's `verify` artifact.", '']
