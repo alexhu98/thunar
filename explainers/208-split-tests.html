@@ -320,7 +320,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">The first table ran in the cloud container of the session that built this PR, before the first push, except for six summary states added after CI’s reviews. “What CI showed” comes from two CI runs on this PR, with four real runners.</p>
+  <p class="intro" data-k="intro">The first table ran in the cloud container of the session that built this PR, before the first push, except for six summary states added after CI’s reviews. “What CI showed” comes from three CI runs on this PR, with four real runners.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Compared with 3 references</h3>
@@ -370,7 +370,8 @@ explainers/
     <tr data-k="k3"><td>No test got lost</td><td>The same run’s merged list against the one of the last run on a single runner</td><td class="ok">56 of 56 passed: the<br>same tests plus 208</td></tr>
     <tr data-k="k4"><td>A failing test on one runner makes verify fail</td><td>Run <a href="https://github.com/alexhu98/thunar/actions/runs/51744079739">51744079739</a> had two faults on purpose, both undone in the next push. The first: test 196 was made to fail on runner 1</td><td class="ok">verify failed; it showed<br>the end of 196’s log<br>and its 3 pairs</td></tr>
     <tr data-k="k5"><td>A runner without results makes verify fail</td><td>The second fault, in the same run: runner 3’s results were left out. The comment said “Runner 3 of 4 sent no results”</td><td class="ok">cut short, 41 of 56<br>passed; its 14 tests<br>marked not run</td></tr>
-    <tr data-k="k6"><td>A push that changes only this page reuses the pass</td><td>The push that adds this update changes only the page and comes after a full pass. Its whole CI run should end within 2 minutes</td><td class="open">shown by the next push</td></tr>
+    <tr data-k="k7"><td>A push that changes only this page, with no finished pass before it, runs every test</td><td>Run <a href="https://github.com/alexhu98/thunar/actions/runs/51746013404">51746013404</a>. The run of the push before it was still going, so there was no pass to reuse</td><td class="ok">56 of 56 passed</td></tr>
+    <tr data-k="k6"><td>A push that changes only this page reuses a finished pass</td><td>The push that adds this update is the first one like that after a full pass. Its whole CI run should end within 2 minutes</td><td class="open">shown by the next push</td></tr>
   </table>
   </div>
   </section>
