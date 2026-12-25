@@ -79,9 +79,11 @@ variable, which can make a command wait for a permission nobody is there to give
    - `<!-- pr-proof:status {"sha":…,"state":…,"text":…} -->` in the review, verify and explainer comments: that
      check's state, its text and the SHA it covers. A status whose `sha` isn't the head is stale; say so. The verify
      status isn't stale when its `sha` is the one build and verify reused.
-   - `<!-- review:state {...} -->` in the review comment: `sha` (the last head a review ran on), `reason`, and
-     `findings`, each with `id`, `sha` (the head it was found on), `severity`, `verdict`, `status`, `file`, `line`, `summary`, `detail`, `commit`.
-     Closed findings from earlier reviews keep at most 80 characters of `summary` and `detail`.
+   - `<!-- review:state {...} -->` in the review comment: `sha` (the last head a review ran on), `rounds` (how many
+     reviews ran), `reason`, and `findings`, each with `id`, `sha` (the head it was found on), `round` (the review
+     that found it), `severity`, `verdict`, `status`, `file`, `line`, `summary`, `detail`, `commit`.
+     Closed findings from earlier reviews keep at most 80 characters of `summary` and `detail`, except `accepted` and
+     `listed` ones.
      CI writes each `>` inside the JSON as the six characters `\u003e`, which any JSON parser reads back. Findings whose text
      was cut to fit the comment keep only `id` and `status`; report them by ID. Apply step 7 to a trimmed one with what is
      left: its status, `Fixes` lines and owner comments need no severity. When step 7 needs its severity or verdict,
@@ -91,16 +93,17 @@ variable, which can make a command wait for a permission nobody is there to give
      the head. `state.sha` and `state.reason` only change when a review runs.
    A finding with `"new": true` appeared or changed status since the last review that ran; a skipped review
    doesn't clear it.
-   Statuses: `fixed`, `resolved` and `accepted` are closed. `suggested` and `not fixed` are open. `unconfirmed` is
-   a finding that wasn't CONFIRMED, stayed open through the next review and is no longer re-checked, whatever its
-   severity: CI won't record a later fix of it, and a `Review-accept` trailer no longer changes it. It is neither
-   open nor closed; it has its own list.
+   Statuses: `fixed`, `resolved`, `accepted` and `listed` are closed. `suggested` and `not fixed` are open. `listed`
+   is a `low` finding, or a `medium` one that isn't CONFIRMED: it doesn't block the merge, and CI never checks it
+   again, so CI won't record a later fix of it, and a `Review-accept` trailer doesn't change it. The caller's final
+   report has to name every one that is still there, so give all of them. On a PR reviewed before `listed` existed,
+   `unconfirmed` is a finding that wasn't CONFIRMED and was dropped: count it as `listed`, or a `high` one as open.
 4. **Commits.** `pull_request_read get_commits`: each commit's `Review-accept:` trailer and the IDs it names, one
    by one. A range such as `R30-R36` closes only R30 and R36: flag it. Each commit message's `Fixes R4, R6` line,
    and with `get_commit` whether that commit changes each named finding's file. When the review skipped the head,
-   check with `get_commit` whether the head changes only `explainers/`. For an `accepted` or `unconfirmed`
-   finding that step 7 settles only by a stated reason, look for its ID and that reason in the PR's commit
-   messages, the only place this counts.
+   check with `get_commit` whether the head changes only `explainers/`. For an `accepted` finding that step 7
+   settles only by a stated reason, look for its ID and that reason in the PR's commit messages, the only place
+   this counts.
 5. **The screenshot audit.** The latest comment holding `<!-- visual-verify <sha> -->` and a `VERDICT:` line, by
    the owner, a collaborator or `claude[bot]`. Report its verdict and SHA, and whether that SHA is the head. When
    build and verify show `reused <sha>`, the latest verdict for that SHA is the head's: mark it `reused`. On a
@@ -112,13 +115,13 @@ variable, which can make a command wait for a permission nobody is there to give
    thread isn't resolved. Note any owner comment that accepts or decides on a finding ID.
 7. **The merge rule.** Read the merge rule, "Choices and stops" and the CI review section in `CLAUDE.md` and check
    each condition against what you found. Under those rules a finding is settled when it is:
-   - `fixed` or `resolved`;
-   - `accepted` or `unconfirmed`, when it is `low` (CONFIRMED or not) or it is `medium` and not CONFIRMED;
-   - `unconfirmed` otherwise, when a later commit's `Fixes` line names it (mark it `other file` when that commit
-     doesn't change the finding's file, for the caller to check);
-   - `accepted` or `unconfirmed` otherwise, when an owner comment decided it, or when a commit's message names
-     it and says that `main` already has the problem or gives the evidence that disproves it (mark it
-     `accepted: on main` or `accepted: disproved`, for the caller to check).
+   - `fixed`, `resolved` or `listed`;
+   - `accepted`, when it is `low` (CONFIRMED or not) or it is `medium` and not CONFIRMED;
+   - `accepted`, when it is `medium` and CONFIRMED and its `round` is 2 or more (mark it `accepted: round <n>`, for the
+     caller to check that it can't crash or lose data and isn't a security problem);
+   - `accepted` otherwise, when an owner comment decided it, or when a commit's message names it and says that `main`
+     already has the problem or gives the evidence that disproves it (mark it `accepted: on main` or
+     `accepted: disproved`, for the caller to check).
    List every finding that isn't settled. This line is your judgement; the caller checks the gate again before
    merging.
 
@@ -131,11 +134,13 @@ PR #<n> <title> (<open|merged|closed>)
 head <sha12> · base main <sha12> · mergeable <state> · main moved since CI: yes|no|n/a (yes when unknown)
 checks: build <s> · verify <s> · explainer <s> · review <s> · review-report <s> · summary <s> (steps: build <ran|No code changed|reused <sha>|skipped> · verify <ran|No code changed|reused <sha>|skipped> · explainer <ran|skipped>)
 verify: <its status text, such as "55 of 55 passed"> for <sha12> (head|reused|not head) (or "n/a" when verify ran No code changed)
-review: last ran on <sha12> · head <reviewed|skipped: reason>
-findings: <total> total · highest <Rn> · fixed <IDs> · resolved <IDs> · accepted <IDs> · unconfirmed <IDs, each with any mark> · open <IDs>
+review: <n> rounds · last ran on <sha12> · head <reviewed|skipped: reason>
+findings: <total> total · highest <Rn> · fixed <IDs> · resolved <IDs> · accepted <IDs, each with any mark> · listed <IDs> · open <IDs>
 new since <since or "the last review">:
   <Rn> <severity> <verdict> <file>:<line> <status> <summary, one line>
-open, but the table lets the agent accept it (`low`, or `medium` and not CONFIRMED): <IDs, or "none">
+listed, each an S entry in the final report unless fixed (all of them, whatever `since` is, or "none"):
+  <Rn> <severity> <verdict> <file>:<line> <summary, one line> — <its fix, from detail> (or: fixed by <commit12>, other file when that commit doesn't change its file)
+open, but the table lets the agent accept it (CONFIRMED `medium` found in round 2 or later, unless it can crash, lose data or is a security problem): <IDs, or "none">
 not settled, besides those: <IDs, each with its status and any mark, or "none">
 Review-accept trailers: <commit12>: <IDs> … (or "none"; flag any range)
 visual-verify: <VERDICT> for <sha12> (head|reused|not head) (on a FAIL, each failing shot: #<issue> or no issue) (or "not needed: build and verify ran No code changed", else "none")
@@ -147,7 +152,8 @@ Write ID lists compactly: `R1–R29` for a consecutive run, with an en dash, `no
 are for reading only; a `Review-accept` trailer lists each ID. Without
 `since`, list the findings with `"new": true`; with it, the findings numbered above it plus those up to it with
 `"new": true`. When `last_head` isn't the head, say on the head line how many commits came after it. The ID lists
-cover every finding, so one you don't list on its own line is still counted. Keep the digest near 20 lines; when
-the new findings alone run past that, keep them all and cut nothing else.
+cover every finding, so one you don't list on its own line is still counted. A `listed` finding goes only in the
+`listed` lines, not under `new since`, and one that a commit's `Fixes` line names is marked `fixed by`. Keep the
+digest near 20 lines; when the new and listed findings alone run past that, keep them all and cut nothing else.
 
 A comment, marker or check you couldn't read is reported as `missing`, never as pass.

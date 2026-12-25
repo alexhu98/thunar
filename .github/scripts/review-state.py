@@ -2,15 +2,16 @@
 """The review state kept in the code review PR comment, for review-proof.sh.
 
 review-state.py decide STATE IN OUT SHA COMMIT MINUTES RUN_URL RESULT
-    Merges this run's findings ($IN/findings.json), unless RESULT is failure, into the saved state, closes the open findings named in
-    $OUT/accepted.txt by a Review-accept trailer on a commit after the one they were found in, and writes $OUT/state-new.json and
-    $OUT/suggestions.json (the inline suggested changes, each tagged with its finding id).
+    Merges this run's findings ($IN/findings.json), unless RESULT is failure, into the saved state with the round they were found
+    in, closes the open findings named in $OUT/accepted.txt by a Review-accept trailer on a commit after the one they were found in,
+    and writes $OUT/state-new.json and $OUT/suggestions.json (the inline suggested changes, each tagged with its finding id).
+    A low finding, or a medium one that isn't CONFIRMED, is closed as listed: it needs no trailer and is never checked again.
 review-state.py open STATE OUT
-    Writes the confirmed findings still open to $OUT/open.json and the accepted ones to $OUT/accepted.json.
+    Writes the findings still open to $OUT/open.json and the accepted and listed ones to $OUT/settled.json.
 review-state.py render OUT REPO SHA RESULT NOTE [FAILED_ID...]
     Marks the findings whose suggestion couldn't be posted, writes the review comment to $OUT/section.md (this
-    review's findings, then every finding the PR has had; closed ones from earlier reviews keep only 80 characters of
-    their text and reason) and prints how many confirmed medium or high findings are unresolved.
+    review's findings, then every finding the PR has had; closed ones from earlier reviews, except accepted and listed
+    ones, keep only 80 characters of their text and reason) and prints how many confirmed medium or high findings are unresolved.
 """
 import json
 import os
@@ -22,7 +23,7 @@ from importlib import import_module
 OPEN = ('suggested', 'not fixed')
 KEEP = 400
 LIMIT = 60000
-CLOSED = ('id', 'sha', 'file', 'line', 'severity', 'verdict', 'summary', 'status', 'detail', 'commit')
+CLOSED = ('id', 'sha', 'round', 'file', 'line', 'severity', 'verdict', 'summary', 'status', 'detail', 'commit')
 
 
 def cap(s, n=KEEP):
@@ -67,16 +68,16 @@ def short(f, n):
     return g
 
 
-def unresolved(f):
-    return f['status'] in OPEN and f['verdict'] == 'CONFIRMED'
+def blocks(f):
+    return f.get('severity') == 'high' or f.get('severity') == 'medium' and f.get('verdict') == 'CONFIRMED'
 
 
 def open_findings(state_p, out):
     findings = load(state_p, {}).get('findings', [])
     acc = acceptances(out)
-    taken = [f for f in findings if f['status'] == 'accepted' or f['status'] in OPEN and accepts(f, acc)]
-    json.dump([f for f in findings if unresolved(f) and f not in taken], open(os.path.join(out, 'open.json'), 'w'))
-    json.dump(taken, open(os.path.join(out, 'accepted.json'), 'w'))
+    settled = [f for f in findings if f['status'] in ('accepted', 'listed') or f['status'] in OPEN and (not blocks(f) or accepts(f, acc))]
+    json.dump([f for f in findings if f['status'] in OPEN and f not in settled], open(os.path.join(out, 'open.json'), 'w'))
+    json.dump(settled, open(os.path.join(out, 'settled.json'), 'w'))
 
 
 def suggestion(fid, r, hs):
@@ -105,9 +106,13 @@ def decide(state_p, inp, out, sha, commit, mins, run_url, result):
     for f in findings:
         if result != 'failure' and not plan.get('skip'):
             f.pop('new', None)
+        if f['status'] == 'unconfirmed':
+            f['status'] = 'not fixed'
         if f['status'] in OPEN and accepts(f, acc):
             f['status'], f['new'] = 'accepted', True
             f['detail'] = 'accepted by a Review-accept trailer'
+        elif f['status'] in OPEN and not blocks(f):
+            f['status'] = 'listed'
     hs = list(hunks(out))
     comments = []
     if res is not None and not plan.get('skip') and state.get('sha') != sha:
@@ -133,29 +138,29 @@ def decide(state_p, inp, out, sha, commit, mins, run_url, result):
                 f['detail'] = f"resolved by {sha[:12]}" + (f": {cap(p['note'])}" if p.get('note') else '')
             elif p.get('note'):
                 f['detail'] = f"still open at {sha[:12]}: {cap(p['note'])}"
-        for f in findings:
-            if f['status'] in OPEN and f['verdict'] != 'CONFIRMED' and not f.get('new'):
-                f['status'] = 'unconfirmed'
         n = state.get('next', 1)
         for i, r in enumerate(res['findings']):
             fid = f'R{n}'
             n += 1
-            f = {'id': fid, 'sha': sha, 'file': r['file'], 'line': r['line'], 'severity': r['severity'],
+            f = {'id': fid, 'sha': sha, 'round': plan['round'], 'file': r['file'], 'line': r['line'], 'severity': r['severity'],
                  'summary': cap(r['summary'], 300), 'verdict': r['verdict'], 'new': True}
+            c = suggestion(fid, r, hs)
             if commit and i in done:
                 f['status'], f['commit'] = 'fixed', commit
-            elif c := suggestion(fid, r, hs):
+            elif c and blocks(f):
                 f['status'] = 'suggested'
                 comments.append(c)
             else:
-                f['status'] = 'not fixed'
-                f['detail'] = cap(r['reason']) if r.get('reason') else (
+                f['status'] = 'not fixed' if blocks(f) else 'listed'
+                if c:
+                    comments.append(c)
+                f['detail'] = cap(r['reason']) if r.get('reason') else 'suggested change on the PR' if c else (
                     "fixed in the review, but the fix wasn't pushed" if r.get('fixed') else
                     'not on a line this PR changes' if 'suggestion' in r else 'no suggestion given')
             findings.append(f)
-        state.update(next=n, sha=sha, mode=plan['mode'], level=plan['level'], model=plan['model'],
+        state.update(next=n, rounds=plan['round'], sha=sha, mode=plan['mode'], level=plan['level'], model=plan['model'],
                      reason=plan['reason'], minutes=int(mins) if mins else None, run=run_url)
-    state['findings'] = [f if f['status'] in OPEN + ('accepted', 'unconfirmed') or f.get('new') else short(f, 80) for f in findings]
+    state['findings'] = [f if f['status'] in OPEN + ('accepted', 'listed') or f.get('new') else short(f, 80) for f in findings]
     json.dump(state, open(os.path.join(out, 'state-new.json'), 'w'))
     json.dump({'commit_id': sha, 'event': 'COMMENT',
                'body': f'CI code review of {sha[:12]}: {len(comments)} suggested change(s).', 'comments': comments},
@@ -175,8 +180,6 @@ def detail(f, repo):
         return f"[{f['commit'][:12]}](https://github.com/{repo}/commit/{f['commit']})"
     if f['status'] == 'suggested':
         return 'suggested change on the PR'
-    if f['status'] == 'unconfirmed' and not f.get('detail'):
-        return 'never confirmed, so no longer re-checked'
     return cell(cap(f.get('detail', ''), 160))
 
 
@@ -197,7 +200,9 @@ def render(out, repo, sha, result, note, failed):
     for f in findings:
         if f['id'] in failed and f['status'] == 'suggested':
             f['status'], f['detail'] = 'not fixed', "its suggested change couldn't be posted"
-    open_ = [f for f in findings if unresolved(f) and f.get('severity') != 'low']
+        elif f['id'] in failed and f.get('detail') == 'suggested change on the PR':
+            f['detail'] = "its suggested change couldn't be posted"
+    open_ = [f for f in findings if f['status'] in OPEN and f['verdict'] == 'CONFIRMED' and f['severity'] != 'low']
     if result == 'failure':
         status = {'sha': sha, 'state': 'fail', 'text': 'the review did not finish'}
     elif open_:
@@ -207,21 +212,22 @@ def render(out, repo, sha, result, note, failed):
     else:
         status = {'sha': sha, 'state': 'pass', 'text': 'no confirmed medium or high findings unresolved'}
     ids = {f['id'] for f in findings if f['status'] in OPEN or f.get('new')}
+    keep = ids | {f['id'] for f in findings if f['status'] in ('accepted', 'listed')}
     rows = len(findings)
     text = body(state, status, ids, open_, repo, note, rows)
     for step in (120, 60, 0, 'ids', 'rows', 'open'):
         if len(text) < LIMIT:
             break
         if step == 'ids':
-            state['findings'] = [f if f['id'] in ids else {'id': f['id'], 'status': f['status']} for f in state['findings']]
+            state['findings'] = [f if f['id'] in keep else {'id': f['id'], 'status': f['status']} for f in state['findings']]
         elif step == 'rows':
             while rows and len(body(state, status, ids, open_, repo, note, rows)) >= LIMIT:
                 rows //= 2
         elif step == 'open':
-            state['findings'] = [short(f, 80) | {k: f[k] for k in f if k not in CLOSED} if f['id'] in ids else f
+            state['findings'] = [short(f, 80) | {k: f[k] for k in f if k not in CLOSED} if f['id'] in keep else f
                                  for f in state['findings']]
         else:
-            state['findings'] = [f if f['id'] in ids else short(f, step) for f in state['findings']]
+            state['findings'] = [f if f['id'] in keep else short(f, step) for f in state['findings']]
         text = body(state, status, ids, open_, repo, note, rows)
     open(os.path.join(out, 'section.md'), 'w').write(text)
     print(len(open_))
@@ -235,7 +241,8 @@ def body(state, status, ids, open_, repo, note, rows):
              '### Code review', '']
     if state.get('sha'):
         model = {'claude-opus-5-5': 'Opus 5.5'}.get(state['model'], state['model'])
-        lines.append(f"Last reviewed `{state['sha'][:12]}`: {cell(state['reason'])}. Mode: {state['mode']}. "
+        lines.append(f"Last reviewed `{state['sha'][:12]}`"
+                     + (f" in round {state['rounds']}" if state.get('rounds') else '') + f": {cell(state['reason'])}. Mode: {state['mode']}. "
                      f"{model} at `{state['level']}`."
                      + (f" Review job: {state['minutes']} min." if state.get('minutes') else '')
                      + (f" [Run]({state['run']})" if state.get('run') else ''))

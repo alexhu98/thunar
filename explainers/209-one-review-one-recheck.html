@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #212 Review rounds</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #212: One review, one re-check, and fixes only for what blocks a merge</h1>
+  <p class="lead" data-k="lead">Branch <code>209-one-review-one-recheck</code> → <code>main</code>, closes #209. CI’s code review now changes code only for problems that would block the merge. The smaller ones no longer start another round. You see them in the final report instead.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: #210</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">New rules for the code review that CI, the automatic checks on GitHub, runs on every PR: what it fixes, what it only lists, and how much it looks at each time. Thunar itself doesn’t change.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="Round 1 reviews the whole PR and sorts its findings: CI fixes the ones that block the merge and lists the rest; round 2 is the re-check, and later rounds report only high findings; after the last review the session updates this page once and lists every unfixed finding in the final report">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--accent)">① The first review of a PR</text>
+    <g data-k="1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">Round 1</text>
+      <text x="36" y="114" class="b">CI reviews the whole</text>
+      <text x="36" y="134" class="b">PR, and tries to</text>
+      <text x="36" y="154" class="b">confirm each finding</text>
+      <circle class="badge" cx="210" cy="82" r="12"/><text class="badge-n" x="210" y="86.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Does it block?</text>
+      <text x="286" y="114" class="b">high does, and so</text>
+      <text x="286" y="134" class="b">does medium, once it</text>
+      <text x="286" y="154" class="b">is confirmed</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-pr" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">Yes: CI fixes it</text>
+      <text x="536" y="114" class="b">if it is confirmed;</text>
+      <text x="536" y="134" class="b">all the fixes go into</text>
+      <text x="536" y="154" class="b">one commit</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-merge" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">No: it’s listed</text>
+      <text x="786" y="114" class="b">settled at once: no</text>
+      <text x="786" y="134" class="b">commit, no new CI run,</text>
+      <text x="786" y="154" class="b">no second check</text>
+      <circle class="badge" cx="960" cy="82" r="12"/><text class="badge-n" x="960" y="86.5" text-anchor="middle">4</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M375,180 V206 H875 V184" marker-end="url(#ah-flow)"/>
+    <text class="lane" x="20" y="244" style="fill:var(--accent)">② Later pushes that change code</text>
+    <g data-k="5">
+      <rect class="box-pr" x="20" y="260" width="210" height="120" rx="10"/>
+      <text x="36" y="290" class="t">Round 2</text>
+      <text x="36" y="314" class="b">the re-check: what is</text>
+      <text x="36" y="334" class="b">still open, and the</text>
+      <text x="36" y="354" class="b">new commits</text>
+      <circle class="badge" cx="210" cy="282" r="12"/><text class="badge-n" x="210" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-pr" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Round 3 and on</text>
+      <text x="286" y="314" class="b">what is still open; in</text>
+      <text x="286" y="334" class="b">new commits, only high</text>
+      <text x="286" y="354" class="b">findings</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">6</text>
+    </g>
+    <text class="lane" x="520" y="244">③ After the last review</text>
+    <g data-k="7">
+      <rect class="box-you" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">One page update</text>
+      <text x="536" y="314" class="b">this kind of page, in</text>
+      <text x="536" y="334" class="b">one push that repeats</text>
+      <text x="536" y="354" class="b">no test or review</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">7</text>
+    </g>
+    <g data-k="8">
+      <rect class="box-you" x="770" y="260" width="210" height="120" rx="10"/>
+      <text x="786" y="290" class="t">Final report</text>
+      <text x="786" y="314" class="b">names every finding</text>
+      <text x="786" y="334" class="b">that was not fixed,</text>
+      <text x="786" y="354" class="b">with a suggested fix</text>
+      <circle class="badge" cx="960" cy="282" r="12"/><text class="badge-n" x="960" y="286.5" text-anchor="middle">8</text>
+    </g>
+    <path class="arrow" d="M230,320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>CI’s review</span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>settled without another round</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>the agent’s session</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">On every push that changes code, CI has a second Claude review it. It used to fix every confirmed problem, however small, and each fix commit started a new CI run. Issue #209 counted the last 10 merged issues: CI pushed 13 fix commits, and 12 of them fixed only low findings. A fix could also bring the next finding. One PR went through 11 rounds, nearly all about wording.</p>
+  <div class="note" data-k="note">CI still looks for every problem in the whole PR once. What changes is what happens to the small ones: they are written down for you, not fixed in yet another round.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h" style="color:var(--accent)">① The first review of a PR</div>
+  <ol class="steps">
+    <li data-k="1"><b>Round 1.</b> CI’s <code>review</code> job reviews the whole PR, as before. For each finding, a separate agent then tries to prove it wrong. A finding that holds up is marked CONFIRMED.</li>
+    <li data-k="2"><b>Does it block?</b> A high finding blocks the merge, and so does a medium one that is confirmed. CI doesn’t fix a high one that isn’t confirmed. It stays open until the agent has read the code and settled it.</li>
+    <li data-k="3"><b>Yes: CI fixes it.</b> The fixes for confirmed medium and high findings come back as one commit, as before. If none of those was fixed, <code>review-proof.sh</code> throws away any other edit the reviewer made, so nothing is pushed.</li>
+    <li data-k="4"><b>No: it’s listed.</b> A low finding, or a medium one that isn’t confirmed, gets the new status <code>listed</code> in the review comment. It is settled, and CI never checks it again. If its fix is only a few lines, CI can still suggest it on the PR.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--accent)">② Later pushes that change code</div>
+  <ol class="steps" start="5" style="counter-reset: s 4">
+    <li data-k="5"><b>Round 2.</b> The next push that changes code gets the re-check: the findings still open, and the new commits. CI now fixes a new medium finding only if it can crash, lose data or is a security problem.</li>
+    <li data-k="6"><b>Round 3 and on.</b> CI checks what is still open and reports only high findings in the new commits. A medium one that can crash, lose data or is a security problem counts as high here.</li>
+  </ol>
+  <div class="lane-h">③ After the last review</div>
+  <ol class="steps" start="7" style="counter-reset: s 6">
+    <li data-k="7"><b>One page update.</b> This kind of page is written for the first push, because CI fails a PR without it. It is then updated once, not after each round. That push reuses the tests’ last pass (#208) and starts no review. If CI’s reviews led to no fix and no accepted finding, it isn’t needed.</li>
+    <li data-k="8"><b>Final report.</b> The agent’s report at the end names every finding that was left unfixed, each with its reason and a recommended fix. The <code>pr-digest</code> agent, which reads CI’s comments, now hands over all the listed ones.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">What happens to a finding</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Finding</th><th>Round 1</th><th>Round 2</th><th>Round 3 and on</th></tr>
+    <tr data-k="t1"><td>High, confirmed</td><td>CI fixes it</td><td>CI fixes it</td><td>CI fixes it</td></tr>
+    <tr data-k="t2"><td>High, not confirmed</td><td>Open until the agent settles it</td><td>The same</td><td>The same</td></tr>
+    <tr data-k="t3"><td>Medium, confirmed, and it can crash, lose data or is a security problem</td><td>CI fixes it</td><td>CI fixes it</td><td>Counts as high, so CI fixes it</td></tr>
+    <tr data-k="t4"><td>Any other medium one, confirmed</td><td>CI fixes it</td><td>The agent accepts it and proposes a follow-up</td><td>Not reported</td></tr>
+    <tr data-k="t5"><td>Medium, not confirmed, or low</td><td>Listed</td><td>Listed</td><td>Not reported, unless it’s a medium one that counts as high</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="low">The agent may still fix a small, real bug from the listed ones, but only in a push of code that is needed anyway.</div>
+  </section>
+
+  <section class="sub" id="rounds">
+  <h3 class="sec">What counts as a round</h3>
+  <div class="grid">
+    <div class="card" data-k="n1"><h3>No review, no round</h3><p>A push whose review is skipped doesn’t count, such as one that changes only this page.</p></div>
+    <div class="card" data-k="n2"><h3>Merging main</h3><p>If the PR’s own changes stay the same, the next review repeats the last round, even when <code>main</code> moved them to other line numbers. So does a review that the agent forces.</p></div>
+    <div class="card" data-k="n3"><h3>No limits</h3><p>A <code>Review:</code> line in the commit message lifts the limits of later rounds for its push. Merging an upstream Thunar release never has them.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="choices">
+  <h3 class="sec">Design choices, and the price</h3>
+  <ul class="tight">
+    <li data-k="h1"><b>A dangerous medium finding counts as high from round 3 on.</b> The issue asked for only high ones there, but also for crashes, data loss and security problems to be fixed in any round.</li>
+    <li data-k="h2"><b>Unfixed findings keep their text.</b> CI shortens the old, closed findings in its comment to save space. It shortens the listed and accepted ones last, since the final report needs them.</li>
+  </ul>
+  <div class="note warn" data-k="price">The price: some small, real problems will reach <code>main</code> and are only listed. A fix pushed after round 2 gets a lighter review, but still every test.</div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">.github/scripts/
+├── review-proof.sh         # counts the rounds, tells the reviewer what to fix, drops other edits
+└── review-state.py         # the listed status, and the round of each finding
+.claude/
+├── agents/pr-digest.md     # reads the rounds and hands over every listed finding
+└── skills/explainer/SKILL.md  # this page: written once, updated once
+CLAUDE.md                   # the same rules for the agent: Choices and stops, Explainers, CI review
+verify/209.sh               # new test: plays a reviewer’s answers through the scripts
+explainers/
+├── 209-one-review-one-recheck.html            # this page
+└── 209-one-review-one-recheck.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR. CI then fixes every confirmed finding again, in every round. Only CI, its instructions and a test change, so no installed package is affected.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">The results come from the cloud container of the session that built this PR, and from CI’s runs on the PR. The scripts were tested with made-up and saved findings. Then CI reviewed this PR twice under the new rules.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Compared with 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Findings from real reviews</h3><p>The findings CI saved on PRs <a href="https://github.com/alexhu98/thunar/pull/194">#194</a>, <a href="https://github.com/alexhu98/thunar/pull/205">#205</a> and <a href="https://github.com/alexhu98/thunar/pull/207">#207</a>, 92 in all.</p></div>
+    <div class="card" data-k="r2"><h3>Issue #209</h3><p>Its four changes, its risks and its list of tests are what this PR follows.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The new rules, from plan to report</td><td><code>verify/209.sh</code>, run by hand on the final code, <code>8f9fec1</code> (what it checks is below). It fails when that commit’s main fix is taken out</td><td class="ok">exit 0, “all checks<br>passed”</td></tr>
+    <tr data-k="c2"><td>Thunar builds, installs and starts</td><td>The <code>build-verify</code> agent on the first commit, <code>3584a75</code>, before the local review’s fixes: the debs, the smoke test and <code>verify/209.sh</code></td><td class="ok">2 of 2 passed, in<br>13 s and 4 s</td></tr>
+    <tr data-k="c6"><td>Every test, in CI</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51755766573">CI’s run</a> on the first push, <code>1a6dde7</code>. On <code>8f9fec1</code>, the tests were <a href="https://github.com/alexhu98/thunar/actions/runs/51756999688">still running</a> when this was written. The <a href="https://github.com/alexhu98/thunar/pull/212#issuecomment-8061098235">verify comment</a> has the latest result</td><td class="ok">57 of 57 passed on<br>the first push</td></tr>
+    <tr data-k="c3"><td>Real findings under the new rules</td><td>The saved findings of the three PRs, run through <code>review-state.py decide</code> (next table)</td><td class="ok">only the ones that<br>block stay open</td></tr>
+    <tr data-k="c4"><td>Long lists fit in the PR comment</td><td>100 and then 160 long listed findings in one comment, which has to stay under 60,000 characters. The most on the three PRs was 67. Measured before <code>8f9fec1</code></td><td class="ok">100 fit (58,563<br>bytes), 160 don’t</td></tr>
+    <tr data-k="c5"><td>The <code>pr-digest</code> agent’s new instructions</td><td>Run on this PR after each of CI’s two reviews. It named the one finding that blocked the merge after the first, and none after the second</td><td class="ok">handed over every<br>listed finding</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="replay">
+  <h3 class="sec">The three PRs, replayed</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>PR</th><th>Findings</th><th>As they were saved</th><th>As if a first review had just reported them, none fixed</th></tr>
+    <tr data-k="s1"><td>#194 (issue #191)</td><td>18</td><td>10 unconfirmed ones are now listed. The 5 fixed, 1 resolved and 2 accepted ones stay as they were</td><td class="ok">17 listed, 1 open</td></tr>
+    <tr data-k="s2"><td>#205 (issue #196)</td><td>7</td><td>1 is now listed. The 3 fixed and 3 accepted ones stay as they were</td><td class="ok">7 listed, 0 open</td></tr>
+    <tr data-k="s3"><td>#207 (issue #206)</td><td>67</td><td>14 are now listed. The 35 resolved and 18 accepted ones stay as they were</td><td class="ok">48 listed, 19 open</td></tr>
+  </table>
+  </div>
+  <p data-k="s4">All 20 open ones are confirmed medium findings, which is what CI should still fix in round 1.</p>
+  </section>
+
+  <section class="sub" id="own">
+  <h3 class="sec">What <code>verify/209.sh</code> checks</h3>
+  <p data-k="v0">It builds a small repo with a stand-in for GitHub, gives the scripts a reviewer’s answers, and reads what they save:</p>
+  <ul class="tight">
+    <li data-k="v1"><b>Round 1:</b> a confirmed medium finding is fixed and would be pushed. Low ones and an unconfirmed medium one are listed, and an unconfirmed high one stays open.</li>
+    <li data-k="v2"><b>Only a low finding:</b> no fix is left to push, and the review passes.</li>
+    <li data-k="v3"><b>Rounds 2 and 3:</b> round 2 gets only the open finding to check. Round 3 keeps only the high one of three new findings.</li>
+    <li data-k="v4"><b>Counting:</b> a skipped review, a forced one and a merge of <code>main</code> that moves the PR’s lines don’t use up a round. A <code>Review:</code> line and an upstream release get a review without limits.</li>
+    <li data-k="v5"><b>PRs from before:</b> the old status <code>unconfirmed</code> becomes listed for a low finding and open for a high one.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a local review at level <code>high</code> found 4 problems, all medium. All 4 were fixed.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Findings that got lost (2):</b> a listed problem stayed hidden even when a later review rated it high. And from round 3 on, a medium one that can crash, lose data or is a security problem was dropped.</li>
+    <li data-k="b2"><b>A finding that got stuck (1):</b> a high one with the old status <code>unconfirmed</code> could never be accepted or checked again.</li>
+    <li data-k="b3"><b>A wasted round (1):</b> merging <code>main</code> into the PR used up the re-check.</li>
+  </ul>
+  <p data-k="ci">CI then reviewed the PR in 2 rounds, under the new rules. It reported 13 findings: 1 medium, now resolved, and 12 low, all listed. None had to be accepted. The <a href="https://github.com/alexhu98/thunar/pull/212#issuecomment-8061097979">code review comment</a> has them all.</p>
+  <ul class="tight">
+    <li data-k="b4"><b>Round 1 (7 minutes, 8 findings):</b> R1, a confirmed medium one, failed the job, as it should. Merging <code>main</code> still used up a round if <code>main</code> had changed a file that the PR also changes. The 7 low ones were listed.</li>
+    <li data-k="b5"><b>The fix, <code>8f9fec1</code>:</b> the agent fixed R1, because CI can’t push changes to its own review scripts. It fixed 4 low ones (R2, R4, R7, R8) in the same push, which was needed anyway.</li>
+    <li data-k="b6"><b>Round 2 (5 minutes, 5 findings):</b> CI found R1 resolved and reviewed the new commit. It listed 5 more low ones, and the review passed.</li>
+    <li data-k="b7"><b>Left unfixed (8, all low):</b> R3 and R5 affect only reviews saved before this PR, and no open PR has one. R6: the comment doesn’t say when a suggested change couldn’t be posted. R9: a push that only moves a change between identical lines repeats the round. R10: the test’s upstream release is empty. R11: <code>pr-digest</code>’s file describes the round count wrongly. Two aren’t confirmed: R12, the comparison also runs for upstream releases, and R13, nothing checks the comment’s size after the last cut.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">What hasn’t run yet</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why not</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Round 3 on a real PR</td><td>It needs a third push that changes code. Only the test has played one</td><td class="open">the first PR that<br>needs it</td></tr>
+    <tr data-k="a2"><td>A fix commit from CI under the new rules</td><td>CI can’t push changes to the scripts and instructions that this PR changes</td><td class="open">the next PR with a<br>finding to fix</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR and its changes: <a href="https://github.com/alexhu98/thunar/pull/212">PR #212</a> → “Files changed”</li>
+    <li data-k="l2">The numbers and the full plan: <a href="https://github.com/alexhu98/thunar/issues/209">issue #209</a></li>
+    <li data-k="l3">CI’s runs for this branch: <a href="https://github.com/alexhu98/thunar/actions?query=branch%3A209-one-review-one-recheck">Actions</a></li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: #210</h2>
+  <p class="intro" data-k="intro">This is part 2 of 3 that aim to halve the working time per issue. Only #210 is left. It needs both #208 and this PR, because they keep a small PR safe with fewer steps.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="#208 is on main, this PR limits CI’s review rounds, then #210 lets small PRs skip steps, with an estimated 26 minutes per issue at the end">
+  <svg viewBox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--future)">Three PRs to halve the time per issue</text>
+    <g data-k="n1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">#208: every test</text>
+      <text x="36" y="114" class="b">on every push, on four</text>
+      <text x="36" y="134" class="b">machines; a pass is</text>
+      <text x="36" y="154" class="b">reused</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">#209: fewer rounds</text>
+      <text x="286" y="114" class="b">CI fixes only what</text>
+      <text x="286" y="134" class="b">blocks a merge; one</text>
+      <text x="286" y="154" class="b">re-check</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-future" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">#210: a fast lane</text>
+      <text x="536" y="114" class="b">small PRs skip the</text>
+      <text x="536" y="134" class="b">local review and the</text>
+      <text x="536" y="154" class="b">explainer</text>
+    </g>
+    <g data-k="n4">
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">The estimate</text>
+      <text x="786" y="114" class="b">about 26 minutes of</text>
+      <text x="786" y="134" class="b">work per issue, down</text>
+      <text x="786" y="154" class="b">from 77</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+    <path class="arrow-future" d="M480,120 H516" marker-end="url(#ahf-next)"/>
+    <path class="arrow-future" d="M730,120 H766" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>already on <code>main</code></span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not built yet</span>
+  </div>
+  <div class="note" data-k="est">The minutes are the issues’ own estimates, from replaying the last 10 merged issues: 77 before the three PRs, about 33 with #208 and this one, and about 26 with all three. #210 plans to compare them with five real issues.</div>
+  </section>
+
+  <section class="sub" id="issue-210">
+  <h3 class="sec">#210 Fast lane for small PRs (next)</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>Which PRs.</b> At most 50 changed lines of Thunar’s code, or only docs. Never one that changes CI, the packaging, or code that copies, moves, deletes or renames your files.</li>
+    <li data-k="2"><b>What they skip.</b> The local review, this kind of page and its narration. The PR description then carries what you need to know.</li>
+    <li data-k="3"><b>How it uses this PR.</b> CI’s round 1 becomes a small PR’s first review, so it will find more. This PR keeps that cheap: small findings are listed, and at most one full re-check follows.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="ci"><dt>CI</dt><dd>The automatic checks GitHub runs on every push: build, tests, code review and this page.</dd></div>
+    <div data-k="push"><dt>Push</dt><dd>Sending new commits to GitHub. Each one starts a CI run.</dd></div>
+    <div data-k="finding"><dt>Finding</dt><dd>One problem that a code review reports, rated low, medium or high.</dd></div>
+    <div data-k="confirmed"><dt>CONFIRMED</dt><dd>A separate agent tried to prove the finding wrong and couldn’t.</dd></div>
+    <div data-k="listed"><dt>Listed</dt><dd>The new status of a finding that doesn’t block the merge. It is settled, but not fixed.</dd></div>
+    <div data-k="accepted"><dt>Accepted</dt><dd>A finding that the agent closed without a fix, for a stated reason.</dd></div>
+    <div data-k="round"><dt>Round</dt><dd>One review of a PR by CI. Reviewing the same changes again repeats the round.</dd></div>
+    <div data-k="followup"><dt>Follow-up</dt><dd>Work for a later PR, which you open as an issue or drop.</dd></div>
+    <div data-k="local"><dt>Local review</dt><dd>The code review in the agent’s own session, before CI sees the work.</dd></div>
+    <div data-k="deb"><dt>Deb</dt><dd>The installable package file that the build makes.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The simplest test: Thunar opens and is still running 10 seconds later.</dd></div>
+    <div data-k="upstream"><dt>Upstream</dt><dd>The original Thunar project, whose releases are merged into this one.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
