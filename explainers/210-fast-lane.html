@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR #213 Fast lane</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677;
+    --line: #c9cfda; --accent: #2f6fde; --accent-soft: #e6eefc;
+    --merge: #1f9d63; --merge-soft: #e3f5ec; --future: #8a6bd1; --future-soft: #f0ebfb;
+    --code-bg: #f0f2f5; --add: #1f9d63; --add-bg: #e6f6ee; --warn: #b4690e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+      --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+      --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+      --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151b; --panel: #1b2029; --text: #e6e9ef; --muted: #9aa3b2;
+    --line: #384152; --accent: #6c9cff; --accent-soft: #1d2a44;
+    --merge: #4cc38a; --merge-soft: #17322a; --future: #b49cf0; --future-soft: #2a2340;
+    --code-bg: #161a21; --add: #4cc38a; --add-bg: #173026; --warn: #f0b45a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  h3.sec { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  nav.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 8px; }
+  nav.parts a { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                padding: 10px 14px; text-decoration: none; color: var(--text); }
+  nav.parts a span { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.part { margin-top: 44px; padding-top: 18px; border-top: 3px solid var(--line); }
+  .part-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  section.part > h2 { font-size: 21px; margin: 2px 0 6px; }
+  p.intro { color: var(--muted); margin: 0 0 16px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  svg .t { font-weight: 650; font-size: 15px; }
+  svg .b { font-size: 12.5px; fill: var(--muted); }
+  svg .m { font-size: 12.5px; font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; fill: var(--text); }
+  svg .lane { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .box-pr { fill: var(--accent-soft); stroke: var(--accent); }
+  .box-merge { fill: var(--merge-soft); stroke: var(--merge); }
+  .box-future { fill: var(--future-soft); stroke: var(--future); stroke-dasharray: 6 5; }
+  .box-you { fill: var(--panel); stroke: var(--text); stroke-width: 2; }
+  .arrow { stroke: var(--muted); stroke-width: 2; fill: none; }
+  .arrow-future { stroke: var(--future); stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .badge { fill: var(--text); }
+  svg text.badge-n { fill: var(--bg); font-size: 12.5px; font-weight: 700; }
+  ol.steps { padding-left: 0; list-style: none; margin: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; border-bottom: 1px solid var(--line); }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text); color: var(--bg); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  ol.steps li b { display: block; }
+  .lane-h { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin: 18px 0 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px; }
+  .note { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+  .note.warn { border-left-color: var(--warn); }
+  dl.gloss { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 14px; }
+  dl.gloss > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  dl.gloss dt { font-weight: 650; }
+  dl.gloss dd { margin: 0; color: var(--muted); }
+  @media (max-width: 560px) { dl.gloss, dl.gloss > div { grid-template-columns: 1fr; } dl.gloss dd { margin-bottom: 8px; } }
+  a { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+        overflow-x: auto; font: 13px/1.55 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; margin: 0; }
+  .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+  code { font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  code, pre, svg .m { font-variant-ligatures: none; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: var(--merge); font-weight: 650; white-space: nowrap; }
+  td.open { color: var(--future); font-weight: 650; white-space: nowrap; }
+  td.no { color: var(--warn); font-weight: 650; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header id="title">
+  <h1 data-k="title">PR #213: A fast lane, where small PRs skip the local review and this page</h1>
+  <p class="lead" data-k="lead">Branch <code>210-fast-lane</code> → <code>main</code>, closes #210. Small and docs-only PRs reach you sooner, without a page like this one. You read the PR description instead, and you can still ask for the page.</p>
+
+  <nav class="parts" aria-label="Parts of this page">
+    <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
+    <a href="#verified" data-k="p2"><span>Part 2</span>How it was built and verified</a>
+    <a href="#later" data-k="p3"><span>Part 3</span>What comes later: five real issues</a>
+  </nav>
+  </header>
+
+  <!-- ============================== PART 1 ============================== -->
+  <section class="part" id="adds">
+  <p class="part-label" data-k="label">Part 1</p>
+  <h2 data-k="heading">What this PR adds</h2>
+  <p class="intro" data-k="intro">A script that sorts every PR into a fast or a full lane, and the rules for each lane. Thunar itself doesn’t change.</p>
+
+  <section class="sub" id="flow">
+  <div class="diagram" role="img" aria-label="One script puts each PR in the fast lane, which skips the local review, the page and its narration, or in the full lane, which keeps every step; CI checks both lanes the same way before the merge">
+  <svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="144">① Choosing</text>
+    <text class="lane" x="270" y="44" style="fill:var(--merge)">② The fast lane</text>
+    <text class="lane" x="270" y="244" style="fill:var(--accent)">③ The full lane</text>
+    <text class="lane" x="770" y="144">④ Both lanes</text>
+    <g data-k="1">
+      <rect class="box-you" x="20" y="160" width="210" height="120" rx="10"/>
+      <text x="36" y="190" class="t">Which lane?</text>
+      <text x="36" y="214" class="b">one script decides, on</text>
+      <text x="36" y="234" class="b">every push, for the</text>
+      <text x="36" y="254" class="b">agent and for CI</text>
+      <circle class="badge" cx="210" cy="182" r="12"/><text class="badge-n" x="210" y="186.5" text-anchor="middle">1</text>
+    </g>
+    <g data-k="2">
+      <rect class="box-merge" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">Fast lane</text>
+      <text x="286" y="114" class="b">at most 50 changed</text>
+      <text x="286" y="134" class="b">lines of code, or only</text>
+      <text x="286" y="154" class="b">docs</text>
+      <circle class="badge" cx="460" cy="82" r="12"/><text class="badge-n" x="460" y="86.5" text-anchor="middle">2</text>
+    </g>
+    <g data-k="3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">3 steps skipped</text>
+      <text x="536" y="114" class="b">the local review, this</text>
+      <text x="536" y="134" class="b">kind of page, and its</text>
+      <text x="536" y="154" class="b">narration</text>
+      <circle class="badge" cx="710" cy="82" r="12"/><text class="badge-n" x="710" y="86.5" text-anchor="middle">3</text>
+    </g>
+    <g data-k="4">
+      <rect class="box-pr" x="270" y="260" width="210" height="120" rx="10"/>
+      <text x="286" y="290" class="t">Full lane</text>
+      <text x="286" y="314" class="b">more lines, a risky</text>
+      <text x="286" y="334" class="b">file, or a commit with</text>
+      <text x="286" y="354" class="b">Lane: full</text>
+      <circle class="badge" cx="460" cy="282" r="12"/><text class="badge-n" x="460" y="286.5" text-anchor="middle">4</text>
+    </g>
+    <g data-k="5">
+      <rect class="box-pr" x="520" y="260" width="210" height="120" rx="10"/>
+      <text x="536" y="290" class="t">Every step</text>
+      <text x="536" y="314" class="b">the local review, the</text>
+      <text x="536" y="334" class="b">page and the</text>
+      <text x="536" y="354" class="b">narration, as before</text>
+      <circle class="badge" cx="710" cy="282" r="12"/><text class="badge-n" x="710" y="286.5" text-anchor="middle">5</text>
+    </g>
+    <g data-k="6">
+      <rect class="box-you" x="770" y="160" width="210" height="120" rx="10"/>
+      <text x="786" y="190" class="t">CI checks both</text>
+      <text x="786" y="214" class="b">its review and every</text>
+      <text x="786" y="234" class="b">test, the screenshots,</text>
+      <text x="786" y="254" class="b">then the merge rule</text>
+      <circle class="badge" cx="960" cy="182" r="12"/><text class="badge-n" x="960" y="186.5" text-anchor="middle">6</text>
+    </g>
+    <path class="arrow" d="M230,205 H250 V120 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M230,235 H250 V320 H266" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M480,320 H516" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,120 H750 V205 H766" marker-end="url(#ah-flow)"/>
+    <path class="arrow" d="M730,320 H750 V235 H766" marker-end="url(#ah-flow)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>new: the fast lane</span>
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>the full lane, which works as before</span>
+    <span><span class="sw" style="background:var(--panel);border-color:var(--text)"></span>the same for every PR</span>
+  </div>
+  </section>
+
+  <section class="sub" id="bigpic">
+  <h3 class="sec">The big picture</h3>
+  <p data-k="why">Until now, a one-line fix went through the same steps as a large change. Issue #210 looked at the last 10 merged issues. Seven of their PRs changed only 1 to 37 lines of Thunar’s code, and two changed only docs. Yet for each issue, the page took about 6 minutes and the local review about 4.</p>
+  <div class="note" data-k="note">The fast lane skips only what the agent does before CI. CI still reviews the PR and runs every test, and the PR merges under the same rule. #208 and #209, already on <code>main</code>, are what make that enough for a small PR.</div>
+  <div class="note" data-k="self">This PR is in the full lane itself, because it changes files in <code>.github/</code>. That is why it has this page.</div>
+  </section>
+
+  <section class="sub" id="steps">
+  <h3 class="sec">Step by step (numbers match the diagram)</h3>
+  <div class="panel">
+  <div class="lane-h">① Choosing</div>
+  <ol class="steps">
+    <li data-k="1"><b>Which lane?</b> The new <code>.github/scripts/lane.sh</code> prints <code>fast</code> or <code>full</code>, with the reason. The agent runs it on its commits before each push, and CI’s <code>explainer</code> job runs it on every push. CI’s summary comment shows the result.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--merge)">② The fast lane</div>
+  <ol class="steps" start="2" style="counter-reset: s 1">
+    <li data-k="2"><b>Fast lane.</b> The PR adds and removes at most 50 lines of code in total. Tests in <code>verify/</code> and docs don’t count. Or it changes only docs, of any length: <code>*.md</code>, <code>.claude/</code> and <code>explainers/</code>.</li>
+    <li data-k="3"><b>3 steps skipped.</b> No local review, no page and no narration. CI passes the PR without them, and its comment says “Fast lane: no explainer” with the reason. The PR description now tells you what changes for you, the cause, what was run with its result, and what each screenshot proves.</li>
+  </ol>
+  <div class="lane-h" style="color:var(--accent)">③ The full lane</div>
+  <ol class="steps" start="4" style="counter-reset: s 3">
+    <li data-k="4"><b>Full lane.</b> Every other PR. A risky file puts a PR here even if only one line of it changes, and so does the line <code>Lane: full</code> in any of its commit messages.</li>
+    <li data-k="5"><b>Every step.</b> The local review, the page and its narration, as before. CI still fails a full-lane PR that has no page.</li>
+  </ol>
+  <div class="lane-h">④ Both lanes</div>
+  <ol class="steps" start="6" style="counter-reset: s 5">
+    <li data-k="6"><b>CI checks both.</b> CI’s own review, every test and the check of the screenshots stay the same. So does the merge rule, except that a fast PR needs no narration.</li>
+  </ol>
+  </div>
+  </section>
+
+  <section class="sub" id="cases">
+  <h3 class="sec">Which PR goes where</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>The PR</th><th>Lane</th><th>Good to know</th></tr>
+    <tr data-k="t1"><td>Changes at most 50 lines of code</td><td class="ok">fast</td><td>An edited line counts as two, one removed and one added. So 25 edited lines reach the limit</td></tr>
+    <tr data-k="t2"><td>Changes only docs</td><td class="ok">fast</td><td>Of any length. The agent’s own instructions count as docs</td></tr>
+    <tr data-k="t3"><td>Changes more than 50 lines of code</td><td>full</td><td>A fix after CI’s review can push a PR over the limit</td></tr>
+    <tr data-k="t4"><td>Changes CI (<code>.github/</code>) or the packaging (<code>debian/</code>)</td><td>full</td><td>Even one line</td></tr>
+    <tr data-k="t5"><td>Changes a file that copies, moves, deletes or renames your files</td><td>full</td><td>Even one line. The list is below</td></tr>
+    <tr data-k="t6"><td>Changes a binary file, such as an icon</td><td>full</td><td>It has no lines to count. Tests and docs may have them</td></tr>
+    <tr data-k="t7"><td>Merges a new upstream Thunar release</td><td>full</td><td>You merge these yourself, as before</td></tr>
+    <tr data-k="t8"><td>Has <code>Lane: full</code> in any commit message</td><td>full</td><td>Even if it changes only docs</td></tr>
+  </table>
+  </div>
+  <div class="note" data-k="ask"><b>To get a page like this one for a small PR,</b> ask the agent for it. It adds a commit with <code>Lane: full</code>, and the PR then needs the page again. The agent also does this by itself when it isn’t sure that a change is safe without the local review.</div>
+  </section>
+
+  <section class="sub" id="guarded">
+  <h3 class="sec">The files that are always in the full lane</h3>
+<pre data-k="list">thunar/thunar-…   (.c and .h)
+  transfer-job    io-jobs*          job*           simple-job     dnd
+  gio-extensions  <span style="color:var(--add)">file              application    renamer-progress</span></pre>
+  <p data-k="three">The code in these files copies, moves, deletes or renames your files, so a mistake there could lose some of them. The three green ones weren’t in the issue’s list. The local review found that they rename or delete files too.</p>
+  </section>
+
+  <section class="sub" id="choices">
+  <h3 class="sec">Design choices, and the price</h3>
+  <ul class="tight">
+    <li data-k="h1"><b>When in doubt, full.</b> If the script fails, CI uses the full lane. A binary file means the full lane too, which the issue didn’t mention.</li>
+    <li data-k="h2"><b>A mistyped <code>Lane:</code> line gives a warning.</b> Only <code>Lane: full</code>, with nothing after it, counts.</li>
+    <li data-k="h3"><b>A late move to the full lane adds the page, not the local review.</b> By then CI has already reviewed the PR.</li>
+    <li data-k="h4"><b>A page that a fast PR has anyway is still checked.</b> CI renders it, and fails the PR if the narration is missing.</li>
+  </ul>
+  <div class="note warn" data-k="price">The price: most PRs will have no page and no video, so your video gallery will have gaps. CI’s first review will find more, because no local review came before it, so some PRs will need the re-check. And a line count is only a rough measure of risk.</div>
+  </section>
+
+  <section class="sub" id="files">
+  <h3 class="sec">Files in the PR</h3>
+<pre data-k="tree">.github/scripts/
+├── lane.sh                 # new: prints the lane and the reason
+├── explainer-proof.sh      # passes a fast PR without a page, and says so in the comment
+├── pr-summary.py           # shows the lane in the summary comment
+└── verify-shots.py         # stores the lane in the explainer comment’s hidden status
+.claude/
+├── agents/pr-digest.md     # reads the lane, and applies the merge rule for it
+├── skills/batch/SKILL.md   # sessions of a batch follow the lanes too
+└── skills/explainer/SKILL.md  # a page only in the full lane, or when you ask
+CLAUDE.md                   # the new “Lanes” section, and the rules that depend on it
+verify/210.sh               # new test: the lanes, the explainer job and the summary
+explainers/
+├── 210-fast-lane.html            # this page
+└── 210-fast-lane.narration.json  # its narration</pre>
+  <div class="note" data-k="undo">To undo it, revert the PR. Every PR then needs the local review and a page again. Only CI, its instructions and a test change, so no installed package is affected.</div>
+  </section>
+  </section>
+
+  <!-- ============================== PART 2 ============================== -->
+  <section class="part" id="verified">
+  <p class="part-label" data-k="label">Part 2</p>
+  <h2 data-k="heading">How it was built and verified</h2>
+  <p class="intro" data-k="intro">All results here come from the cloud container of the session that built this PR. The page was written before the first push, so CI hadn’t run yet. Its results are in the PR’s comments.</p>
+
+  <section class="sub" id="refs">
+  <h3 class="sec">Compared with 2 references</h3>
+  <div class="grid">
+    <div class="card" data-k="r1"><h3>Ten merged PRs</h3><p>The issue names ten PRs that are already on <code>main</code>, and the lane each one should get.</p></div>
+    <div class="card" data-k="r2"><h3>Issue #210</h3><p>Its rules for the two lanes, its risks and its list of tests are what this PR follows.</p></div>
+  </div>
+  </section>
+
+  <section class="sub" id="checks">
+  <h3 class="sec">What was checked</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Check</th><th>How</th><th>Result</th></tr>
+    <tr data-k="c1"><td>The lanes, the explainer job and the summary</td><td><code>verify/210.sh</code>, run on the final code, <code>268cd766a</code> (what it checks is below)</td><td class="ok">exit 0, “all checks<br>passed”</td></tr>
+    <tr data-k="c2"><td>The test fails without the change</td><td>The same test with the old <code>explainer-proof.sh</code>, before the local review’s fixes</td><td class="ok">it failed: exit codes<br>1 1 1, not 0 0 0</td></tr>
+    <tr data-k="c3"><td>The ten merged PRs</td><td><code>lane.sh</code> on each one’s merge commit, compared with the commit before it, on the final code (next table)</td><td class="ok">10 of 10 as the<br>issue expected</td></tr>
+    <tr data-k="c4"><td>This PR’s own lane</td><td><code>lane.sh</code> on this branch</td><td class="ok">full: it changes<br><code>.github/</code></td></tr>
+    <tr data-k="c5"><td>Thunar builds, installs and starts</td><td>The <code>build-verify</code> agent on the first commit, <code>74ca0d12f</code>, before the local review’s fixes: the debs, the smoke test and the tests of #208, #209 and #210. The rebuild with the fixes was still running when this was written</td><td class="ok">4 of 4 tests<br>passed</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="replay">
+  <h3 class="sec">The ten merged PRs</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>PRs</th><th>What they change</th><th>Lane</th></tr>
+    <tr data-k="s1"><td><a href="https://github.com/alexhu98/thunar/pull/193">#193</a>, <a href="https://github.com/alexhu98/thunar/pull/194">#194</a>, <a href="https://github.com/alexhu98/thunar/pull/195">#195</a>, <a href="https://github.com/alexhu98/thunar/pull/199">#199</a>, <a href="https://github.com/alexhu98/thunar/pull/202">#202</a>, <a href="https://github.com/alexhu98/thunar/pull/203">#203</a>, <a href="https://github.com/alexhu98/thunar/pull/205">#205</a></td><td>1, 36, 22, 9, 37, 11 and 15 lines of code, in that order</td><td class="ok">fast</td></tr>
+    <tr data-k="s2"><td><a href="https://github.com/alexhu98/thunar/pull/198">#198</a>, <a href="https://github.com/alexhu98/thunar/pull/207">#207</a></td><td>Only docs, which include the agent’s instructions</td><td class="ok">fast</td></tr>
+    <tr data-k="s3"><td><a href="https://github.com/alexhu98/thunar/pull/192">#192</a></td><td>CI’s test scripts, in <code>.github/</code></td><td class="ok">full</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="own">
+  <h3 class="sec">What <code>verify/210.sh</code> checks</h3>
+  <p data-k="v0">It builds a small repo with a stand-in for GitHub, and runs the real scripts on it:</p>
+  <ul class="tight">
+    <li data-k="v1"><b>The limit:</b> 50 changed lines are fast and 51 are full. 25 edited lines count as 50. Long tests and docs don’t count.</li>
+    <li data-k="v2"><b>Risky changes:</b> one line in each kind of guarded file, in <code>.github/</code> or in <code>debian/</code> is full. So are a renamed guarded file, a binary file and an upstream release.</li>
+    <li data-k="v3"><b><code>Lane: full</code>:</b> it counts on an earlier commit too, and on a docs-only PR. A mistyped one gives a warning.</li>
+    <li data-k="v4"><b>When <code>main</code> moves:</b> a PR that is behind <code>main</code>, or has <code>main</code> merged in, keeps its lane.</li>
+    <li data-k="v5"><b>The explainer job:</b> a fast PR without a page passes, and the comment and the summary show its lane. A full PR without a page still fails, and so does a fast PR whose page has no narration.</li>
+  </ul>
+  </section>
+
+  <section class="sub" id="review">
+  <h3 class="sec">Code review</h3>
+  <p data-k="summary">Before the first push, a local review at level <code>high</code> reported 3 findings. Two were fixed, in <code>268cd766a</code>, and one was declined.</p>
+  <ul class="tight">
+    <li data-k="b1"><b>Fixed: three risky files were missing.</b> The issue’s list left out <code>thunar-file.c</code>, <code>thunar-renamer-progress.c</code> and <code>thunar-application.c</code>, which also rename or delete your files. This was a confirmed medium finding.</li>
+    <li data-k="b2"><b>Fixed: a mistyped <code>Lane:</code> line was ignored without a word.</b> Now the script warns, and <code>CLAUDE.md</code> says where the line goes.</li>
+    <li data-k="b3"><b>Declined: an extra empty commit.</b> The review wanted a rule that makes CI check its own fix commit again in the fast lane. The merge rule already allows a merge on that commit.</li>
+  </ul>
+  <p data-k="ci">CI’s own review starts after the push. Its findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/213">the PR</a>.</p>
+  </section>
+
+  <section class="sub" id="aftermerge">
+  <h3 class="sec">Checked only after the merge</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>What</th><th>Why not now</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>A real PR in the fast lane, up to the <code>pr-digest</code> agent saying that the merge rule holds</td><td>This PR is in the full lane, so it can’t show it. The test covers only the scripts</td><td class="open">the first small PR<br>after the merge</td></tr>
+    <tr data-k="a2"><td>The time saved</td><td>It takes real issues to measure</td><td class="open">after five issues</td></tr>
+  </table>
+  </div>
+  </section>
+
+  <section class="sub" id="see">
+  <h3 class="sec">See it yourself</h3>
+  <ul class="tight">
+    <li data-k="l1">The PR, its changes and CI’s comments: <a href="https://github.com/alexhu98/thunar/pull/213">PR #213</a></li>
+    <li data-k="l2">The numbers and the full plan: <a href="https://github.com/alexhu98/thunar/issues/210">issue #210</a></li>
+    <li data-k="l3">CI’s runs for this branch: <a href="https://github.com/alexhu98/thunar/actions?query=branch%3A210-fast-lane">Actions</a></li>
+  </ul>
+  </section>
+  </section>
+
+  <!-- ============================== PART 3 ============================== -->
+  <section class="part" id="later">
+  <p class="part-label" data-k="label">Part 3</p>
+  <h2 data-k="heading">What comes later: five real issues</h2>
+  <p class="intro" data-k="intro">This is the last of 3 PRs that aim to halve the working time per issue. No open issue builds on it. What is left is to see whether the time really drops.</p>
+
+  <section class="sub" id="next">
+  <div class="diagram" role="img" aria-label="#208 and #209 are on main, this PR adds the fast lane, and after five more issues their average time is compared with the 77 minutes from before">
+  <svg viewBox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+      </marker>
+      <marker id="ahf-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--future)"/>
+      </marker>
+    </defs>
+    <text class="lane" x="20" y="44" style="fill:var(--future)">Three PRs to halve the time per issue, then a check</text>
+    <g data-k="n1">
+      <rect class="box-pr" x="20" y="60" width="210" height="120" rx="10"/>
+      <text x="36" y="90" class="t">#208: every test</text>
+      <text x="36" y="114" class="b">on every push, on four</text>
+      <text x="36" y="134" class="b">machines; a pass is</text>
+      <text x="36" y="154" class="b">reused</text>
+    </g>
+    <g data-k="n2">
+      <rect class="box-pr" x="270" y="60" width="210" height="120" rx="10"/>
+      <text x="286" y="90" class="t">#209: fewer rounds</text>
+      <text x="286" y="114" class="b">CI fixes only what</text>
+      <text x="286" y="134" class="b">blocks a merge; one</text>
+      <text x="286" y="154" class="b">re-check</text>
+    </g>
+    <g data-k="n3">
+      <rect class="box-merge" x="520" y="60" width="210" height="120" rx="10"/>
+      <text x="536" y="90" class="t">#210: a fast lane</text>
+      <text x="536" y="114" class="b">small PRs skip the</text>
+      <text x="536" y="134" class="b">local review and the</text>
+      <text x="536" y="154" class="b">explainer</text>
+    </g>
+    <g data-k="n4">
+      <rect class="box-future" x="770" y="60" width="210" height="120" rx="10"/>
+      <text x="786" y="90" class="t">Five real issues</text>
+      <text x="786" y="114" class="b">compare their average</text>
+      <text x="786" y="134" class="b">time with the 77</text>
+      <text x="786" y="154" class="b">minutes from before</text>
+    </g>
+    <path class="arrow" d="M230,120 H266" marker-end="url(#ah-next)"/>
+    <path class="arrow" d="M480,120 H516" marker-end="url(#ah-next)"/>
+    <path class="arrow-future" d="M730,120 H766" marker-end="url(#ahf-next)"/>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>already on <code>main</code></span>
+    <span><span class="sw" style="background:var(--merge-soft);border-color:var(--merge)"></span>built by this PR</span>
+    <span><span class="sw" style="background:var(--future-soft);border-color:var(--future);border-style:dashed"></span>not done yet</span>
+  </div>
+  </section>
+
+  <section class="sub" id="after">
+  <h3 class="sec">After the merge</h3>
+  <div class="panel">
+  <ol class="steps">
+    <li data-k="1"><b>The first small PR (next).</b> It should pass CI without a page, and <code>pr-digest</code> should say that the merge rule holds.</li>
+    <li data-k="2"><b>Five issues.</b> Their average working time is compared with the 77 minutes from before the three PRs. The issue’s estimate is about 33 minutes with #208 and #209, and about 26 with the fast lane too.</li>
+  </ol>
+  </div>
+  </section>
+  </section>
+
+  <section class="sub" id="glossary">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div data-k="lane"><dt>Lane</dt><dd>The set of steps a PR goes through before it merges: fast or full.</dd></div>
+    <div data-k="ci"><dt>CI</dt><dd>The automatic checks GitHub runs on every push: build, tests, code review and this page.</dd></div>
+    <div data-k="push"><dt>Push</dt><dd>Sending new commits to GitHub. Each one starts a CI run.</dd></div>
+    <div data-k="explainer"><dt>Explainer</dt><dd>A page like this one, which CI posts as an image on the PR.</dd></div>
+    <div data-k="narration"><dt>Narration</dt><dd>The spoken text for the page’s video, one line at a time.</dd></div>
+    <div data-k="local"><dt>Local review</dt><dd>The code review in the agent’s own session, before CI sees the work.</dd></div>
+    <div data-k="finding"><dt>Finding</dt><dd>One problem that a code review reports, rated low, medium or high.</dd></div>
+    <div data-k="mergerule"><dt>Merge rule</dt><dd>The list of conditions in <code>CLAUDE.md</code> that a PR must meet before the agent merges it.</dd></div>
+    <div data-k="digest"><dt>pr-digest</dt><dd>The agent that reads CI’s comments on a PR and reports what matters.</dd></div>
+    <div data-k="binary"><dt>Binary file</dt><dd>A file that isn’t text, such as an image.</dd></div>
+    <div data-k="deb"><dt>Deb</dt><dd>The installable package file that the build makes.</dd></div>
+    <div data-k="smoke"><dt>Smoke test</dt><dd>The simplest test: Thunar opens and is still running 10 seconds later.</dd></div>
+    <div data-k="upstream"><dt>Upstream</dt><dd>The original Thunar project, whose releases are merged into this one.</dd></div>
+  </dl>
+  </section>
+</main>
+</body>
+</html>
