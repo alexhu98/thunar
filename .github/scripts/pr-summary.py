@@ -112,7 +112,7 @@ def section_state(name, st, head, jobs):
         return 'skip', NO_CODE
     if name == 'verify' and st and st.get('sha') and st['sha'] == reused(jobs):
         return st['state'], f"{st['text']}, reused from `{st['sha'][:12]}`"
-    if name == 'verify' and jobs.get('build', ('',))[0] != 'pass' and not reused(jobs):
+    if name == 'verify' and jobs.get('build', ('',))[0].split(' ')[0] not in ('pass', 'reused'):
         return 'skip', 'not run: the build did not pass'
     if name == 'review' and jobs.get('review', ('',))[0] == 'cancelled':
         return 'fail', 'stopped: the review job was cancelled or ran past its time limit'

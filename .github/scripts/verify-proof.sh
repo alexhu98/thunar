@@ -174,8 +174,8 @@ reap() {
   collect
 }
 
-all_tests() {  # every test in the serial order: the smoke test, then verify/*.sh, a misnamed one with its .sh
-  local script name
+all_tests() {
+  local script name LC_ALL=C
   echo smoke
   for script in verify/*.sh; do
     [[ -f $script ]] || continue

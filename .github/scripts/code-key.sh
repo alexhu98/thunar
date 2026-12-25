@@ -23,7 +23,7 @@ key() {
 reused() {
   local key=${1:?key}
   [[ -n ${PR:-} ]] || return 0
-  OUT=$(mktemp -d) "$HERE/pr-comment.sh" get verify \
+  "$HERE/pr-comment.sh" get verify \
     | awk '!found && sub(/^<!-- pr-proof:status /, "") { sub(/ -->$/, ""); print; found = 1 }' \
     | jq -r --arg k "$key" 'select(.state == "pass" and .key == $k) | .sha'
 }

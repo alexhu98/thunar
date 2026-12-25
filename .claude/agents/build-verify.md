@@ -52,7 +52,7 @@ Read a log only with `tail -n 30` or `grep -n`, never whole.
    `git diff --name-only --diff-filter=d origin/main...HEAD -- verify/ | sed -nE 's|^verify/([0-9]+)\.sh$|\1|p' | tr '\n' ' '`
    and can be empty; with `all`, `.github/scripts/verify-proof.sh run`. Always write `smoke`: `run` with no name after
    it runs every test. A run can pass the Bash tool's 10-minute limit, so start
-   `rm -f "$LOGS/run.exit"; cd "$LOGS/src" && .github/scripts/verify-proof.sh run … > "$LOGS/run.log" 2>&1; echo $? > "$LOGS/run.exit"`
+   `LOGS=${TMPDIR:-/tmp}/build-verify; rm -f "$LOGS/run.exit"; cd "$LOGS/src" && .github/scripts/verify-proof.sh run … > "$LOGS/run.log" 2>&1; echo $? > "$LOGS/run.exit"`
    with `run_in_background` and a `timeout` of 2100000 ms, wait for its
    completion notice or with a Monitor until-loop on `$LOGS/run.exit`, never with a foreground `sleep`, and report
    `exit=<the content of $LOGS/run.exit>`, or `exit=none (the run was stopped)` when that file is missing. If the sandbox can't start Xvfb (the smoke test fails before
