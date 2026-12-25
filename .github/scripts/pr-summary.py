@@ -115,7 +115,7 @@ def section_state(name, st, head, jobs):
     if name == 'verify' and jobs.get('build', ('',))[0].split(' ')[0] not in ('pass', 'reused'):
         return 'skip', 'not run: the build did not pass'
     if name == 'verify' and jobs.get('verify', ('',))[0] in ('fail', 'cancelled'):
-        return 'fail', f"the verify job {'was cancelled' if jobs['verify'][0] == 'cancelled' else 'failed'} before it posted a result"
+        return 'fail', f"the verify job {'was cancelled or ran past its time limit' if jobs['verify'][0] == 'cancelled' else 'failed'} before it posted a result"
     if name == 'review' and jobs.get('review', ('',))[0] == 'cancelled':
         return 'fail', 'stopped: the review job was cancelled or ran past its time limit'
     if st:
