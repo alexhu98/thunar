@@ -254,7 +254,7 @@
   <h3 class="sec">What counts as a round</h3>
   <div class="grid">
     <div class="card" data-k="n1"><h3>No review, no round</h3><p>A push whose review is skipped doesn’t count, such as one that changes only this page.</p></div>
-    <div class="card" data-k="n2"><h3>Merging main</h3><p>If the PR’s own changes stay the same, the review that follows repeats the last round.</p></div>
+    <div class="card" data-k="n2"><h3>Merging main</h3><p>If the PR’s own changes stay the same, the next review repeats the last round, even when <code>main</code> moved them to other line numbers. So does a review that the agent forces.</p></div>
     <div class="card" data-k="n3"><h3>No limits</h3><p>A <code>Review:</code> line in the commit message lifts the limits of later rounds for its push. Merging an upstream Thunar release never has them.</p></div>
   </div>
   </section>
@@ -263,7 +263,7 @@
   <h3 class="sec">Design choices, and the price</h3>
   <ul class="tight">
     <li data-k="h1"><b>A dangerous medium finding counts as high from round 3 on.</b> The issue asked for only high ones there, but also for crashes, data loss and security problems to be fixed in any round.</li>
-    <li data-k="h2"><b>Listed findings keep their text.</b> CI shortens the old, closed findings in its comment to save space. It shortens the listed ones last, since the final report needs them.</li>
+    <li data-k="h2"><b>Unfixed findings keep their text.</b> CI shortens the old, closed findings in its comment to save space. It shortens the listed and accepted ones last, since the final report needs them.</li>
   </ul>
   <div class="note warn" data-k="price">The price: some small, real problems will reach <code>main</code> and are only listed. A fix pushed after round 2 gets a lighter review, but still every test.</div>
   </section>
@@ -289,7 +289,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">Every result here comes from the cloud container of the session that built this PR, before the first push. The scripts were tested with made-up and saved findings. No real review had run with the new rules yet.</p>
+  <p class="intro" data-k="intro">The results come from the cloud container of the session that built this PR, and from CI’s runs on the PR. The scripts were tested with made-up and saved findings. Then CI reviewed this PR twice under the new rules.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Compared with 2 references</h3>
@@ -304,11 +304,12 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="c1"><td>The new rules, from plan to report</td><td><code>verify/209.sh</code>, run by hand on the final code (what it checks is below)</td><td class="ok">exit 0, “all checks<br>passed”</td></tr>
-    <tr data-k="c2"><td>Thunar builds, installs and starts</td><td>The <code>build-verify</code> agent on the first commit, <code>3584a75</code>, before the local review’s fixes: the debs, the smoke test and <code>verify/209.sh</code>. CI’s own run on the PR covers the final code</td><td class="ok">2 of 2 passed, in<br>13 s and 4 s</td></tr>
+    <tr data-k="c1"><td>The new rules, from plan to report</td><td><code>verify/209.sh</code>, run by hand on the final code, <code>8f9fec1</code> (what it checks is below). It fails when that commit’s main fix is taken out</td><td class="ok">exit 0, “all checks<br>passed”</td></tr>
+    <tr data-k="c2"><td>Thunar builds, installs and starts</td><td>The <code>build-verify</code> agent on the first commit, <code>3584a75</code>, before the local review’s fixes: the debs, the smoke test and <code>verify/209.sh</code></td><td class="ok">2 of 2 passed, in<br>13 s and 4 s</td></tr>
+    <tr data-k="c6"><td>Every test, in CI</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51755766573">CI’s run</a> on the first push, <code>1a6dde7</code>. On <code>8f9fec1</code>, the tests were <a href="https://github.com/alexhu98/thunar/actions/runs/51756999688">still running</a> when this was written. The <a href="https://github.com/alexhu98/thunar/pull/212#issuecomment-8061098235">verify comment</a> has the latest result</td><td class="ok">57 of 57 passed on<br>the first push</td></tr>
     <tr data-k="c3"><td>Real findings under the new rules</td><td>The saved findings of the three PRs, run through <code>review-state.py decide</code> (next table)</td><td class="ok">only the ones that<br>block stay open</td></tr>
-    <tr data-k="c4"><td>Long lists fit in the PR comment</td><td>100 and then 160 long listed findings in one comment, which has to stay under 60,000 characters. The most on the three PRs was 67</td><td class="ok">100 fit (58,563<br>bytes), 160 don’t</td></tr>
-    <tr data-k="c5"><td>The <code>pr-digest</code> agent’s new instructions</td><td>They need a PR whose review ran with the new rules, and there was none yet</td><td class="no">not run</td></tr>
+    <tr data-k="c4"><td>Long lists fit in the PR comment</td><td>100 and then 160 long listed findings in one comment, which has to stay under 60,000 characters. The most on the three PRs was 67. Measured before <code>8f9fec1</code></td><td class="ok">100 fit (58,563<br>bytes), 160 don’t</td></tr>
+    <tr data-k="c5"><td>The <code>pr-digest</code> agent’s new instructions</td><td>Run on this PR after each of CI’s two reviews. It named the one finding that blocked the merge after the first, and none after the second</td><td class="ok">handed over every<br>listed finding</td></tr>
   </table>
   </div>
   </section>
@@ -333,7 +334,7 @@ explainers/
     <li data-k="v1"><b>Round 1:</b> a confirmed medium finding is fixed and would be pushed. Low ones and an unconfirmed medium one are listed, and an unconfirmed high one stays open.</li>
     <li data-k="v2"><b>Only a low finding:</b> no fix is left to push, and the review passes.</li>
     <li data-k="v3"><b>Rounds 2 and 3:</b> round 2 gets only the open finding to check. Round 3 keeps only the high one of three new findings.</li>
-    <li data-k="v4"><b>Counting:</b> a skipped review and a merge of <code>main</code> alone don’t use up a round. A <code>Review:</code> line and an upstream release get a review without limits.</li>
+    <li data-k="v4"><b>Counting:</b> a skipped review, a forced one and a merge of <code>main</code> that moves the PR’s lines don’t use up a round. A <code>Review:</code> line and an upstream release get a review without limits.</li>
     <li data-k="v5"><b>PRs from before:</b> the old status <code>unconfirmed</code> becomes listed for a low finding and open for a high one.</li>
   </ul>
   </section>
@@ -346,16 +347,22 @@ explainers/
     <li data-k="b2"><b>A finding that got stuck (1):</b> a high one with the old status <code>unconfirmed</code> could never be accepted or checked again.</li>
     <li data-k="b3"><b>A wasted round (1):</b> merging <code>main</code> into the PR used up the re-check.</li>
   </ul>
-  <p data-k="ci">This page was written before CI’s own review. Its findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/212">PR #212</a>.</p>
+  <p data-k="ci">CI then reviewed the PR in 2 rounds, under the new rules. It reported 13 findings: 1 medium, now resolved, and 12 low, all listed. None had to be accepted. The <a href="https://github.com/alexhu98/thunar/pull/212#issuecomment-8061097979">code review comment</a> has them all.</p>
+  <ul class="tight">
+    <li data-k="b4"><b>Round 1 (7 minutes, 8 findings):</b> R1, a confirmed medium one, failed the job, as it should. Merging <code>main</code> still used up a round if <code>main</code> had changed a file that the PR also changes. The 7 low ones were listed.</li>
+    <li data-k="b5"><b>The fix, <code>8f9fec1</code>:</b> the agent fixed R1, because CI can’t push changes to its own review scripts. It fixed 4 low ones (R2, R4, R7, R8) in the same push, which was needed anyway.</li>
+    <li data-k="b6"><b>Round 2 (5 minutes, 5 findings):</b> CI found R1 resolved and reviewed the new commit. It listed 5 more low ones, and the review passed.</li>
+    <li data-k="b7"><b>Left unfixed (8, all low):</b> R3 and R5 affect only reviews saved before this PR, and no open PR has one. R6: the comment doesn’t say when a suggested change couldn’t be posted. R9: a push that only moves a change between identical lines repeats the round. R10: the test’s upstream release is empty. R11: <code>pr-digest</code>’s file describes the round count wrongly. Two aren’t confirmed: R12, the comparison also runs for upstream releases, and R13, nothing checks the comment’s size after the last cut.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
-  <h3 class="sec">What only a real review can show</h3>
+  <h3 class="sec">What hasn’t run yet</h3>
   <div class="table-wrap">
   <table>
-    <tr><th>What</th><th>Why it couldn’t run earlier</th><th>First runs</th></tr>
-    <tr data-k="a1"><td>Whether the reviewer follows its new instructions in round 1</td><td>The reviewer is a Claude model that runs in CI. The test only plays its answers</td><td class="open">this PR’s first<br>CI review</td></tr>
-    <tr data-k="a2"><td>Rounds 2 and 3 on a real PR</td><td>They need a second and a third push that change code</td><td class="open">the first PR that<br>needs them</td></tr>
+    <tr><th>What</th><th>Why not</th><th>First runs</th></tr>
+    <tr data-k="a1"><td>Round 3 on a real PR</td><td>It needs a third push that changes code. Only the test has played one</td><td class="open">the first PR that<br>needs it</td></tr>
+    <tr data-k="a2"><td>A fix commit from CI under the new rules</td><td>CI can’t push changes to the scripts and instructions that this PR changes</td><td class="open">the next PR with a<br>finding to fix</td></tr>
   </table>
   </div>
   </section>
@@ -450,7 +457,7 @@ explainers/
     <div data-k="confirmed"><dt>CONFIRMED</dt><dd>A separate agent tried to prove the finding wrong and couldn’t.</dd></div>
     <div data-k="listed"><dt>Listed</dt><dd>The new status of a finding that doesn’t block the merge. It is settled, but not fixed.</dd></div>
     <div data-k="accepted"><dt>Accepted</dt><dd>A finding that the agent closed without a fix, for a stated reason.</dd></div>
-    <div data-k="round"><dt>Round</dt><dd>One review of a PR that CI really ran.</dd></div>
+    <div data-k="round"><dt>Round</dt><dd>One review of a PR by CI. Reviewing the same changes again repeats the round.</dd></div>
     <div data-k="followup"><dt>Follow-up</dt><dd>Work for a later PR, which you open as an issue or drop.</dd></div>
     <div data-k="local"><dt>Local review</dt><dd>The code review in the agent’s own session, before CI sees the work.</dd></div>
     <div data-k="deb"><dt>Deb</dt><dd>The installable package file that the build makes.</dd></div>
