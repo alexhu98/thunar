@@ -221,16 +221,12 @@ jobs:
           path: ~/verify-debs
           key: ${{ steps.debs.outputs.key }}${{ github.run_id }}
 
-      - name: TEMPORARY, make test 196 fail
-        if: matrix.shard == 1
-        run: echo 'fail "failing on purpose, to test the merge of the results (#208)"' >> verify/196.sh
-
       - name: Every fourth test of the smoke test and verify/*.sh
         timeout-minutes: 30
         run: .github/scripts/verify-proof.sh run --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && matrix.shard != 3 }}
+        if: ${{ !cancelled() }}
         with:
           name: verify-shard-${{ matrix.shard }}
           path: |
