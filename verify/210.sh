@@ -15,7 +15,7 @@ git init -q -b main "$WORK/repo"
 cd "$WORK/repo"
 mkdir -p thunar verify .github debian .claude/skills/explainer
 cp "$MAKE_VIDEO" .claude/skills/explainer/
-for f in window transfer-job io-jobs-util job-operation simple-job dnd gio-extensions; do seq 1 60 > "thunar/thunar-$f.c"; done
+for f in window file-monitor transfer-job io-jobs-util job-operation simple-job dnd gio-extensions file renamer-progress application; do seq 1 60 > "thunar/thunar-$f.c"; done
 echo x | tee thunar/thunar-job.h .github/a.yml debian/rules README.md > /dev/null
 git add -A
 git commit -qm base
@@ -57,12 +57,23 @@ lane_is "docs only" "fast: it changes only docs"
 commit "Ask for an explainer" "Lane: Full"
 lane_is "docs only with the trailer" "full: a commit has the trailer"
 
-for f in thunar/thunar-{transfer-job,io-jobs-util,job-operation,simple-job,dnd,gio-extensions}.c thunar/thunar-job.h .github/a.yml debian/rules; do
+start
+echo y >> thunar/thunar-window.c
+commit "A mistyped trailer" "Lane: full (for a video)"
+lane_is "an unknown trailer" "fast: changed lines of code: 1," 2> "$WORK/unknown"
+grep -q '^::warning::ignoring the unknown Lane: trailer' "$WORK/unknown" || fail "lane.sh doesn't warn about an unknown trailer"
+
+for f in thunar/thunar-{transfer-job,io-jobs-util,job-operation,simple-job,dnd,gio-extensions,file,renamer-progress,application}.c thunar/thunar-job.h .github/a.yml debian/rules; do
   start
   echo y >> "$f"
   commit
   lane_is "one line in $f" "full: it changes $f"
 done
+
+start
+echo y >> thunar/thunar-file-monitor.c
+commit
+lane_is "one line in thunar-file-monitor.c" "fast: changed lines of code: 1,"
 
 start
 git mv thunar/thunar-dnd.c thunar/thunar-drop.c

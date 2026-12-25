@@ -12,7 +12,7 @@ set -euo pipefail
 BASE=${BASE:-origin/main}
 HEAD=${HEAD_SHA:-HEAD}
 LIMIT=50
-FILE_OPS='^thunar/thunar-(transfer-job|io-jobs[^/]*|job[^/]*|simple-job|dnd|gio-extensions)\.[ch]$'
+FILE_OPS='^thunar/thunar-(transfer-job|io-jobs[^/]*|job[^/]*|simple-job|dnd|gio-extensions|file|renamer-progress|application)\.[ch]$'
 
 lane() {
   echo "$1: $2"
@@ -26,6 +26,8 @@ rows=$(git diff --no-renames --numstat -z "$mb" "$HEAD" | tr '\n\0' ' \n')
 [[ -n $rows ]] || { echo "no committed change on top of $BASE" >&2; exit 1; }
 
 ! grep -qx full <<< "$trailers" || lane full "a commit has the trailer Lane: full"
+unknown=$(grep -vx '' <<< "$trailers" | sort -u | paste -sd ' ') || unknown=
+[[ -z $unknown ]] || echo "::warning::ignoring the unknown Lane: trailer \"$unknown\"; only Lane: full counts" >&2
 ! grep -qE '^Merge upstream thunar-[0-9]' <<< "$merges" || lane full "it is an upstream merge"
 
 lines=0 code=0 binary=
