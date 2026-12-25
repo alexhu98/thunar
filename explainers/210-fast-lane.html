@@ -231,7 +231,7 @@
     <tr data-k="t2"><td>Changes only docs</td><td class="ok">fast</td><td>Of any length. The agent’s own instructions count as docs</td></tr>
     <tr data-k="t3"><td>Changes more than 50 lines of code</td><td>full</td><td>A fix after CI’s review can push a PR over the limit</td></tr>
     <tr data-k="t4"><td>Changes CI (<code>.github/</code>) or the packaging (<code>debian/</code>)</td><td>full</td><td>Even one line</td></tr>
-    <tr data-k="t5"><td>Changes a file that copies, moves, deletes or renames your files</td><td>full</td><td>Even one line. The list is below</td></tr>
+    <tr data-k="t5"><td>Changes a guarded file, which copies, moves, deletes or renames your files or decides which</td><td>full</td><td>Even one line. The list is below</td></tr>
     <tr data-k="t6"><td>Changes a binary file, such as an icon</td><td>full</td><td>It has no lines to count. Tests and docs may have them</td></tr>
     <tr data-k="t7"><td>Merges a new upstream Thunar release</td><td>full</td><td>You merge these yourself, as before</td></tr>
     <tr data-k="t8"><td>Has <code>Lane: full</code> in any commit message</td><td>full</td><td>Even if it changes only docs</td></tr>
@@ -243,9 +243,12 @@
   <section class="sub" id="guarded">
   <h3 class="sec">The files that are always in the full lane</h3>
 <pre data-k="list">thunar/thunar-…   (.c and .h)
-  transfer-job    io-jobs*          job*           simple-job     dnd
-  gio-extensions  <span style="color:var(--add)">file              application    renamer-progress</span></pre>
-  <p data-k="three">The code in these files copies, moves, deletes or renames your files, so a mistake there could lose some of them. The three green ones weren’t in the issue’s list. The local review found that they rename or delete files too.</p>
+  transfer-job       io-jobs*         job*               simple-job
+  dnd                gio-extensions   <span style="color:var(--add)">file               application</span>
+  <span style="color:var(--add)">renamer-progress   action-manager   clipboard-manager  dialogs
+  io-scan-directory</span></pre>
+  <p data-k="three">The code in these files copies, moves, deletes or renames your files, or decides which ones. A mistake there could lose some of them. The seven green ones weren’t in the issue’s list. The local review found three of them, and CI’s review the other four.</p>
+  <div class="note warn" data-k="gap">The list isn’t complete. A few other files, such as <code>thunar-standard-view.c</code> and the bulk-rename dialog, also start file operations and aren’t guarded. “Code review” below says why.</div>
   </section>
 
   <section class="sub" id="choices">
@@ -262,16 +265,16 @@
   <section class="sub" id="files">
   <h3 class="sec">Files in the PR</h3>
 <pre data-k="tree">.github/scripts/
-├── lane.sh                 # new: prints the lane and the reason
-├── explainer-proof.sh      # passes a fast PR without a page, and says so in the comment
-├── pr-summary.py           # shows the lane in the summary comment
-└── verify-shots.py         # stores the lane in the explainer comment’s hidden status
+├── lane.sh                       # new: prints the lane and the reason
+├── explainer-proof.sh            # passes a fast PR without a page, and says so in the comment
+├── pr-summary.py                 # shows the lane in the summary comment
+└── verify-shots.py               # stores the lane in the explainer comment’s hidden status
 .claude/
-├── agents/pr-digest.md     # reads the lane, and applies the merge rule for it
-├── skills/batch/SKILL.md   # sessions of a batch follow the lanes too
-└── skills/explainer/SKILL.md  # a page only in the full lane, or when you ask
-CLAUDE.md                   # the new “Lanes” section, and the rules that depend on it
-verify/210.sh               # new test: the lanes, the explainer job and the summary
+├── agents/pr-digest.md           # reads the lane, and applies the merge rule for it
+├── skills/batch/SKILL.md         # sessions of a batch follow the lanes too
+└── skills/explainer/SKILL.md     # a page only in the full lane, or when you ask
+CLAUDE.md                         # the new “Lanes” section, and the rules that depend on it
+verify/210.sh                     # new test: the lanes, the explainer job and the summary
 explainers/
 ├── 210-fast-lane.html            # this page
 └── 210-fast-lane.narration.json  # its narration</pre>
@@ -283,7 +286,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">All results here come from the cloud container of the session that built this PR. The page was written before the first push, so CI hadn’t run yet. Its results are in the PR’s comments.</p>
+  <p class="intro" data-k="intro">The checks below ran in the cloud container of the session that built this PR. CI then reviewed the PR in 2 rounds. Its tests on the last code commit were still running when this page was updated.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Compared with 2 references</h3>
@@ -298,11 +301,12 @@ explainers/
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="c1"><td>The lanes, the explainer job and the summary</td><td><code>verify/210.sh</code>, run on the final code, <code>268cd766a</code> (what it checks is below)</td><td class="ok">exit 0, “all checks<br>passed”</td></tr>
+    <tr data-k="c1"><td>The lanes, the explainer job and the summary</td><td><code>verify/210.sh</code>, run on the final code, <code>1216a9205</code> (what it checks is below). The test of #209 passed there too</td><td class="ok">exit 0, “all checks<br>passed”</td></tr>
     <tr data-k="c2"><td>The test fails without the change</td><td>The same test with the old <code>explainer-proof.sh</code>, before the local review’s fixes</td><td class="ok">it failed: exit codes<br>1 1 1, not 0 0 0</td></tr>
     <tr data-k="c3"><td>The ten merged PRs</td><td><code>lane.sh</code> on each one’s merge commit, compared with the commit before it, on the final code (next table)</td><td class="ok">10 of 10 as the<br>issue expected</td></tr>
     <tr data-k="c4"><td>This PR’s own lane</td><td><code>lane.sh</code> on this branch</td><td class="ok">full: it changes<br><code>.github/</code></td></tr>
-    <tr data-k="c5"><td>Thunar builds, installs and starts</td><td>The <code>build-verify</code> agent on the first commit, <code>74ca0d12f</code>, before the local review’s fixes: the debs, the smoke test and the tests of #208, #209 and #210. The rebuild with the fixes was still running when this was written</td><td class="ok">4 of 4 tests<br>passed</td></tr>
+    <tr data-k="c5"><td>Thunar builds, installs and starts</td><td>The <code>build-verify</code> agent on <code>268cd766a</code>, with the local review’s fixes: the debs, the smoke test and the tests of #208, #209 and #210. The last code commit, <code>1216a9205</code>, had no build of its own here</td><td class="ok">4 of 4 tests<br>passed</td></tr>
+    <tr data-k="c6"><td>Every test, in CI</td><td><a href="https://github.com/alexhu98/thunar/actions/runs/51806825493">CI’s run</a> on the last code commit, <code>1216a9205</code>. The verify comment on the PR has the result</td><td class="open">still running when<br>this was written</td></tr>
   </table>
   </div>
   </section>
@@ -327,7 +331,7 @@ explainers/
     <li data-k="v2"><b>Risky changes:</b> one line in each kind of guarded file, in <code>.github/</code> or in <code>debian/</code> is full. So are a renamed guarded file, a binary file and an upstream release.</li>
     <li data-k="v3"><b><code>Lane: full</code>:</b> it counts on an earlier commit too, and on a docs-only PR. A mistyped one gives a warning.</li>
     <li data-k="v4"><b>When <code>main</code> moves:</b> a PR that is behind <code>main</code>, or has <code>main</code> merged in, keeps its lane.</li>
-    <li data-k="v5"><b>The explainer job:</b> a fast PR without a page passes, and the comment and the summary show its lane. A full PR without a page still fails, and so does a fast PR whose page has no narration.</li>
+    <li data-k="v5"><b>The explainer job:</b> a fast PR without a page passes, and the comment and the summary show its lane. A full PR without a page still fails, and so does a fast PR whose page has no narration. A branch without an issue number keeps its old comment, “not required”.</li>
   </ul>
   </section>
 
@@ -339,7 +343,14 @@ explainers/
     <li data-k="b2"><b>Fixed: a mistyped <code>Lane:</code> line was ignored without a word.</b> Now the script warns, and <code>CLAUDE.md</code> says where the line goes.</li>
     <li data-k="b3"><b>Declined: an extra empty commit.</b> The review wanted a rule that makes CI check its own fix commit again in the fast lane. The merge rule already allows a merge on that commit.</li>
   </ul>
-  <p data-k="ci">CI’s own review starts after the push. Its findings are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/213">the PR</a>.</p>
+  <p data-k="ci">CI then reviewed the PR in 2 rounds and reported 9 findings. 3 were fixed, 1 was accepted, and 5 low ones are listed. The code review comment on <a href="https://github.com/alexhu98/thunar/pull/213">the PR</a> has them all.</p>
+  <ul class="tight">
+    <li data-k="b4"><b><a href="https://github.com/alexhu98/thunar/actions/runs/51805882291">Round 1</a>, the whole PR (6 findings):</b> R1, rated high but not confirmed, said that four more risky files weren’t guarded: <code>thunar-io-scan-directory.c</code>, <code>thunar-action-manager.c</code>, <code>thunar-clipboard-manager.c</code> and <code>thunar-dialogs.c</code>. They decide what is moved, deleted or replaced. The other five were low.</li>
+    <li data-k="b5"><b>The fix, <code>1216a9205</code>:</b> the agent added the four files. In the same push it fixed two low ones: R2, a wrong comment for a branch without an issue number, and R3, <code>CLAUDE.md</code> didn’t mention binary files.</li>
+    <li data-k="b6"><b><a href="https://github.com/alexhu98/thunar/actions/runs/51806825493">Round 2</a>, the new commit (3 findings):</b> CI found R1 resolved. It reported R7, a confirmed medium one, and two low ones, R8 and R9.</li>
+    <li data-k="b8"><b>Listed, not fixed (5, all low):</b> CI’s own check disproved R4, R5 and R6. R8: when a fast PR changes only a narration and it fails, the comment’s heading still says that no explainer is needed. R9: the new test for a branch without an issue number checks only the comment’s heading, not its hidden status.</li>
+  </ul>
+  <div class="note warn" data-k="b7"><b>Accepted: R7, the list of guarded files still has gaps.</b> <code>thunar-standard-view.c</code>, <code>thunar-tree-view.c</code>, <code>thunar-dbus-service.c</code>, <code>thunar-properties-dialog.c</code> and the bulk-rename dialog also start file operations. So <code>CLAUDE.md</code> and <code>lane.sh</code> promise a bit more than the list holds. It was accepted for two reasons. A medium finding that first appears in round 2 is accepted unless it can crash or lose data, and a lane can’t do that by itself: such a PR still gets CI’s review and every test. And guarding <code>thunar-standard-view.c</code> would go against the issue, which wants #195 in the fast lane, and #195 changes that file.</div>
   </section>
 
   <section class="sub" id="aftermerge">
@@ -367,7 +378,7 @@ explainers/
   <section class="part" id="later">
   <p class="part-label" data-k="label">Part 3</p>
   <h2 data-k="heading">What comes later: five real issues</h2>
-  <p class="intro" data-k="intro">This is the last of 3 PRs that aim to halve the working time per issue. No open issue builds on it. What is left is to see whether the time really drops.</p>
+  <p class="intro" data-k="intro">This is the last of 3 PRs that aim to halve the working time per issue. No open issue builds on it. What is left is to see whether the time really drops, and one follow-up for you to decide.</p>
 
   <section class="sub" id="next">
   <div class="diagram" role="img" aria-label="#208 and #209 are on main, this PR adds the fast lane, and after five more issues their average time is compared with the 77 minutes from before">
@@ -427,6 +438,7 @@ explainers/
   <ol class="steps">
     <li data-k="1"><b>The first small PR (next).</b> It should pass CI without a page, and <code>pr-digest</code> should say that the merge rule holds.</li>
     <li data-k="2"><b>Five issues.</b> Their average working time is compared with the 77 minutes from before the three PRs. The issue’s estimate is about 33 minutes with #208 and #209, and about 26 with the fast lane too.</li>
+    <li data-k="3"><b>A follow-up, for you to open or drop.</b> Guard the other files that start file operations (R7), or make the rule’s wording match the list. Guarding them all would put more small fixes in the full lane.</li>
   </ol>
   </div>
   </section>
@@ -442,6 +454,11 @@ explainers/
     <div data-k="narration"><dt>Narration</dt><dd>The spoken text for the page’s video, one line at a time.</dd></div>
     <div data-k="local"><dt>Local review</dt><dd>The code review in the agent’s own session, before CI sees the work.</dd></div>
     <div data-k="finding"><dt>Finding</dt><dd>One problem that a code review reports, rated low, medium or high.</dd></div>
+    <div data-k="confirmed"><dt>Confirmed</dt><dd>A separate agent tried to prove the finding wrong and couldn’t.</dd></div>
+    <div data-k="listed"><dt>Listed</dt><dd>A small finding that is written down but doesn’t block the merge.</dd></div>
+    <div data-k="accepted"><dt>Accepted</dt><dd>A finding that the agent closed without a fix, for a stated reason.</dd></div>
+    <div data-k="round"><dt>Round</dt><dd>One review of a PR by CI. Later rounds look only at open findings and new commits.</dd></div>
+    <div data-k="guarded"><dt>Guarded file</dt><dd>A file that always puts a PR in the full lane, because it handles your files.</dd></div>
     <div data-k="mergerule"><dt>Merge rule</dt><dd>The list of conditions in <code>CLAUDE.md</code> that a PR must meet before the agent merges it.</dd></div>
     <div data-k="digest"><dt>pr-digest</dt><dd>The agent that reads CI’s comments on a PR and reports what matters.</dd></div>
     <div data-k="binary"><dt>Binary file</dt><dd>A file that isn’t text, such as an image.</dd></div>
