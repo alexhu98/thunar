@@ -128,7 +128,7 @@ CI's `review` job reviews every push that changes more than `explainers/` and re
 - `Review: auto-fix` or `Review: suggest` on an empty commit forces a re-review of the whole PR: `git commit --allow-empty -m "Re-review" --trailer "Review: auto-fix"`.
 - `Review-accept: R23, R32` on any commit in the PR closes those findings as accepted, for findings kept on purpose. A `listed` finding (low, or medium and not confirmed) is closed already and needs none.
 
-Round 1 reviews the whole PR, round 2 the open findings and the new commits, and from round 3 on only high findings are reported. So don't update the page after each round: write it for the first push and update it once, after the last review, in a push that changes only `explainers/`. Skip that push when CI's reviews led to no fix and no accepted finding.
+Round 1 reviews the whole PR, round 2 the open findings and the new commits, and from round 3 on only high findings are reported, which then include a medium one that can crash, lose data or is a security problem. So don't update the page after each round: write it for the first push and update it once, after the last review, in a push that changes only `explainers/`. Skip that push when CI's reviews led to no fix and no accepted finding.
 
 A push that changes nothing but `explainers/` since the last reviewed commit, CI's own fix commit and a head that a newer push replaced skip the review; the next code push's review covers them. The job fails while confirmed medium or high findings stay unresolved; low ones are reported without failing it.
 

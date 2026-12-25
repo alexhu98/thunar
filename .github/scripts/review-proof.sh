@@ -6,9 +6,10 @@
 #            review state, skips when the head was already reviewed, is CI's own fix commit (recorded in the state) on
 #            top of the last reviewed one, or only explainers/ changed since the last reviewed commit, and writes the diff (for a release merge, only the fork's side), the issue, the open
 #            findings with the commits since each was found, the accepted and listed findings and the prompt to $OUT. Prints its decisions as key=value lines for $GITHUB_OUTPUT.
-#            The first review of a PR is round 1. From round 2 on, a new medium finding is fixed only when it can crash,
-#            lose data or is a security problem, and from round 3 on only high ones are reported. A Review: trailer
-#            lifts both limits for its push, and an upstream release merge has neither.
+#            The first review of a PR is round 1; one after an update from BASE that left the PR's own diff as it was
+#            repeats the last round. From round 2 on, a new medium finding is fixed only when it can crash, lose data
+#            or is a security problem, and from round 3 on only high ones, which then include those, are reported. A
+#            Review: trailer lifts both limits for its push, and an upstream release merge has neither.
 #   collect  after the review: saves the findings ($FINDINGS, the action's structured_output; from round 3 on only the high
 #            ones) and the working-tree fix as a patch, empty when it fixes no confirmed medium or high finding, for the
 #            report job. Fails, saying why in collect-error.txt, when an open finding got no
@@ -89,6 +90,10 @@ superseded() {
   gh api -X GET "repos/{owner}/{repo}/actions/runs" -f branch="$HEAD_REF" -f event=pull_request -F per_page=30 --jq \
     "[.workflow_runs[] | select(.path == \".github/workflows/build.yml\" and .head_repository.full_name == .repository.full_name and .run_number > $RUN_NUMBER and .head_sha != \"$HEAD_SHA\")]
      | max_by(.run_number) | .head_sha // empty" 2>/dev/null
+}
+
+own_diff() {  # commit -> the PR's own changes at it, without explainers/
+  git diff --binary "$(git merge-base "$BASE" "$1")" "$1" -- . ':!explainers/'
 }
 
 write_plan() {
@@ -172,6 +177,9 @@ plan() {
   last=$(jq -r '.sha // empty' "$OUT/state.json")
   round=$(jq '(.rounds // (if .sha then 1 else 0 end)) + 1' "$OUT/state.json")
   if (( ! forced )) && [[ -z $release ]]; then
+    if [[ -n $last ]] && git cat-file -e "$last^{commit}" 2>/dev/null && cmp -s <(own_diff "$last") <(own_diff "$HEAD_SHA"); then
+      round=$((round - 1))
+    fi
     (( round < 2 )) || late=1
     (( round < 3 )) || only_high=1
   fi
@@ -280,7 +288,8 @@ prompt() {  # mode, from sha, full (1|0), release merge (or empty), round, late 
   if [[ $7 == 1 ]]; then
     keep="
    This is round $5 of this PR's review, which reports only \`high\` findings: judge the severity of each finding the
-   skill reports, go on with the \`high\` ones only, and leave the others out of every later step and of the output."
+   skill reports, counting a \`medium\` one that can crash, lose data or is a security problem as \`high\`. Go on with
+   the \`high\` ones only, and leave the others out of every later step and of the output."
     every='every `high` finding the skill reported'
   fi
   if [[ $6 == 1 ]]; then
@@ -309,7 +318,7 @@ EOF
     cat <<EOF
 3. Fix each CONFIRMED finding of \`medium\` or \`high\` severity in the working tree, and each CONFIRMED one in
    $OUT/open.json that its step 4 agent, run before this step, finds still there at HEAD.$late
-   Change no code for any other finding: a \`low\` one, a PLAUSIBLE one or one in $OUT/settled.json. Don't stage,
+   Change no code for any other finding: a \`low\` one, a PLAUSIBLE one or one that step 5 leaves out. Don't stage,
    commit, push or switch branches. The fix leaves out every change under ${skip%, },
    so check that before making any edit for a finding. Set fixed to false for one whose fix needs it, make none of its
    edits and create no file for it, and undo any of its edits already made. Set fixed to true only if
@@ -338,7 +347,8 @@ EOF
    with an entry in previous for every id in open.json. Set checked to true on each finding and previous entry
    whose agent reported, and to false on any whose agent didn't. Report $every, except one
    already in open.json: report that one only in previous. Leave out any finding that matches one in
-   $OUT/settled.json: those are already accepted, or listed for the PR's author.
+   $OUT/settled.json: those are already accepted, or listed for the PR's author. Only a \`high\` finding that matches
+   one with status \`listed\` there is still reported, as a new finding.
 EOF
 }
 

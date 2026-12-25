@@ -106,10 +106,12 @@ def decide(state_p, inp, out, sha, commit, mins, run_url, result):
     for f in findings:
         if result != 'failure' and not plan.get('skip'):
             f.pop('new', None)
+        if f['status'] == 'unconfirmed':
+            f['status'] = 'not fixed'
         if f['status'] in OPEN and accepts(f, acc):
             f['status'], f['new'] = 'accepted', True
             f['detail'] = 'accepted by a Review-accept trailer'
-        elif f['status'] in OPEN + ('unconfirmed',) and not blocks(f):
+        elif f['status'] in OPEN and not blocks(f):
             f['status'] = 'listed'
     hs = list(hunks(out))
     comments = []

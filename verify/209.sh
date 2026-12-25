@@ -116,12 +116,29 @@ review accepted 0 "" ""
 is "the findings after the trailer" "$(statuses)" 'R1=listed R2=listed R3=accepted R4=fixed R5=listed R6=accepted'
 is "the round count after an explainer push" "$(rounds)" 2
 
+git checkout -q main
+echo news > news.txt
+git add -A
+git commit -qm "Add news.txt"
+git push -q origin main
+git fetch -q origin
+git checkout -q test
+git merge -q --no-ff -m "Merge main" main
+plan updated
+is "the plan after a merge of main alone" "$(planned)" '[2,true,false,false]'
+echo four >> a.c
+git commit -qam "Change a.c"
+plan updated-and-changed
+is "the plan after a merge of main and a change" "$(planned)" '[3,true,true,false]'
+git reset -q --hard HEAD^^
+
 commit a.c three
 review third 1 "$(finding 24 medium CONFIRMED)
 $(finding 24 high CONFIRMED)
 $(finding 24 low CONFIRMED)" ""
 is "round 3's plan" "$(planned)" '[3,false,true,false]'
 grep -q 'reports only `high` findings' "$DIR/prompt.md" || fail "round 3's prompt doesn't ask for high findings only"
+grep -q 'counting a `medium` one that can crash' "$DIR/prompt.md" || fail "round 3's prompt drops a medium finding that can crash"
 is "round 3's new findings" "$(jq -r '[.findings[] | select(.round == 3) | "\(.id) \(.severity) \(.status)"] | join(", ")' <<< "$STATE")" 'R7 high not fixed'
 
 git commit -q --allow-empty -m "Re-review" --trailer 'Review: auto-fix'
@@ -137,6 +154,12 @@ git merge -q --no-ff -m 'Merge upstream thunar-9.9.9' upstream
 plan release
 is "the plan of an upstream release merge" "$(jq -c '[.mode, .round, .only_high]' "$DIR/plan.json")" '["suggest",4,false]'
 git reset -q --hard HEAD^
+
+old='{"id": "R1", "sha": $sha, "file": "a.c", "line": 21, "severity": "low", "verdict": "PLAUSIBLE", "summary": "x", "status": "unconfirmed"}'
+printf '<!-- review:state %s -->\n' "$(jq -nc --arg sha "$(git rev-parse HEAD)" "$old"' as $f
+  | {sha: $sha, next: 3, mode: "auto-fix", level: "high", model: "m", reason: "r", findings: [$f, $f + {id: "R2", severity: "high"}]}')" > "$COMMENT"
+review old-state 0 "" ""
+is "the findings of a state from before #209" "$(statuses)" 'R1=listed R2=not fixed'
 
 rm "$COMMENT"
 git push -q -f origin HEAD:refs/heads/test
