@@ -77,22 +77,22 @@ def job_states(run_id):
     return jobs
 
 
-def audit(comments, head):
+def audit(comments, head, tested):
     found = []
     for body, url in comments:
         m = re.search(r'<!-- visual-verify ([0-9a-f]{7,40}) -->', body or '')
         v = re.findall(r'^\s*`*VERDICT: ([^`\n]*)', body or '', re.M)
         if m and v:
             found.append((m.group(1), v[-1].strip(), url))
-    mine = [f for f in found if head.startswith(f[0])]
+    mine = [f for f in found if head.startswith(f[0]) or tested.startswith(f[0])]
     where = lambda f: f"[audit comment]({f[2]})"
     if mine:
         verdict = mine[-1][1]
         state = 'pass' if verdict.startswith('PASS') else 'wait' if verdict.startswith('INCONCLUSIVE') else 'fail'
-        return state, f'{verdict} for `{head[:12]}`', where(mine[-1])
+        return state, f'{verdict} for `{mine[-1][0][:12]}`', where(mine[-1])
     if found:
         last = found[-1]
-        return 'wait', f'not run for `{head[:12]}` yet (last: {last[1]} for `{last[0][:12]}`)', where(last)
+        return 'wait', f'not run for `{tested[:12]}` yet (last: {last[1]} for `{last[0][:12]}`)', where(last)
     pr = os.environ.get('PR', '<n>')
     return 'wait', 'not run yet', f'`/visual-verify pr:{pr}`'
 
@@ -162,7 +162,7 @@ def summary(runs):
     v = section_state('verify', status['verify'], head, jobs)
     checks.append(('Verify', v[0], v[1], link('verify', 'Verify comment')))
     tested = reused(jobs) or head
-    a = ('skip', 'not needed: verify took no shots', '') if v[1] == NO_CODE else audit(comments, tested)
+    a = ('skip', 'not needed: verify took no shots', '') if v[1] == NO_CODE else audit(comments, head, tested)
     checks.append(('Screenshot audit', a[0], a[1], a[2]))
     r = section_state('review', status['review'], head, jobs)
     checks.append(('Code review', r[0], r[1], link('review', 'Code review comment')))

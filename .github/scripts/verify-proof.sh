@@ -96,7 +96,7 @@ smoke() {
 
 session() {
   local i
-  Xvfb -displayfd 3 -screen 0 1280x800x24 -nolisten tcp 3>"$XDG_RUNTIME_DIR/display" >"$XVFB_LOG" 2>&1 &
+  Xvfb -displayfd 3 -screen 0 1280x800x24 -nolisten tcp -noreset 3>"$XDG_RUNTIME_DIR/display" >"$XVFB_LOG" 2>&1 &
   for ((i = 0; i < 100; i++)); do
     [[ -s $XDG_RUNTIME_DIR/display ]] && break
     sleep 0.1

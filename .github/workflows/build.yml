@@ -297,7 +297,7 @@ jobs:
       - name: Install ImageMagick for the pair images
         if: needs.build.outputs.skip != 'true'
         continue-on-error: true
-        run: command -v convert || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core; }
+        run: dpkg -s imagemagick fonts-dejavu-core >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core; }
 
       - name: Merge the results of every runner
         id: run
@@ -305,7 +305,7 @@ jobs:
         env:
           OWN: ${{ steps.tests.outputs.own }}
           RESULT: ${{ needs.verify-tests.result }}
-        run: .github/scripts/verify-proof.sh merge "$RUNNER_TEMP/verify-shards" 4
+        run: .github/scripts/verify-proof.sh merge "$RUNNER_TEMP/verify-shards"
 
       - name: Upload the screenshots and write the verify comment
         if: ${{ !cancelled() && needs.build.outputs.skip != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
