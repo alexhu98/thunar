@@ -6,7 +6,8 @@ build job of this run (or BUILD_RESULT, when the build job calls it), and the la
 for the PR's head by the owner, a collaborator or claude[bot] (a comment holding <!-- visual-verify <sha> --> and a
 VERDICT: line; the latest posted wins). Without RUN_ID it uses the latest build run of the head. Writes the heading
 (ready for review, or the first failing, running or awaited check), the checks table and a link to the verify
-comment, which holds the key result and the shots table, through pr-comment.sh. When build and verify reused an earlier
+comment, which holds the key result and the shots table, through pr-comment.sh. The line above the table names the
+PR's lane, from the explainer comment's status. When build and verify reused an earlier
 head's pass (their step "Tests reused from <sha>"), that head's verify result, shots and verdict count. Does nothing when HEAD_SHA is no
 longer the PR's head, so an older run can't overwrite a newer summary, and leaves the comment alone when it already
 covers the head and no check's result changed (<!-- pr-proof:results {...} -->: the head and a hash of every check
@@ -184,7 +185,10 @@ def summary(runs):
         title = '✅ ready for review'
     run_url = os.environ.get('RUN_URL') or (f"https://github.com/{os.environ['GH_REPO']}/actions/runs/{run_id}"
                                             if run_id and os.environ.get('GH_REPO') else '')
-    out = [f'## PR proof: {title}', '', f"Head `{head[:12]}`" + (f' · [workflow run]({run_url})' if run_url else ''), '',
+    est = status['explainer'] or {}
+    lane = cell(est['lane']) if est.get('sha') == head and est.get('lane') else ''
+    out = [f'## PR proof: {title}', '', f"Head `{head[:12]}`" + (f' · [workflow run]({run_url})' if run_url else '')
+           + (f' · lane: {lane}' if lane else ''), '',
            '| Check | Result | Where |', '|---|---|---|']
     out += [f'| {n} | {ICON.get(s, "⚠️")} {cell(t)} | {w} |' for n, s, t, w in checks]
     vst = status['verify'] or {}

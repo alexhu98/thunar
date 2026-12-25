@@ -15,8 +15,8 @@ verify-shots.py comment OUT
     and one line for the other tests that passed) from $OUT/numbered.json, $OUT/results.tsv, $OUT/stopped, the logs and
     $OUT/urls.tsv ("<local file><tab><url or ->", plus "verify-shots.tsv<tab>-" when verify.tsv was lost). When everything
     passed, its status holds $CODE_KEY as key. Env: HEAD_SHA, HEAD_REF, RUN_URL, PR, CODE_KEY.
-verify-shots.py status SHA STATE TEXT
-    Prints the <!-- pr-proof:status {...} --> marker of a comment with that head, state and text.
+verify-shots.py status SHA STATE TEXT [LANE]
+    Prints the <!-- pr-proof:status {...} --> marker of a comment with that head, state, text and lane.sh line.
 """
 import collections
 import json
@@ -337,9 +337,9 @@ if __name__ == '__main__':
         entries = json.load(open(os.path.join(out, 'numbered.json')))
         sys.stdout.write(manifest(out, entries, 'shots', {k for k, v in urls(out).items() if v == '-'}))
     elif cmd == 'status':
-        if len(args) != 3:
+        if len(args) not in (3, 4):
             sys.exit(__doc__)
-        print(hidden('status', {'sha': args[0], 'state': args[1], 'text': args[2]}))
+        print(hidden('status', dict(zip(('sha', 'state', 'text', 'lane'), args))))
     elif cmd == 'comment':
         status, lines = comment(args[0])
         print('\n'.join([hidden('status', status), *lines]))

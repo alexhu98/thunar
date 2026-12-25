@@ -1,9 +1,10 @@
 #!/bin/bash
 # Requires, renders and posts a PR's explainer: explainer-proof.sh [check|narration|render [page...]|publish] (no argument: all four).
-#   check     a PR from a <n>-<slug> branch must add or change explainers/<n>-*.html; other branches are exempt
-#   narration make-video.py status <n> for the branch's issue and for every explainer page or narration the PR adds
-#             or changes, or for every narration when the PR changes make-video.py: fails when a narration is
-#             missing, stale, names keys the page no longer has, or has a video mode problem
+#   check     a PR from a <n>-<slug> branch must add or change explainers/<n>-*.html, unless lane.sh puts it in the
+#             fast lane; other branches are exempt
+#   narration make-video.py status <n> for the branch's issue (full lane only) and for every explainer page or narration
+#             the PR adds or changes, or for every narration when the PR changes make-video.py: fails when a narration
+#             is missing, stale, names keys the page no longer has, or has a video mode problem
 #   render   each explainers/<issue>-*.html the PR adds or changes (or each page given) -> 1200px full-page dark PNG
 #   publish  commits each PNG to the shots branch as pr-$PR/explainer-<issue>.png and writes the explainer comment,
 #            with the narration results, through pr-comment.sh, then the summary through pr-summary.py. Run it
@@ -20,8 +21,12 @@ CHROME=${CHROME:-google-chrome}
 WIDTH=1200
 mkdir -p "$OUT"
 
+lane() {  # lane.sh's line; the full lane when it fails
+  "$(dirname "$0")/lane.sh" || { echo "::warning::lane.sh failed, so the full lane applies" >&2; echo "full: lane.sh failed"; }
+}
+
 check() {
-  local branch=${HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)} changed
+  local branch=${HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)} changed lane
   changed=$(git diff --name-only --diff-filter=ACMR "$BASE...HEAD" -- 'explainers/*.html')
   grep -E '^explainers/[0-9]+-[A-Za-z0-9._-]+\.html$' <<<"$changed" > "$OUT/list" || true
   if [[ ! $branch =~ ^([0-9]+)-[A-Za-z0-9] ]]; then
@@ -29,20 +34,23 @@ check() {
     return
   fi
   local n=${BASH_REMATCH[1]}
-  if ! grep -q "^explainers/${n}-" "$OUT/list"; then
-    echo "::error::Branch $branch must add or change explainers/${n}-<slug>.html (see .claude/skills/explainer/SKILL.md)" >&2
+  lane=$(lane)
+  if ! grep -q "^explainers/${n}-" "$OUT/list" && [[ $lane != fast:* ]]; then
+    echo "::error::Branch $branch must add or change explainers/${n}-<slug>.html (see .claude/skills/explainer/SKILL.md); its lane is $lane" >&2
     exit 1
   fi
+  echo "lane: $lane"
   echo "explainers in this PR:"
   sed 's/^/  /' "$OUT/list"
 }
 
 narration() {
-  local branch=${HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)} nums n out failed=0
+  local branch=${HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)} lane nums n out failed=0
+  lane=$(lane)
   nums=$( {
     git diff --name-only --diff-filter=ACMR "$BASE...HEAD" -- 'explainers/*.html' 'explainers/*.narration.json' \
       | sed -nE 's|^explainers/([0-9]+)-.*|\1|p'
-    if [[ $branch =~ ^([0-9]+)-[A-Za-z0-9] ]]; then echo "${BASH_REMATCH[1]}"; fi
+    if [[ $lane != fast:* && $branch =~ ^([0-9]+)-[A-Za-z0-9] ]]; then echo "${BASH_REMATCH[1]}"; fi
     if ! git diff --quiet "$BASE...HEAD" -- .claude/skills/explainer/make-video.py; then
       git ls-files 'explainers/*.narration.json' | sed -nE 's|^explainers/([0-9]+)-.*|\1|p'
     fi
@@ -106,11 +114,13 @@ render() {
 }
 
 section() {  # the explainer comment, for each image URL in $OUT/urls; $1 is pass or fail
-  local sha=${HEAD_SHA:-$(git rev-parse HEAD)} branch=${HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)} page issue url text
+  local sha=${HEAD_SHA:-$(git rev-parse HEAD)} branch=${HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)} page issue url text lane
+  lane=$(lane)
   if [[ ${CHECK:-success} == failure ]]; then
     text="missing"
   elif [[ ! -s $OUT/urls ]]; then
     text="not required"
+    [[ $lane != fast:* ]] || text="not needed in the fast lane"
   elif grep -qv ' https://' "$OUT/urls"; then
     text="failed"
   else
@@ -118,10 +128,12 @@ section() {  # the explainer comment, for each image URL in $OUT/urls; $1 is pas
     if [[ -s $OUT/narration.md && ${NARRATION:-success} != failure ]]; then text+=', narration current'; fi
   fi
   [[ ${NARRATION:-success} != failure ]] || text+="; narration fails"
-  python3 "$(dirname "$0")/verify-shots.py" status "$sha" "$1" "$text"
+  python3 "$(dirname "$0")/verify-shots.py" status "$sha" "$1" "$text" "$lane"
   if [[ ${CHECK:-success} == failure ]]; then
-    printf '### Explainer: missing\n\nBranch `%s` must add or change `explainers/%s-<slug>.html` and its narration, as of `%s` (see `.claude/skills/explainer/SKILL.md`).\n\n' \
-      "$branch" "${branch%%-*}" "${sha::12}"
+    printf '### Explainer: missing\n\nBranch `%s` must add or change `explainers/%s-<slug>.html` and its narration, as of `%s` (see `.claude/skills/explainer/SKILL.md`). The PR is in the full lane: %s.\n\n' \
+      "$branch" "${branch%%-*}" "${sha::12}" "${lane#*: }"
+  elif [[ ! -s $OUT/urls && $lane == fast:* ]]; then
+    printf '### Fast lane: no explainer\n\nThe PR needs none, as of `%s`: %s.\n\n' "${sha::12}" "${lane#*: }"
   elif [[ ! -s $OUT/urls ]]; then
     printf '### Explainer: not required\n\n`%s` is not an `<issue>-<slug>` branch and the PR changes no explainer, as of `%s`.\n\n' "$branch" "${sha::12}"
   fi
