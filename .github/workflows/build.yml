@@ -29,6 +29,8 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       skip: ${{ steps.changes.outputs.skip }}
+      reused: ${{ steps.changes.outputs.reused }}
+      key: ${{ steps.changes.outputs.key }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +41,7 @@ jobs:
         id: changes
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           if [[ $GITHUB_EVENT_NAME == push ]]; then
             tag=$(.github/scripts/latest-tag.sh) || tag=
@@ -60,17 +63,30 @@ jobs:
             exit 0
           fi
           git diff --no-renames --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-          code=$(grep -E '^(debian|verify)/|^README\.md$' "$RUNNER_TEMP/changed.txt"; grep -Ev '^(explainers/|\.claude/)|\.md$|\.narration\.json$' "$RUNNER_TEMP/changed.txt" || true)
-          if [[ -s $RUNNER_TEMP/changed.txt && -z $code ]]; then
+          sed 's/^/  /' "$RUNNER_TEMP/changed.txt"
+          code=$(.github/scripts/code-key.sh files < "$RUNNER_TEMP/changed.txt")
+          key=$(.github/scripts/code-key.sh key)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          reused=
+          if [[ -n $code && $GITHUB_RUN_ATTEMPT == 1 ]]; then
+            reused=$(.github/scripts/code-key.sh reused "$key") || { reused=; echo "::warning::could not read the last verify result, so every test runs"; }
+          fi
+          echo "reused=$reused" >> "$GITHUB_OUTPUT"
+          if [[ -n $reused || ( -s $RUNNER_TEMP/changed.txt && -z $code ) ]]; then
             echo skip=true >> "$GITHUB_OUTPUT"
           else
             echo skip=false >> "$GITHUB_OUTPUT"
           fi
-          sed 's/^/  /' "$RUNNER_TEMP/changed.txt"
 
       - name: No code changed
-        if: steps.changes.outputs.skip == 'true' && github.event_name == 'pull_request'
+        if: steps.changes.outputs.skip == 'true' && steps.changes.outputs.reused == '' && github.event_name == 'pull_request'
         run: echo "Build and verify skipped, because the PR changes no code, packaging or CI files." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Tests reused from ${{ steps.changes.outputs.reused }}
+        if: steps.changes.outputs.reused != ''
+        env:
+          REUSED: ${{ steps.changes.outputs.reused }}
+        run: echo "Build and verify skipped, because every test passed on $REUSED and no code, packaging or CI file changed since, on main either." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Add Zorin OS PPA (Xfce 4.20 libraries)
         if: steps.changes.outputs.skip != 'true'
@@ -160,11 +176,75 @@ jobs:
           BUILD_RESULT: failure
         run: python3 .github/scripts/pr-summary.py
 
-  verify:
+  verify-tests:
     needs: build
-    if: github.event_name == 'pull_request' || needs.build.outputs.skip != 'true'
+    if: needs.build.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    concurrency:
+      group: verify-tests-${{ matrix.shard }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: debs
+          path: dist
+
+      - name: Pick the deb cache key
+        id: debs
+        run: echo "key=verify-debs-$ImageOS-$ImageVersion-" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/verify-debs
+          key: ${{ steps.debs.outputs.key }}${{ github.run_id }}
+          restore-keys: ${{ steps.debs.outputs.key }}
+
+      - name: Install Thunar and the test tools
+        id: install
+        run: .github/scripts/verify-proof.sh install >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/save@v4
+        if: steps.install.outputs.cached == 'false' && matrix.shard == 1
+        with:
+          path: ~/verify-debs
+          key: ${{ steps.debs.outputs.key }}${{ github.run_id }}
+
+      - name: Every fourth test of the smoke test and verify/*.sh
+        timeout-minutes: 30
+        run: .github/scripts/verify-proof.sh run --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: verify-shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/verify-proof/shard
+            ${{ runner.temp }}/verify-proof/complete
+            ${{ runner.temp }}/verify-proof/theme
+            ${{ runner.temp }}/verify-proof/results.tsv
+            ${{ runner.temp }}/verify-proof/logs/
+            ${{ runner.temp }}/verify-proof/shots/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 3
+
+  verify:
+    needs: [build, verify-tests]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (github.event_name == 'pull_request' || needs.build.outputs.skip != 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     concurrency:
       group: verify-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -179,8 +259,14 @@ jobs:
       RUN_ID: ${{ github.run_id }}
     steps:
       - name: No code changed
-        if: needs.build.outputs.skip == 'true'
+        if: needs.build.outputs.skip == 'true' && needs.build.outputs.reused == ''
         run: echo "Verify skipped, because the PR changes no code, packaging or CI files."
+
+      - name: Tests reused from ${{ needs.build.outputs.reused }}
+        if: needs.build.outputs.reused != ''
+        env:
+          REUSED: ${{ needs.build.outputs.reused }}
+        run: echo "Verify skipped, because every test passed on $REUSED and no code, packaging or CI file changed since, on main either."
 
       - uses: actions/checkout@v4
         if: needs.build.outputs.skip != 'true'
@@ -188,71 +274,44 @@ jobs:
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
           persist-credentials: false
 
-      - name: Pick the tests
+      - name: Find the PR's own tests
         id: tests
-        if: needs.build.outputs.skip != 'true'
+        if: needs.build.outputs.skip != 'true' && github.event_name == 'pull_request'
         run: |
-          if [[ $GITHUB_EVENT_NAME != pull_request ]]; then
-            echo "All tests: a push to ${GITHUB_REF#refs/heads/}" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git diff --no-renames --name-only --diff-filter=d HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-          own=$(grep -E '^verify/[0-9]+\.sh$' "$RUNNER_TEMP/changed.txt" | sed -E 's|^verify/([0-9]+)\.sh$|\1|' | tr '\n' ' ' || true)
+          own=$(git diff --no-renames --name-only --diff-filter=d HEAD^1 HEAD -- verify/ | sed -nE 's|^verify/([0-9]+)\.sh$|\1|p' | tr '\n' ' ')
           echo "own=$own" >> "$GITHUB_OUTPUT"
-          trailer=$(git log -1 --format='%(trailers:key=Verify,valueonly,separator=%x2C)' "$HEAD_SHA" | tr -d ' \n' | tr '[:upper:]' '[:lower:]')
-          ci=$(grep -E '^\.github/scripts/(verify-|shots\.sh$)|^debian/|^\.github/workflows/build\.yml$' "$RUNNER_TEMP/changed.txt" || true)
-          if [[ $trailer == full ]]; then
-            echo "All tests: the head commit has the trailer Verify: full" | tee -a "$GITHUB_STEP_SUMMARY"
-          elif [[ -n $ci ]]; then
-            echo "All tests: the PR changes $(echo $ci)" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            [[ -z $trailer ]] || echo "::warning::unknown Verify: trailer \"$trailer\"; running only the PR's own tests"
-            echo "run=smoke $own" >> "$GITHUB_OUTPUT"
-            echo "The smoke test and the PR's own tests (${own:-none}); a head commit with the trailer Verify: full runs all of them" | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
 
       - uses: actions/download-artifact@v4
-        if: needs.build.outputs.skip != 'true'
+        if: needs.build.outputs.skip != 'true' && github.event_name == 'push'
         with:
           name: debs
           path: dist
 
-      - name: Pick the deb cache key
-        id: debs
+      - uses: actions/download-artifact@v4
         if: needs.build.outputs.skip != 'true'
-        run: echo "key=verify-debs-$ImageOS-$ImageVersion-" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/cache/restore@v4
-        if: needs.build.outputs.skip != 'true'
+        continue-on-error: true
         with:
-          path: ~/verify-debs
-          key: ${{ steps.debs.outputs.key }}${{ github.run_id }}
-          restore-keys: ${{ steps.debs.outputs.key }}
+          pattern: verify-shard-*
+          path: ${{ runner.temp }}/verify-shards
 
-      - name: Install Thunar and the test tools
-        id: install
+      - name: Install ImageMagick for the pair images
         if: needs.build.outputs.skip != 'true'
-        run: .github/scripts/verify-proof.sh install >> "$GITHUB_OUTPUT"
+        continue-on-error: true
+        run: command -v convert || { sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core; }
 
-      - uses: actions/cache/save@v4
-        if: steps.install.outputs.cached == 'false'
-        with:
-          path: ~/verify-debs
-          key: ${{ steps.debs.outputs.key }}${{ github.run_id }}
-
-      - name: Smoke test and verify/*.sh
+      - name: Merge the results of every runner
         id: run
         if: needs.build.outputs.skip != 'true'
-        timeout-minutes: 30
         env:
           OWN: ${{ steps.tests.outputs.own }}
-          TESTS: ${{ steps.tests.outputs.run }}
-        run: .github/scripts/verify-proof.sh run $TESTS
+          RESULT: ${{ needs.verify-tests.result }}
+        run: .github/scripts/verify-proof.sh merge "$RUNNER_TEMP/verify-shards" 4
 
       - name: Upload the screenshots and write the verify comment
         if: ${{ !cancelled() && needs.build.outputs.skip != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         env:
           GH_TOKEN: ${{ github.token }}
+          CODE_KEY: ${{ needs.build.outputs.key }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/verify-proof.sh publish
 
@@ -268,6 +327,7 @@ jobs:
             ${{ runner.temp }}/verify-proof/shots/
             ${{ runner.temp }}/verify-proof/pairs/
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
 
       - name: Publish release

@@ -1,28 +1,35 @@
 #!/bin/bash
-# Installs the built .debs and proves them under Xvfb: verify-proof.sh install | run | publish
+# Installs the built .debs and proves them under Xvfb: verify-proof.sh install | run | merge | publish
 #   install  installs thunar, thunar-data and libthunarx-3-0 from dist/ and the test tools: from the debs cached in
 #            $DEBS when they install cleanly and provide every tool, otherwise with apt from ppa:zorinos/stable,
 #            which repairs what dpkg left, may downgrade the built debs, and skips them when the same version is
 #            installed, so dpkg -i then installs them over whatever is there. $DEBS then keeps exactly the
 #            installed versions of everything apt and dpkg added. Prints cached=true|false (for $GITHUB_OUTPUT).
-#   run [<issue>...]
+#   run [<issue>...] | run --shard <i>/<n>
 #            runs the smoke test (Thunar is still running 10 s after launch) and each verify/<issue>.sh, or only the
-#            ones named, $JOBS at a time, each with its own Xvfb, xfwm4 and D-Bus session, a fresh HOME and XDG folders,
-#            the owner's Thunar settings (verify-thunar.xml), and a $TIMEOUT s limit. A test that could end
-#            after $BUDGET s of the run's wall-clock time is reported as not run, and one that passes with a before/after
-#            pair that has no pair call fails. results.tsv keeps the serial order.
-#            Numbers the shots of the smoke test, of the tests in $OWN (space-separated issues; when it is unset, every
-#            test run; when empty, none) and of every test that failed, and makes each pair's 1920px image (verify-shots.py build). Writes
-#            the shots, $OUT/pairs/, the logs, $OUT/results.tsv, $OUT/scope ("all <total>" or "partial <reported> <total>"),
-#            $OUT/own, $OUT/numbered.json, the manifest $OUT/verify.tsv and, last, $OUT/complete, and fails if any
-#            test failed.
+#            smoke test and the ones named, $JOBS at a time, each with its own Xvfb, xfwm4 and D-Bus session, a fresh
+#            HOME and XDG folders, the owner's Thunar settings (verify-thunar.xml), and a $TIMEOUT s limit. A test that
+#            could end after $BUDGET s of the run's wall-clock time is reported as not run, and one that passes with a
+#            before/after pair that has no pair call fails. results.tsv keeps the serial order. Writes the shots, the
+#            logs, $OUT/results.tsv and, last, $OUT/complete, and fails if any test failed.
+#            With --shard, runs only every <n>th test of the serial order, from the <i>th on, writes $OUT/shard
+#            ("<i>/<n>") and leaves the numbering to merge. Without it, numbers every shot and makes each pair's 1920px
+#            image (verify-shots.py build), in $OUT/pairs/, $OUT/numbered.json and the manifest $OUT/verify.tsv.
+#   merge <folder>
+#            puts the results, logs and shots of every --shard run, each in its own folder in <folder>, together in $OUT
+#            in the serial order, then numbers the shots of the smoke test, of the tests in $OWN (space-separated issues)
+#            and of every test that failed, and makes the pair images. A test in verify/ that no shard has a result for
+#            is reported as not run. Fails if any test failed or wasn't run, or if a shard is missing or stopped early,
+#            or if $RESULT (the shard jobs' result) isn't success; $OUT/stopped then says what is missing, a line each,
+#            and $OUT/complete isn't written.
 #   publish  commits the numbered shots, the pair images and the manifest to the shots branch under pr-$PR/
 #            (verify-<test>-<shot>.png, pair-<test>-<what>.png, verify.tsv) in one commit through shots.sh, writes
 #            the verify comment through pr-comment.sh and then the summary through pr-summary.py. Run it whether or
-#            not run passed. When the first commit lands but verify.tsv or a shot is lost, verify.tsv is uploaded again
+#            not run passed. Does nothing when HEAD_SHA is no longer the PR's head. A complete pass records $CODE_KEY
+#            (code-key.sh) in the comment, for later pushes to reuse. When the first commit lands but verify.tsv or a shot is lost, verify.tsv is uploaded again
 #            in a second commit; a lost file is marked in the comment, and publish fails if any file stays lost.
-# Env: PR, HEAD_SHA, HEAD_REF, GH_REPO, RUN_ID, RUN_URL, OUT, DEBS, OWN, TIMEOUT (default 120), BUDGET (default 1500),
-# JOBS (default 4).
+# Env: PR, HEAD_SHA, HEAD_REF, GH_REPO, RUN_ID, RUN_URL, OUT, DEBS, OWN, RESULT, CODE_KEY, TIMEOUT (default 120),
+# BUDGET (default 1500), JOBS (default 4).
 # DRY_RUN=1 makes publish print the comment instead of uploading and posting it.
 set -euo pipefail
 
@@ -167,38 +174,61 @@ reap() {
   collect
 }
 
+all_tests() {  # every test in the serial order: the smoke test, then verify/*.sh, a misnamed one with its .sh
+  local script name
+  echo smoke
+  for script in verify/*.sh; do
+    [[ -f $script ]] || continue
+    name=$(basename "$script" .sh)
+    [[ $name =~ ^[0-9]+$ ]] && echo "$name" || echo "$name.sh"
+  done
+}
+
+clear_out() {
+  rm -rf "$OUT/logs" "$OUT/run" "$OUT/shots" "$OUT/pairs" "$OUT/complete" "$OUT/verify.tsv" "$OUT/numbered.json" \
+    "$OUT/own" "$OUT/shard" "$OUT/stopped" "$OUT/theme"
+  mkdir -p "$OUT/logs" "$OUT/run" "$OUT/shots"
+  : > "$OUT/results.tsv"
+}
+
+finish() {
+  local failed
+  failed=$(awk -F'\t' '$2 != "pass"' "$OUT/results.tsv" | wc -l)
+  echo "$(( $(wc -l < "$OUT/results.tsv") - failed )) of $(wc -l < "$OUT/results.tsv") passed"
+  (( failed == 0 ))
+}
+
 run() {
   [[ $JOBS =~ ^[1-9][0-9]*$ ]] || { echo "JOBS must be a positive number, not '$JOBS'" >&2; exit 2; }
-  rm -rf "$OUT/logs" "$OUT/run" "$OUT/shots" "$OUT/pairs" "$OUT/complete" "$OUT/verify.tsv" "$OUT/numbered.json" \
-    "$OUT/scope" "$OUT/own"
-  mkdir -p "$OUT/logs" "$OUT/run"
-  : > "$OUT/results.tsv"
+  local nth=1 of=1 shard=
+  if [[ ${1:-} == --shard ]]; then
+    [[ ${2:-} =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && (( BASH_REMATCH[1] <= BASH_REMATCH[2] )) ||
+      { echo "--shard needs <i>/<n>, not '${2:-}'" >&2; exit 2; }
+    shard=$2 nth=${BASH_REMATCH[1]} of=${BASH_REMATCH[2]}
+    shift 2
+  fi
+  clear_out
   theme > "$OUT/theme"
-  local script name begin=$SECONDS tests=(smoke) cmd total=1 want=" $* " own=" ${OWN-} "
-  names=(smoke)
+  [[ -z $shard ]] || echo "$shard" > "$OUT/shard"
+  local i name begin=$SECONDS tests=() cmd listed want=" $* "
+  names=()
   running=()
   trap 'kill $(jobs -p) 2>/dev/null || true; for f in "$OUT"/run/*.pid; do [[ -f $f ]] && kill -- -"$(<"$f")" 2>/dev/null || true; done; [[ -e $OUT/complete ]] || collect "cut short"' EXIT
   trap 'exit 143' TERM
   trap 'exit 130' INT
-  for script in verify/*.sh; do
-    [[ -f $script ]] || continue
-    name=$(basename "$script" .sh)
-    total=$((total + 1))
-    if [[ ! $name =~ ^[0-9]+$ ]]; then
-      names+=("$name.sh")
-      not_run "$name.sh" misnamed "$script is not named verify/<issue>.sh, so it was not run"
-      continue
+  mapfile -t listed < <(all_tests)
+  for i in "${!listed[@]}"; do
+    (( i % of == nth - 1 )) || continue
+    name=${listed[i]}
+    if [[ $name == *.sh ]]; then
+      names+=("$name")
+      not_run "$name" misnamed "verify/$name is not named verify/<issue>.sh, so it was not run"
+    elif (( $# == 0 )) || [[ $name == smoke || $want == *" $name "* ]]; then
+      names+=("$name")
+      tests+=("$name")
     fi
-    if (( $# )) && [[ $want != *" $name "* ]]; then
-      continue
-    fi
-    names+=("$name")
-    tests+=("$name")
-    [[ -n ${OWN+set} && $own != *" $name "* ]] || echo "$name" >> "$OUT/own"
   done
-  echo smoke >> "$OUT/own"
-  if (( ${#names[@]} == total )); then echo "all $total"; else echo "partial ${#names[@]} $total"; fi > "$OUT/scope"
-  echo "running ${#tests[@]} of $total tests: ${tests[*]}"
+  echo "running ${#tests[@]} of ${#listed[@]} tests${shard:+ (shard $shard)}: ${tests[*]}"
   for name in "${tests[@]}"; do
     while (( ${#running[@]} >= JOBS )); do reap; done
     if [[ $name == smoke ]]; then
@@ -216,17 +246,68 @@ run() {
   while (( ${#running[@]} > 0 )); do reap; done
   collect error
   echo "all tests ended in $((SECONDS - begin)) s, $JOBS at a time"
-  python3 "$HERE/verify-shots.py" build "$OUT" || echo "::warning::some pair images could not be made" >&2
+  [[ -n $shard ]] || python3 "$HERE/verify-shots.py" build "$OUT" || echo "::warning::some pair images could not be made" >&2
   : > "$OUT/complete"
-  local failed
-  failed=$(awk -F'\t' '$2 != "pass"' "$OUT/results.tsv" | wc -l)
-  echo "$(( $(wc -l < "$OUT/results.tsv") - failed )) of $(wc -l < "$OUT/results.tsv") passed"
-  (( failed == 0 )) || exit 1
+  finish || exit 1
+}
+
+merge() {  # folder holding one folder per shard
+  local in=${1:?folder with the shards} file dir i of=0 name row
+  declare -A shards=()
+  clear_out
+  : > "$OUT/stopped"
+  while read -r file; do
+    IFS=/ read -r i of < "$file"
+    dir=$(dirname "$file")
+    shards[$i]=$dir
+    [[ -s $OUT/theme || ! -s $dir/theme ]] || cp "$dir/theme" "$OUT/theme"
+    [[ -e $dir/complete ]] || echo "Runner $i of $of stopped before it finished its tests." >> "$OUT/stopped"
+  done < <(find "$in" -mindepth 1 -maxdepth 2 -name shard -type f 2>/dev/null | sort)
+  (( ${#shards[@]} )) || echo "No runner sent any results." >> "$OUT/stopped"
+  for ((i = 1; i <= of; i++)); do
+    [[ -n ${shards[$i]-} ]] || echo "Runner $i of $of sent no results: it was cancelled or stopped, or its upload is missing." >> "$OUT/stopped"
+  done
+  while read -r name; do
+    row=
+    for dir in "${shards[@]}"; do
+      row=$(awk -F'\t' -v t="$name" '$1 == t { print; exit }' "$dir/results.tsv" 2>/dev/null) || row=
+      [[ -n $row ]] && break
+    done
+    if [[ -z $row ]]; then
+      not_run "$name" "not run" "no runner sent a result for this test"
+      cat "$OUT/run/$name.row" >&3
+      continue
+    fi
+    printf '%s\n' "$row" >&3
+    cp "$dir/logs/$name".* "$OUT/logs/" 2>/dev/null || true
+    [[ ! -d $dir/shots/$name ]] || cp -r "$dir/shots/$name" "$OUT/shots/"
+  done < <(all_tests) 3> "$OUT/results.tsv"
+  if [[ ${RESULT:-success} != success && ! -s $OUT/stopped ]] && ! awk -F'\t' '$2 != "pass" { found = 1 } END { exit !found }' "$OUT/results.tsv"; then
+    echo "The runners' result is $RESULT, though every test passed." >> "$OUT/stopped"
+  fi
+  printf '%s\n' smoke ${OWN:-} > "$OUT/own"
+  python3 "$HERE/verify-shots.py" build "$OUT" || echo "::warning::some pair images could not be made" >&2
+  if [[ -s $OUT/stopped ]]; then
+    sed 's/^/::error::/' "$OUT/stopped"
+  else
+    : > "$OUT/complete"
+  fi
+  finish && [[ -e $OUT/complete ]] || exit 1
+}
+
+superseded() {
+  local head
+  [[ ${DRY_RUN:-0} != 1 && -n ${HEAD_SHA:-} ]] || return 1
+  head=$(gh api "repos/{owner}/{repo}/pulls/$PR" --jq .head.sha) && [[ -n $head && $head != "$HEAD_SHA" ]]
 }
 
 publish() {
   [[ -n ${PR:-} || ${DRY_RUN:-0} == 1 ]] || { echo "publish needs PR" >&2; exit 1; }
   : "${GH_REPO:?}"
+  if superseded; then
+    echo "not publishing: ${HEAD_SHA::12} is no longer the head of PR #$PR"
+    return 0
+  fi
   : > "$OUT/urls.tsv"
   local file sha cause failed=0 manifest_lost=0 dir="pr-${PR:-0}"
   export SHOTS_DEADLINE=$(( $(date +%s) + 300 ))
@@ -274,8 +355,9 @@ publish() {
 case ${1:-} in
   install) install ;;
   run) shift; run "$@" ;;
+  merge) shift; merge "$@" ;;
   publish) publish ;;
   session) shift; session "$@" ;;
   smoke) smoke ;;
-  *) echo "usage: $0 install | run [<issue>...] | publish" >&2; exit 2 ;;
+  *) echo "usage: $0 install | run [<issue>... | --shard <i>/<n>] | merge <folder> | publish" >&2; exit 2 ;;
 esac

@@ -6,7 +6,8 @@ build job of this run (or BUILD_RESULT, when the build job calls it), and the la
 for the PR's head by the owner, a collaborator or claude[bot] (a comment holding <!-- visual-verify <sha> --> and a
 VERDICT: line; the latest posted wins). Without RUN_ID it uses the latest build run of the head. Writes the heading
 (ready for review, or the first failing, running or awaited check), the checks table and a link to the verify
-comment, which holds the key result and the shots table, through pr-comment.sh. Does nothing when HEAD_SHA is no
+comment, which holds the key result and the shots table, through pr-comment.sh. When build and verify reused an earlier
+head's pass (their step "Tests reused from <sha>"), that head's verify result, shots and verdict count. Does nothing when HEAD_SHA is no
 longer the PR's head, so an older run can't overwrite a newer summary, and leaves the comment alone when it already
 covers the head and no check's result changed (<!-- pr-proof:results {...} -->: the head and a hash of every check
 that isn't running with its link, the verify note and the run), so a run posts "running" once and then edits only on
@@ -30,6 +31,7 @@ TRUSTED = ('OWNER', 'MEMBER', 'COLLABORATOR')
 JOBS = {'verify': ('verify',), 'review': ('review', 'review-report'), 'explainer': ('explainer',)}
 NO_CODE_STEP = 'No code changed'
 NO_CODE = 'skipped: the PR changes no code, packaging or CI files'
+REUSED_STEP = re.compile(r'Tests reused from ([0-9a-f]{40})')
 
 
 def gh(*args):
@@ -65,11 +67,12 @@ def job_states(run_id):
             state = {'success': 'pass', 'cancelled': 'cancelled'}.get(os.environ['BUILD_RESULT'], 'fail')
         elif j['status'] != 'completed':
             state = 'running'
-        elif j['conclusion'] == 'success' and any(st['name'] == NO_CODE_STEP and st['conclusion'] == 'success'
-                                                  for st in j.get('steps') or []):
-            state = 'nocode'
         else:
             state = {'success': 'pass', 'skipped': 'skip', 'cancelled': 'cancelled', 'timed_out': 'cancelled'}.get(j['conclusion'], 'fail')
+            for st in j.get('steps') or [] if state == 'pass' else []:
+                again = REUSED_STEP.fullmatch(st['name'])
+                if st['conclusion'] == 'success' and (again or st['name'] == NO_CODE_STEP):
+                    state = f'reused {again.group(1)}' if again else 'nocode'
         jobs[j['name']] = (state, j.get('html_url', ''))
     return jobs
 
@@ -94,6 +97,11 @@ def audit(comments, head):
     return 'wait', 'not run yet', f'`/visual-verify pr:{pr}`'
 
 
+def reused(jobs):
+    build, verify = ((jobs or {}).get(n, ('',))[0] for n in ('build', 'verify'))
+    return build.split()[1] if build.startswith('reused ') and verify in (build, '', 'running') else ''
+
+
 def section_state(name, st, head, jobs):
     if st and st.get('sha') == head:
         return st['state'], st['text']
@@ -102,7 +110,9 @@ def section_state(name, st, head, jobs):
         return 'running', 'running'
     if name == 'verify' and 'nocode' in (jobs.get('build', ('',))[0], jobs.get('verify', ('',))[0]):
         return 'skip', NO_CODE
-    if name == 'verify' and jobs.get('build', ('',))[0] != 'pass':
+    if name == 'verify' and st and st.get('sha') and st['sha'] == reused(jobs):
+        return st['state'], f"{st['text']}, reused from `{st['sha'][:12]}`"
+    if name == 'verify' and jobs.get('build', ('',))[0] != 'pass' and not reused(jobs):
         return 'skip', 'not run: the build did not pass'
     if name == 'review' and jobs.get('review', ('',))[0] == 'cancelled':
         return 'fail', 'stopped: the review job was cancelled or ran past its time limit'
@@ -142,14 +152,17 @@ def summary(runs):
         build = ('running', 'unknown', '')
     else:
         b = jobs.get('build', ('running', ''))
-        build = ('fail' if b[0] == 'cancelled' else 'skip' if b[0] == 'nocode' else b[0],
-                 {'pass': 'passed', 'fail': 'failed', 'running': 'running', 'skip': 'skipped', 'nocode': NO_CODE}.get(b[0], b[0]),
+        state, _, again = b[0].partition(' ')
+        build = ({'cancelled': 'fail', 'nocode': 'skip', 'reused': 'pass'}.get(state, state),
+                 {'pass': 'passed', 'fail': 'failed', 'running': 'running', 'skip': 'skipped', 'nocode': NO_CODE,
+                  'reused': f'not run again: no code changed since `{again[:12]}`'}.get(state, state),
                  f'[build job]({b[1]})' if b[1] else '')
     checks.append(('Build', build[0], build[1], build[2]))
     status = {n: read_hidden(mine.get(n, {}).get('body'), 'status') for n in JOBS}
     v = section_state('verify', status['verify'], head, jobs)
     checks.append(('Verify', v[0], v[1], link('verify', 'Verify comment')))
-    a = ('skip', 'not needed: verify took no shots', '') if v[1] == NO_CODE else audit(comments, head)
+    tested = reused(jobs) or head
+    a = ('skip', 'not needed: verify took no shots', '') if v[1] == NO_CODE else audit(comments, tested)
     checks.append(('Screenshot audit', a[0], a[1], a[2]))
     r = section_state('review', status['review'], head, jobs)
     checks.append(('Code review', r[0], r[1], link('review', 'Code review comment')))
@@ -165,9 +178,6 @@ def summary(runs):
         title = '⚠️ Screenshot audit inconclusive: the owner decides'
     elif a[0] == 'wait':
         title = '⏳ waiting for the screenshot audit'
-    elif v[0] == 'pass' and (status['verify'] or {}).get('full') is False:
-        title = ('⏳ verify ran only some tests' if '(partial)' in v[1] else '⏳ verify did not record which tests ran') + \
-            ': a head with `Verify: full` runs all of them before the merge'
     else:
         title = '✅ ready for review'
     run_url = os.environ.get('RUN_URL') or (f"https://github.com/{os.environ['GH_REPO']}/actions/runs/{run_id}"
@@ -181,6 +191,8 @@ def summary(runs):
         note = 'No key result or shots: verify did not run, because the PR changes no code, packaging or CI files.'
     elif not vsha or not vst.get('shots', vst.get('text') != 'did not run' and 'could not be numbered' not in vst.get('text', '')):
         note = 'No key result or shots yet: verify has not published shots for this head.'
+    elif vsha == tested != head:
+        note = f"The key result and the shots table are in the {link('verify', 'Verify comment')}, from `{vsha[:12]}`, whose tests this head reuses."
     elif vsha != head:
         note = f"The key result and the shots table in the {link('verify', 'Verify comment')} are from `{vsha[:12]}`, not the head."
     else:

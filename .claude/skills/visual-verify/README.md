@@ -52,7 +52,7 @@ Visible changes, before to after
 VERDICT: PASS
 ```
 
-On a PR, post that output as a comment whose first line is `<!-- visual-verify <the manifest's sha> -->`. CI's summary comment picks up the latest verdict posted for the PR's head.
+On a PR, post that output as a comment whose first line is `<!-- visual-verify <the manifest's sha> -->`. CI's summary comment picks up the latest verdict posted for the PR's head, or for the head whose tests it reused.
 
 ## Verdict contract
 
@@ -61,7 +61,7 @@ On a PR, post that output as a comment whose first line is `<!-- visual-verify <
 | `PASS` | every shot is present and OK, every test passed | the shots may be posted or presented as proof |
 | `FAIL` | a shot is BLANK, MISMATCH or MISSING | fix the capture or the code, run again; for a shot only a known bug on `main` spoils, name the bug's issue beside it (`CLAUDE.md`'s merge rule allows that) |
 | `FAIL (test: …)` | the shots are OK but a test's assertions failed | fix the code or the test |
-| `NOT NEEDED (…)` | `pr:<n>` only: build and verify ran `No code changed`, so CI took no shots | post nothing; `CLAUDE.md`'s merge rule needs no verdict for that head |
+| `NOT NEEDED (…)` | `pr:<n>` only: build and verify ran `No code changed`, so CI took no shots, or `Tests reused from <sha>`, and `<sha>` already has a verdict | post nothing; `CLAUDE.md`'s merge rule needs no verdict for that head, or takes the one of `<sha>` |
 | `NOT YET (…)` | `pr:<n>` only: build or verify hasn't finished for the head | post nothing; run again after CI's next event |
 | `INCONCLUSIVE (cause)` | no trustworthy audit was possible (no manifest, stale shots, capture errored) | surface the cause and retry, then park the PR (`CLAUDE.md`, "Choices and stops"); never present the shots as proof |
 
