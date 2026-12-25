@@ -78,7 +78,10 @@ variable, which can make a command wait for a permission nobody is there to give
    `<!-- pr-proof:summary -->`, `review`, `verify` or `explainer`. Parse the hidden markers, not the tables:
    - `<!-- pr-proof:status {"sha":…,"state":…,"text":…} -->` in the review, verify and explainer comments: that
      check's state, its text and the SHA it covers. A status whose `sha` isn't the head is stale; say so. The verify
-     status isn't stale when its `sha` is the one build and verify reused.
+     status isn't stale when its `sha` is the one build and verify reused. The explainer status also has `lane`, the
+     PR's lane and its reason, such as `fast: it changes only docs`. In the fast lane an explainer that passes with
+     the text `not needed in the fast lane` is a pass, and the merge rule needs no narration. Without a `lane` for the
+     head, the lane is `missing`, and the full lane's conditions apply.
    - `<!-- review:state {...} -->` in the review comment: `sha` (the last head a review ran on), `rounds` (how many
      reviews ran), `reason`, and `findings`, each with `id`, `sha` (the head it was found on), `round` (the review
      that found it), `severity`, `verdict`, `status`, `file`, `line`, `summary`, `detail`, `commit`.
@@ -101,7 +104,7 @@ variable, which can make a command wait for a permission nobody is there to give
 4. **Commits.** `pull_request_read get_commits`: each commit's `Review-accept:` trailer and the IDs it names, one
    by one. A range such as `R30-R36` closes only R30 and R36: flag it. Each commit message's `Fixes R4, R6` line,
    and with `get_commit` whether that commit changes each named finding's file. When the review skipped the head,
-   check with `get_commit` whether the head changes only `explainers/`. For an `accepted` finding that step 7
+   check with `get_commit` whether the head changes only `explainers/` or nothing (an empty commit). For an `accepted` finding that step 7
    settles only by a stated reason, look for its ID and that reason in the PR's commit messages, the only place
    this counts.
 5. **The screenshot audit.** The latest comment holding `<!-- visual-verify <sha> -->` and a `VERDICT:` line, by
@@ -131,6 +134,7 @@ Return exactly this, plus the `detail` lines when asked for, and nothing else: n
 
 ```
 PR #<n> <title> (<open|merged|closed>)
+lane <fast|full>: <reason> (or "lane missing")
 head <sha12> · base main <sha12> · mergeable <state> · main moved since CI: yes|no|n/a (yes when unknown)
 checks: build <s> · verify <s> · explainer <s> · review <s> · review-report <s> · summary <s> (steps: build <ran|No code changed|reused <sha>|skipped> · verify <ran|No code changed|reused <sha>|skipped> · explainer <ran|skipped>)
 verify: <its status text, such as "55 of 55 passed"> for <sha12> (head|reused|not head) (or "n/a" when verify ran No code changed)

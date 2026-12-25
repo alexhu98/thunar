@@ -1,11 +1,11 @@
 ---
 name: explainer
-description: Write the explainer page and its stamped narration that every issue PR in this repo carries (explainers/<issue>-<slug>.html and .narration.json), and render the narrated video locally. Use when opening or finishing an issue PR, when asked for "an explainer", "explainer with video" (page, then narration, then video), or "/explainer video <n>" (re-render the video, first re-narrating whatever changed on the page).
+description: Write the explainer page and its stamped narration that every issue PR in the full lane carries (explainers/<issue>-<slug>.html and .narration.json), and render the narrated video locally. Use when opening or finishing an issue PR that .github/scripts/lane.sh puts in the full lane, when asked for "an explainer", "explainer with video" (page, then narration, then video), or "/explainer video <n>" (re-render the video, first re-narrating whatever changed on the page).
 ---
 
 # Explainer
 
-Every PR for issue `<n>`, from branch `<n>-<slug>`, adds `explainers/<n>-<slug>.html` and its narration `explainers/<n>-<slug>.narration.json`, stamped from the final page. The page is one self-contained page that tells the owner what the PR adds, how it was built and verified, and what comes later. CI fails the PR without either, or when the narration is stale, renders the page as a 1200px dark full-page PNG, and posts that image in the explainer PR comment, because GitHub shows HTML in a private repo as source. Write for the owner reading that image on a phone: plain words, no assumed context.
+Every PR for issue `<n>`, from branch `<n>-<slug>`, that `.github/scripts/lane.sh` puts in the full lane adds `explainers/<n>-<slug>.html` and its narration `explainers/<n>-<slug>.narration.json`, stamped from the final page. The page is one self-contained page that tells the owner what the PR adds, how it was built and verified, and what comes later. A PR in the fast lane needs neither (`CLAUDE.md`, "Lanes"); when the owner asks for an explainer or a video of one, give a commit the trailer `Lane: full`. CI fails a full-lane PR without either, or when the narration is stale, renders the page as a 1200px dark full-page PNG, and posts that image in the explainer PR comment, because GitHub shows HTML in a private repo as source. Write for the owner reading that image on a phone: plain words, no assumed context.
 
 ## In a subagent
 
@@ -72,7 +72,7 @@ convert "${TMPDIR:-/tmp}/explainer/explainer-<n>.png" -crop 1200x1600 +repage "$
 
 `DRY_RUN=1 GH_REPO=alexhu98/thunar PR=<pr> .github/scripts/explainer-proof.sh` also prints the explainer comment that CI would post.
 
-## Narration (every PR)
+## Narration (every page)
 
 Written and stamped for the session that builds the PR, by its subagent (see "In a subagent"), from the final page. `status` and `stamp` need only Chrome, so they run in the cloud container and in CI. Only `phonemes` and `render` need Kokoro, which is on the owner's machine.
 
@@ -82,7 +82,7 @@ Written and stamped for the session that builds the PR, by its subagent (see "In
 4. After any later page edit, such as the one update after CI's last review, done in a subagent as above (the subagent does it itself): render the page again and look at it, run `status`, rewrite the stale lines and add lines for new text, then `stamp` again. Leave unchanged lines byte-for-byte as they are, so their cached voice clips are reused.
 5. In the PR description, list any word you're unsure how Kokoro will say (names, abbreviations, numbers), so the owner checks it with `phonemes`.
 
-CI's explainer job runs `make-video.py status` for the branch's issue and for every explainer page or narration the PR adds or changes, and for every narration when the PR changes `make-video.py`. It fails when a narration is missing, stale (page text changed after the stamp), names keys the page no longer has, or has a video mode problem that `render` would refuse (a highlighted element that can't be fully on screen, content that still overflows its frame, a zoom below 1, a caption over 2 lines), and reports each result in the explainer PR comment.
+CI's explainer job runs `make-video.py status` for the branch's issue in the full lane, and for every explainer page or narration the PR adds or changes, and for every narration when the PR changes `make-video.py`. It fails when a narration is missing, stale (page text changed after the stamp), names keys the page no longer has, or has a video mode problem that `render` would refuse (a highlighted element that can't be fully on screen, content that still overflows its frame, a zoom below 1, a caption over 2 lines), and reports each result in the explainer PR comment.
 
 All commands are `.claude/skills/explainer/make-video.py <cmd> <n>`. Chrome comes from `$CHROME`, default `google-chrome`. In the cloud container, full Chromium hangs on `--dump-dom`; use the Playwright headless shell:
 
