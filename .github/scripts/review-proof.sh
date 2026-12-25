@@ -5,9 +5,13 @@
 #            branch replaced the head. Otherwise waits (up to 20 min) until earlier runs on the branch have written their
 #            review state, skips when the head was already reviewed, is CI's own fix commit (recorded in the state) on
 #            top of the last reviewed one, or only explainers/ changed since the last reviewed commit, and writes the diff (for a release merge, only the fork's side), the issue, the open
-#            findings with the commits since each was found, the accepted findings and the prompt to $OUT. Prints its decisions as key=value lines for $GITHUB_OUTPUT.
-#   collect  after the review: saves the findings ($FINDINGS, the action's structured_output) and the working-tree
-#            fix as a patch, for the report job. Fails, saying why in collect-error.txt, when an open finding got no
+#            findings with the commits since each was found, the accepted and listed findings and the prompt to $OUT. Prints its decisions as key=value lines for $GITHUB_OUTPUT.
+#            The first review of a PR is round 1. From round 2 on, a new medium finding is fixed only when it can crash,
+#            lose data or is a security problem, and from round 3 on only high ones are reported. A Review: trailer
+#            lifts both limits for its push, and an upstream release merge has neither.
+#   collect  after the review: saves the findings ($FINDINGS, the action's structured_output; from round 3 on only the high
+#            ones) and the working-tree fix as a patch, empty when it fixes no confirmed medium or high finding, for the
+#            report job. Fails, saying why in collect-error.txt, when an open finding got no
 #            entry in previous, a finding or entry is not marked checked, or the execution log ($EXEC_LOG, default
 #            $RUNNER_TEMP/claude-execution-output.json) is missing or unreadable, shows an Agent call whose report came
 #            after the reviewer's last StructuredOutput call (or the result, without one), or shows fewer Agent calls than
@@ -42,7 +46,7 @@ print(m.group(1) if m else "{}")'
 
 schema() {
   cat <<'EOF'
-{"type":"object","required":["findings","previous"],"properties":{"findings":{"type":"array","items":{"type":"object","required":["file","line","severity","summary","failure_scenario","verdict","fixed","checked"],"properties":{"file":{"type":"string","description":"repo-relative path"},"line":{"type":"integer","description":"line in the file at HEAD; the last line of the range when start_line is set"},"start_line":{"type":"integer","description":"first line of a multi-line range, if any"},"files":{"type":"array","items":{"type":"string"},"description":"every repo-relative file the fix changed, when it changed more than file"},"severity":{"type":"string","enum":["high","medium","low"]},"summary":{"type":"string","description":"one sentence"},"failure_scenario":{"type":"string","description":"concrete inputs or state -> wrong output or crash"},"verdict":{"type":"string","enum":["CONFIRMED","PLAUSIBLE"],"description":"CONFIRMED only if a verify pass confirmed it"},"fixed":{"type":"boolean","description":"true only if the fix is in the working tree now"},"checked":{"type":"boolean","description":"true only if its step 2 agent reported before you returned"},"suggestion":{"type":"string","description":"the exact replacement text for lines start_line..line (or line), without code fences; omit when the fix is not confined to those lines"},"reason":{"type":"string","description":"why it was not fixed, when fixed is false"}}}},"previous":{"type":"array","items":{"type":"object","required":["id","resolved","checked"],"properties":{"id":{"type":"string"},"checked":{"type":"boolean","description":"true only if its step 4 agent reported before you returned"},"resolved":{"type":"boolean"},"fixed":{"type":"boolean","description":"auto-fix only: true if you fixed it in the working tree in this review"},"file":{"type":"string","description":"its file, when fixed"},"files":{"type":"array","items":{"type":"string"},"description":"every file its fix changed, when more than file"},"line":{"type":"integer","description":"when fixed, its line at HEAD; the last line of the range when start_line is set"},"start_line":{"type":"integer","description":"first line of a multi-line range, if any"},"suggestion":{"type":"string","description":"when fixed, the exact replacement text for lines start_line..line (or line), without code fences; omit when the fix is not confined to those lines"},"note":{"type":"string"}}}}}}
+{"type":"object","required":["findings","previous"],"properties":{"findings":{"type":"array","items":{"type":"object","required":["file","line","severity","summary","failure_scenario","verdict","fixed","checked"],"properties":{"file":{"type":"string","description":"repo-relative path"},"line":{"type":"integer","description":"line in the file at HEAD; the last line of the range when start_line is set"},"start_line":{"type":"integer","description":"first line of a multi-line range, if any"},"files":{"type":"array","items":{"type":"string"},"description":"every repo-relative file the fix changed, when it changed more than file"},"severity":{"type":"string","enum":["high","medium","low"]},"summary":{"type":"string","description":"one sentence"},"failure_scenario":{"type":"string","description":"concrete inputs or state -> wrong output or crash"},"verdict":{"type":"string","enum":["CONFIRMED","PLAUSIBLE"],"description":"CONFIRMED only if a verify pass confirmed it"},"fixed":{"type":"boolean","description":"true only if the fix is in the working tree now"},"checked":{"type":"boolean","description":"true only if its step 2 agent reported before you returned"},"suggestion":{"type":"string","description":"the exact replacement text for lines start_line..line (or line), without code fences; omit when the fix is not confined to those lines"},"reason":{"type":"string","description":"when fixed is false: why, or the recommended fix"}}}},"previous":{"type":"array","items":{"type":"object","required":["id","resolved","checked"],"properties":{"id":{"type":"string"},"checked":{"type":"boolean","description":"true only if its step 4 agent reported before you returned"},"resolved":{"type":"boolean"},"fixed":{"type":"boolean","description":"auto-fix only: true if you fixed it in the working tree in this review"},"file":{"type":"string","description":"its file, when fixed"},"files":{"type":"array","items":{"type":"string"},"description":"every file its fix changed, when more than file"},"line":{"type":"integer","description":"when fixed, its line at HEAD; the last line of the range when start_line is set"},"start_line":{"type":"integer","description":"first line of a multi-line range, if any"},"suggestion":{"type":"string","description":"when fixed, the exact replacement text for lines start_line..line (or line), without code fences; omit when the fix is not confined to those lines"},"note":{"type":"string"}}}}}}
 EOF
 }
 
@@ -90,8 +94,9 @@ superseded() {
 write_plan() {
   jq -n --arg sha "$HEAD_SHA" --arg mode "$mode" --arg from "$from" --arg reason "$reason" --arg level "$LEVEL" \
     --arg model "$MODEL" --arg release "$release" --argjson skip "$skip" --argjson full "$full" --argjson forced "$forced" \
-    --argjson ownfix "$ownfix" \
+    --argjson ownfix "$ownfix" --argjson round "$round" --argjson only_high "$only_high" \
     '{sha: $sha, mode: $mode, from: $from, full: ($full == 1), forced: ($forced == 1), skip: ($skip == 1), own_fix: ($ownfix == 1),
+      round: $round, only_high: ($only_high == 1),
       reason: $reason, level: $level, model: $model,
       release: (if $release == "" then null else $release end)}' \
     > "$OUT/plan.json"
@@ -143,7 +148,7 @@ open_findings() {
 
 plan() {
   : "${HEAD_SHA:?}"
-  local trailer mode default=auto-fix forced=0 last skip=0 reason= from full=1 mb release issue= trusted newer ownfix=0
+  local trailer mode default=auto-fix forced=0 last skip=0 reason= from full=1 mb release issue= trusted newer ownfix=0 round=0 late=0 only_high=0
   trailer=$(git log -1 --format='%(trailers:key=Review,valueonly,separator=%x2C)' "$HEAD_SHA" | tr -d ' \n' | tr '[:upper:]' '[:lower:]')
   mb=$(git merge-base "$BASE" "$HEAD_SHA")
   release=$(release_merge "$mb")
@@ -165,6 +170,11 @@ plan() {
   fi
   state > "$OUT/state.json"
   last=$(jq -r '.sha // empty' "$OUT/state.json")
+  round=$(jq '(.rounds // (if .sha then 1 else 0 end)) + 1' "$OUT/state.json")
+  if (( ! forced )) && [[ -z $release ]]; then
+    (( round < 2 )) || late=1
+    (( round < 3 )) || only_high=1
+  fi
   from=${release:-$mb}
   if [[ $last == "$HEAD_SHA" ]]; then
     skip=1 reason="${last::12} was already reviewed"
@@ -248,13 +258,14 @@ plan() {
   else
     echo "This branch is not named after an issue." > "$OUT/issue.md"
   fi
+  (( skip || ! only_high )) || reason+=", reporting only high findings"
   schema | jq -c . > "$OUT/schema.json"
-  prompt "$mode" "$from" "$full" "$release" > "$OUT/prompt.md"
+  prompt "$mode" "$from" "$full" "$release" "$round" "$late" "$only_high" > "$OUT/prompt.md"
   write_plan 0
 }
 
-prompt() {  # mode, from sha, full (1|0), release merge (or empty)
-  local scope skip target="$2..$HEAD_SHA"
+prompt() {  # mode, from sha, full (1|0), release merge (or empty), round, late (1|0), only high (1|0)
+  local scope skip target="$2..$HEAD_SHA" keep= late= every='every finding the skill reported'
   printf -v skip '%s, ' "${NOT_IN_FIX[@]#:!}"
   if [[ -n $4 && $3 == 1 ]]; then
     target="the unified diff in $OUT/diff.patch: review the changes it shows, reporting each at its file and line at HEAD, not at lines of the patch file"
@@ -266,6 +277,17 @@ prompt() {  # mode, from sha, full (1|0), release merge (or empty)
   else
     scope="only the commits since the last review, \`git diff $2 $HEAD_SHA\`, saved in $OUT/diff.patch. The whole PR's diff, $OUT/pr.patch, is context, not the target"
   fi
+  if [[ $7 == 1 ]]; then
+    keep="
+   This is round $5 of this PR's review, which reports only \`high\` findings: judge the severity of each finding the
+   skill reports, go on with the \`high\` ones only, and leave the others out of every later step and of the output."
+    every='every `high` finding the skill reported'
+  fi
+  if [[ $6 == 1 ]]; then
+    late="
+   This is round $5 of this PR's review, so fix a \`medium\` finding that this review found, or whose round in
+   open.json is above 1, only when it can crash, lose data or is a security problem."
+  fi
   cat <<EOF
 You are CI's code reviewer for PR #${PR:-?} on branch ${HEAD_REF:-?}, checked out at $HEAD_SHA. You review with no
 history from the session that wrote it.
@@ -274,8 +296,8 @@ history from the session that wrote it.
 - The repo rules in CLAUDE.md apply to the review and to every fix. In particular, add no new explanatory comments.
 - Review $scope. Leave explainers/ out: those pages are checked by another job.
 
-1. Use the Skill tool to run the code-review skill with args "$LEVEL $target".
-2. Verify every finding it reports: give each, with its file, line, claim and failure scenario, to a fresh
+1. Use the Skill tool to run the code-review skill with args "$LEVEL $target".$keep
+2. Verify $every: give each, with its file, line, claim and failure scenario, to a fresh
    general-purpose Agent that tries to disprove it against the code at HEAD, read with
    \`git show HEAD:<path>\` because the working tree's CLAUDE.md and .claude/ are the base branch's, and that changes
    no files. Start these agents and the step 4 agents all at once, in parallel, in one message, each with
@@ -285,19 +307,21 @@ history from the session that wrote it.
 EOF
   if [[ $1 == auto-fix ]]; then
     cat <<EOF
-3. Fix each CONFIRMED finding in the working tree, and each finding in $OUT/open.json that its step 4 agent, run
-   before this step, finds still there at HEAD. Change no code for a PLAUSIBLE one or one in $OUT/accepted.json. Don't stage,
+3. Fix each CONFIRMED finding of \`medium\` or \`high\` severity in the working tree, and each CONFIRMED one in
+   $OUT/open.json that its step 4 agent, run before this step, finds still there at HEAD.$late
+   Change no code for any other finding: a \`low\` one, a PLAUSIBLE one or one in $OUT/settled.json. Don't stage,
    commit, push or switch branches. The fix leaves out every change under ${skip%, },
    so check that before making any edit for a finding. Set fixed to false for one whose fix needs it, make none of its
    edits and create no file for it, and undo any of its edits already made. Set fixed to true only if
-   the finding's fix is in the working tree now; otherwise give the reason. When a fix changes more files than the
+   the finding's fix is in the working tree now; otherwise give the reason, or for one this step leaves alone, the
+   fix you recommend, in one sentence. When a fix changes more files than the
    finding's own, list every file it changed in files. Also give the exact replacement text as suggestion for each
    finding whose fix fits in its own lines, in case the fix can't be pushed.
 EOF
   else
     cat <<EOF
 3. Change no files. For each finding whose fix fits in its own lines, give the exact replacement text as suggestion.
-   Set fixed to false for every finding.
+   Set fixed to false for every finding, and give the fix you recommend, in one sentence, as its reason.
 EOF
   fi
   cat <<EOF
@@ -312,9 +336,9 @@ EOF
    fix changed more, and its line, start_line and suggestion as in step 3.
 5. Return the findings and previous in the output schema only after every step 2 and step 4 agent has reported,
    with an entry in previous for every id in open.json. Set checked to true on each finding and previous entry
-   whose agent reported, and to false on any whose agent didn't. Report every finding the skill reported, except one
-   already listed in open.json: report that one only in previous. Leave out any finding that matches one in
-   $OUT/accepted.json: the PR's author kept those on purpose.
+   whose agent reported, and to false on any whose agent didn't. Report $every, except one
+   already in open.json: report that one only in previous. Leave out any finding that matches one in
+   $OUT/settled.json: those are already accepted, or listed for the PR's author.
 EOF
 }
 
@@ -340,10 +364,14 @@ agent_log() {
 
 collect() {
   printf '%s' "${FINDINGS:-}" | jq -e 'has("findings")' > /dev/null || { echo "::error::the review returned no findings object" >&2; exit 1; }
-  printf '%s' "$FINDINGS" | jq '.previous[]?.id |= (if type == "string" then ascii_upcase | gsub("\\s"; "") else . end)' > "$OUT/findings.json"
+  printf '%s' "$FINDINGS" | jq --argjson only "$(jq .only_high "$OUT/plan.json")" '.previous[]?.id |= (if type == "string" then ascii_upcase | gsub("\\s"; "") else . end)
+    | if $only then .findings |= map(select(.severity == "high")) else . end' > "$OUT/findings.json"
   git add -A
   git diff --cached --binary HEAD -- . "${NOT_IN_FIX[@]}" > "$OUT/fix.patch"
   git reset -q
+  jq -e --slurpfile open "$OUT/open.json" '($open[0] | map({(.id): .}) | add // {}) as $o
+    | any(.findings[], (.previous[]? | . + ($o[.id] // {})); .fixed and .verdict == "CONFIRMED" and .severity != "low")' \
+    "$OUT/findings.json" > /dev/null || : > "$OUT/fix.patch"
   local missing unchecked err=
   missing=$(jq -r --slurpfile f "$OUT/findings.json" '[.[].id] - [$f[0].previous[]?.id] | join(", ")' "$OUT/open.json")
   unchecked=$(jq -r --slurpfile o "$OUT/open.json" '[(.findings // [])[], ((.previous // [])[] | select(IN(.id; $o[0][].id)))

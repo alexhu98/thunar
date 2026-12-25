@@ -9,7 +9,7 @@ Every PR for issue `<n>`, from branch `<n>-<slug>`, adds `explainers/<n>-<slug>.
 
 ## In a subagent
 
-Hand the page, its render check and the narration to a `general-purpose` subagent, so the drafts, the rendered PNGs and the command output stay out of the session's context. Its prompt names the issue, the branch and the PR if there is one, lists what was run and its results (input 3 below, which the subagent can't see), and tells it to read this skill and follow it, without committing. It also tells it that it is that subagent: the subagent skips this section and does the work itself, never handing it on. It returns `page written, narration stamped` with the two files, or the failing command's exit code and its output lines verbatim. A later page fix, such as a review fix, goes to a subagent the same way, which renders the page again before it runs `status` and `stamp`.
+Hand the page, its render check and the narration to a `general-purpose` subagent, so the drafts, the rendered PNGs and the command output stay out of the session's context. Its prompt names the issue, the branch and the PR if there is one, lists what was run and its results (input 3 below, which the subagent can't see), and tells it to read this skill and follow it, without committing. It also tells it that it is that subagent: the subagent skips this section and does the work itself, never handing it on. It returns `page written, narration stamped` with the two files, or the failing command's exit code and its output lines verbatim. The one update after CI's last review goes to a subagent the same way, which renders the page again before it runs `status` and `stamp`.
 
 ## Inputs to gather first
 
@@ -35,7 +35,7 @@ Start from `template.html` in this folder: copy it to `explainers/<n>-<slug>.htm
 **Part 2: How it was built and verified** (`section.part#verified`)
 - The reference it was checked against: the known-good thing(s) the work was compared with or derived from (cards).
 - "What was checked": a table with Check | How | Result. "How" names the exact command or method and what it ran against. "Result" is what was measured (`1 of 1 pass`, `same`, `+local2`), not "OK".
-- "Code review": the local review before the first push that `CLAUDE.md`'s "Context" describes. Give its level, how many findings, how many were fixed, and the findings grouped in plain words. Then link the code review PR comment for CI's own review (see "CI review" below).
+- "Code review": the local review before the first push that `CLAUDE.md`'s "Context" describes. Give its level, how many findings, how many were fixed, and the findings grouped in plain words. Then link the code review PR comment for CI's own review (see "CI review" below). The page is written before that review and updated once after its last round: add how many rounds it took, what was fixed, how many findings are `listed`, and each accepted finding with its reason.
 - "Checked only after the merge": what can't run before the merge, why, and when it first runs (`td.open`).
 - "See it yourself": links to the PR, the CI runs and any outputs.
 
@@ -79,7 +79,7 @@ Written and stamped for the session that builds the PR, by its subagent (see "In
 1. Write `explainers/<n>-<slug>.narration.json` from the page (format and rules below).
 2. `make-video.py stamp <n>` records which page text each line was written from, and the page's SHA-256.
 3. `make-video.py status <n>` must print "narration matches the page" and exit 0. Run `stamp` and `status` quietly, as `make-video.py status <n> > "${TMPDIR:-/tmp}/make-video.log" 2>&1; echo "exit=$?"`, then `grep -n -E 'stale line|page text|removed|problem|matches|stamp|note:|make-video:|Error' "${TMPDIR:-/tmp}/make-video.log"`, which keeps every stale line and drops nothing else that matters.
-4. After any later page edit, including a review fix, done in a subagent as above (the subagent does it itself): render the page again and look at it, run `status`, rewrite the stale lines and add lines for new text, then `stamp` again. Leave unchanged lines byte-for-byte as they are, so their cached voice clips are reused.
+4. After any later page edit, such as the one update after CI's last review, done in a subagent as above (the subagent does it itself): render the page again and look at it, run `status`, rewrite the stale lines and add lines for new text, then `stamp` again. Leave unchanged lines byte-for-byte as they are, so their cached voice clips are reused.
 5. In the PR description, list any word you're unsure how Kokoro will say (names, abbreviations, numbers), so the owner checks it with `phonemes`.
 
 CI's explainer job runs `make-video.py status` for the branch's issue and for every explainer page or narration the PR adds or changes, and for every narration when the PR changes `make-video.py`. It fails when a narration is missing, stale (page text changed after the stamp), names keys the page no longer has, or has a video mode problem that `render` would refuse (a highlighted element that can't be fully on screen, content that still overflows its frame, a zoom below 1, a caption over 2 lines), and reports each result in the explainer PR comment.
@@ -123,10 +123,12 @@ How to write the lines:
 ## CI review
 
 CI's `review` job reviews every push that changes more than `explainers/` and reports in the code review PR comment, the second of CI's four comments. The head commit's `Review:` trailer picks the mode:
-- No trailer: auto-fix. Confirmed fixes come back as one `claude[bot]` commit, so `git pull --rebase` before pushing again.
+- No trailer: auto-fix. Fixes for confirmed medium and high findings come back as one `claude[bot]` commit, so `git pull --rebase` before pushing again.
 - `Review: suggest`: suggested changes on the PR instead of a commit.
-- `Review: auto-fix` or `Review: suggest` on an empty commit forces a re-review: `git commit --allow-empty -m "Re-review" --trailer "Review: auto-fix"`.
-- `Review-accept: R23, R32` on any commit in the PR closes those findings as accepted, for findings kept on purpose.
+- `Review: auto-fix` or `Review: suggest` on an empty commit forces a re-review of the whole PR: `git commit --allow-empty -m "Re-review" --trailer "Review: auto-fix"`.
+- `Review-accept: R23, R32` on any commit in the PR closes those findings as accepted, for findings kept on purpose. A `listed` finding (low, or medium and not confirmed) is closed already and needs none.
+
+Round 1 reviews the whole PR, round 2 the open findings and the new commits, and from round 3 on only high findings are reported. So don't update the page after each round: write it for the first push and update it once, after the last review, in a push that changes only `explainers/`. Skip that push when CI's reviews led to no fix and no accepted finding.
 
 A push that changes nothing but `explainers/` since the last reviewed commit, CI's own fix commit and a head that a newer push replaced skip the review; the next code push's review covers them. The job fails while confirmed medium or high findings stay unresolved; low ones are reported without failing it.
 
