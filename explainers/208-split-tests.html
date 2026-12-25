@@ -101,7 +101,7 @@
 <main>
   <header id="title">
   <h1 data-k="title">PR #211: Every test on every push, on four runners</h1>
-  <p class="lead" data-k="lead">Branch <code>208-split-tests</code> → <code>main</code>, closes #208. Every push that changes code now gets the full test result, and a push that changes none reuses the last pass instead of repeating it. The goal is 5 minutes or less from the end of the build to the full result.</p>
+  <p class="lead" data-k="lead">Branch <code>208-split-tests</code> → <code>main</code>, closes #208. Every push that changes code now gets the full test result, and a push that changes none reuses the last pass instead of repeating it. In the first CI run the full result came 4 min 27 s after the build, instead of 11 min 35 s in an earlier run on one machine.</p>
 
   <nav class="parts" aria-label="Parts of this page">
     <a href="#adds" data-k="p1"><span>Part 1</span>What this PR adds</a>
@@ -297,7 +297,7 @@
     ├── code-key.sh         # new: which files count as code, their key, and whether it passed
     ├── verify-proof.sh     # runs one part, merges the parts, publishes; the Xvfb fix
     ├── verify-shots.py     # the verify comment: names a missing runner, holds the key
-    └── pr-summary.py       # the summary: shows a reused pass with its screenshots and audit
+    └── pr-summary.py       # the summary: a reused pass with its audit, or a verify job that died
 .claude/
 ├── agents/
 │   ├── build-verify.md     # builds in its own copy; the branch's own tests, or all when asked
@@ -320,7 +320,7 @@ explainers/
   <section class="part" id="verified">
   <p class="part-label" data-k="label">Part 2</p>
   <h2 data-k="heading">How it was built and verified</h2>
-  <p class="intro" data-k="intro">Everything below ran in the cloud container of the session that built this PR, unless it names a CI run. CI has not run on this PR yet, so the split has not been tried on four real runners.</p>
+  <p class="intro" data-k="intro">The first table ran in the cloud container of the session that built this PR, before the first push, except for four summary states added after CI’s review. “What CI showed” comes from two CI runs on this PR, with four real runners.</p>
 
   <section class="sub" id="refs">
   <h3 class="sec">Compared with 3 references</h3>
@@ -332,7 +332,7 @@ explainers/
   </section>
 
   <section class="sub" id="checks">
-  <h3 class="sec">What was checked before the first push</h3>
+  <h3 class="sec">What was checked in the session</h3>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
@@ -343,7 +343,7 @@ explainers/
     <tr data-k="c4"><td>Part 3 again, with the Xvfb fix</td><td>The same 14 tests, test 144 included</td><td class="ok">14 of 14 passed, 149 s</td></tr>
     <tr data-k="c9"><td>Merging the four real parts</td><td><code>verify-proof.sh merge</code> on parts 1, 2 and 4 of the first run and part 3 of the second. The result was compared with PR #205’s CI run, with that PR’s test, 196, counted as the PR’s own. The comment was only printed, not posted</td><td class="ok">56 of 56 passed; same<br>tests plus 208, same shot<br>numbers, same 3 pairs</td></tr>
     <tr data-k="c6"><td>Splitting, merging and reusing</td><td><code>verify/208.sh</code> runs a small 7-test suite in four real parts and merges them (listed below)</td><td class="ok">passes, in 14 s</td></tr>
-    <tr data-k="c7"><td>CI’s summary comment</td><td><code>pr-summary.py</code> against a stand-in for GitHub, in five states: tests reused; reused with verify still pending; reused while the verify comment belongs to another push; tests run; runners still running</td><td class="ok">right rows in 5 of 5</td></tr>
+    <tr data-k="c7"><td>CI’s summary comment</td><td><code>pr-summary.py</code> against a stand-in for GitHub, in nine states: tests reused; reused with verify still pending; reused while the verify comment belongs to another push; tests run; runners still running; and, with tests reused or run, a verify job that failed or was cancelled before it posted a result</td><td class="ok">right rows in 9 of 9</td></tr>
     <tr data-k="c8"><td>The workflow file</td><td><code>actionlint</code> 1.7.7 on <code>build.yml</code></td><td class="ok">0 problems</td></tr>
   </table>
   </div>
@@ -361,16 +361,16 @@ explainers/
   </section>
 
   <section class="sub" id="ci">
-  <h3 class="sec">What only CI can show</h3>
+  <h3 class="sec">What CI showed</h3>
   <div class="table-wrap">
   <table>
     <tr><th>Check</th><th>How</th><th>Result</th></tr>
-    <tr data-k="k1"><td>How long each of the four runners takes</td><td>The job times of the first CI run</td><td class="open">after the first push</td></tr>
-    <tr data-k="k2"><td>From the end of the build to the end of verify</td><td>The same run. The goal is 5 minutes or less; it was 11 min 35 s in PR #205’s run</td><td class="open">after the first push</td></tr>
-    <tr data-k="k3"><td>No test got lost</td><td>CI’s merged list against the one of the last run on a single runner, plus the new test</td><td class="open">after the first push</td></tr>
-    <tr data-k="k4"><td>A failing test on one runner makes verify fail</td><td>One test is made to fail on purpose, and restored before the merge</td><td class="open">after the first push</td></tr>
-    <tr data-k="k5"><td>A runner without results makes verify fail</td><td>One runner’s results are left out</td><td class="open">after the first push</td></tr>
-    <tr data-k="k6"><td>A push that changes only this page reuses the pass</td><td>Its whole CI run should end within 2 minutes</td><td class="open">after the first push</td></tr>
+    <tr data-k="k1"><td>How long each of the four runners takes</td><td>The first CI run, <a href="https://github.com/alexhu98/thunar/actions/runs/51742649502">51742649502</a>. The build took 225 s before them, and verify 34 s after them</td><td class="ok">226, 203, 196 and 162 s<br>(the tests alone: 198,<br>187, 156 and 148 s)</td></tr>
+    <tr data-k="k2"><td>From the end of the build to the end of verify</td><td>The same run. The goal is 5 minutes or less; it was 11 min 35 s in PR #205’s run</td><td class="ok">4 min 27 s</td></tr>
+    <tr data-k="k3"><td>No test got lost</td><td>The same run’s merged list against the one of the last run on a single runner</td><td class="ok">56 of 56 passed: the<br>same tests plus 208</td></tr>
+    <tr data-k="k4"><td>A failing test on one runner makes verify fail</td><td>Run <a href="https://github.com/alexhu98/thunar/actions/runs/51744079739">51744079739</a> had two faults on purpose, both undone in the next push. The first: test 196 was made to fail on runner 1</td><td class="ok">verify failed; it showed<br>the end of 196’s log<br>and its 3 pairs</td></tr>
+    <tr data-k="k5"><td>A runner without results makes verify fail</td><td>The second fault, in the same run: runner 3’s results were left out. The comment said “Runner 3 of 4 sent no results”</td><td class="ok">cut short, 41 of 56<br>passed; its 14 tests<br>marked not run</td></tr>
+    <tr data-k="k6"><td>A push that changes only this page reuses the pass</td><td>The push that adds these results is the first one like that. Its whole CI run should end within 2 minutes</td><td class="open">shown by the next push</td></tr>
   </table>
   </div>
   </section>
@@ -383,7 +383,14 @@ explainers/
     <li data-k="b2"><b>Local runs (1):</b> two <code>build-verify</code> runs could overlap in the same folder. The second now waits for the first.</li>
     <li data-k="b3"><b>The merge job (2):</b> the font for the before/after images might not have been installed, and one command had a stray argument.</li>
   </ul>
-  <p data-k="ci">CI’s own review starts with the first push. Its findings will be in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/211">PR #211</a>.</p>
+  <p data-k="ci">On the first push, CI’s own review found 6 more, R1 to R6: 5 are fixed and 1 is accepted. Its review of the deliberate failure added R7 and R8. All are in the code review comment on <a href="https://github.com/alexhu98/thunar/pull/211">PR #211</a>.</p>
+  <ul class="tight">
+    <li data-k="q1"><b>R1, medium, fixed:</b> when a push reused a pass but its verify job failed, CI’s summary showed verify as skipped, not failed.</li>
+    <li data-k="q2"><b>R2, R3, R4 and R6, low, fixed:</b> the order of the tests depended on the machine’s language settings, a command in the <code>build-verify</code> instructions didn’t set a variable it uses, a script made a temporary folder it didn’t need, and a new code comment was removed.</li>
+    <li data-k="q5"><b>R5, low, accepted, not fixed:</b> a push to <code>main</code> numbers only the screenshots of the smoke test and of failing tests. <code>main</code> already worked that way, no screenshots are published there, and the run’s <code>verify</code> download keeps them all.</li>
+    <li data-k="q7"><b>R7:</b> the deliberate failure itself, undone in the next push.</li>
+    <li data-k="q8"><b>R8, low, fixed:</b> CI’s summary didn’t say that a verify job had died before it posted a result.</li>
+  </ul>
   </section>
 
   <section class="sub" id="aftermerge">
