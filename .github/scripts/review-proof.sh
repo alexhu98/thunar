@@ -6,8 +6,8 @@
 #            review state, skips when the head was already reviewed, is CI's own fix commit (recorded in the state) on
 #            top of the last reviewed one, or only explainers/ changed since the last reviewed commit, and writes the diff (for a release merge, only the fork's side), the issue, the open
 #            findings with the commits since each was found, the accepted and listed findings and the prompt to $OUT. Prints its decisions as key=value lines for $GITHUB_OUTPUT.
-#            The first review of a PR is round 1; one after an update from BASE that left the PR's own diff as it was
-#            repeats the last round. From round 2 on, a new medium finding is fixed only when it can crash, lose data
+#            The first review of a PR is round 1; one of a head whose own diff is the same as at the last review, such as
+#            after an update from BASE or a forced one, repeats the last round. From round 2 on, a new medium finding is fixed only when it can crash, lose data
 #            or is a security problem, and from round 3 on only high ones, which then include those, are reported. A
 #            Review: trailer lifts both limits for its push, and an upstream release merge has neither.
 #   collect  after the review: saves the findings ($FINDINGS, the action's structured_output; from round 3 on only the high
@@ -92,8 +92,8 @@ superseded() {
      | max_by(.run_number) | .head_sha // empty" 2>/dev/null
 }
 
-own_diff() {  # commit -> the PR's own changes at it, without explainers/
-  git diff --binary "$(git merge-base "$BASE" "$1")" "$1" -- . ':!explainers/'
+own_diff() {
+  git diff --binary "$(git merge-base "$BASE" "$1")" "$1" -- . ':!explainers/' | sed -E '/^index /d; s/^@@ .*/@@/'
 }
 
 write_plan() {
@@ -176,10 +176,10 @@ plan() {
   state > "$OUT/state.json"
   last=$(jq -r '.sha // empty' "$OUT/state.json")
   round=$(jq '(.rounds // (if .sha then 1 else 0 end)) + 1' "$OUT/state.json")
+  if [[ -n $last ]] && git cat-file -e "$last^{commit}" 2>/dev/null && cmp -s <(own_diff "$last") <(own_diff "$HEAD_SHA"); then
+    round=$((round - 1))
+  fi
   if (( ! forced )) && [[ -z $release ]]; then
-    if [[ -n $last ]] && git cat-file -e "$last^{commit}" 2>/dev/null && cmp -s <(own_diff "$last") <(own_diff "$HEAD_SHA"); then
-      round=$((round - 1))
-    fi
     (( round < 2 )) || late=1
     (( round < 3 )) || only_high=1
   fi

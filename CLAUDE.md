@@ -97,7 +97,7 @@ Every turn re-reads the whole context, so a session's cost grows with it. Keep i
 - Stamp the narration (`make-video.py stamp <issue>`) from the final page: after any later page edit, run `status`, rewrite the stale lines and stamp again. CI fails a narration that is missing or stale. In the cloud container set `CHROME` to the Playwright headless shell (see the skill). `phonemes` and `render` need Kokoro and stay on the owner's machine; `.claude/skills/explainer/videos-all.sh` renders every explainer's video there.
 
 ## CI review
-- CI reviews every code push to a PR at `high`, with a 30-minute limit on the review itself, and by default pushes its fixes as a `claude[bot]` commit. It fixes only CONFIRMED `medium` and `high` findings. The reviews of a PR are counted in rounds. A skipped review isn't one, and a review after a merge of `main` that left the PR's own diff as it was repeats the last round:
+- CI reviews every code push to a PR at `high`, with a 30-minute limit on the review itself, and by default pushes its fixes as a `claude[bot]` commit. It fixes only CONFIRMED `medium` and `high` findings. The reviews of a PR are counted in rounds. A skipped review isn't one, and a review of a head whose own diff is the same as at the last review (after a merge of `main`, or a forced re-review) repeats the last round:
   - Round 1 reviews the whole PR.
   - Round 2 checks the open findings and reviews the new commits. From here on, CI fixes a new `medium` finding only if it can crash, lose data or is a security problem.
   - From round 3 on, CI checks the open findings and reports only `high` ones in the new commits. A `medium` one that can crash, lose data or is a security problem counts as `high` here.

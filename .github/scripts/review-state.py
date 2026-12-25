@@ -212,7 +212,7 @@ def render(out, repo, sha, result, note, failed):
     else:
         status = {'sha': sha, 'state': 'pass', 'text': 'no confirmed medium or high findings unresolved'}
     ids = {f['id'] for f in findings if f['status'] in OPEN or f.get('new')}
-    keep = ids | {f['id'] for f in findings if f['status'] == 'listed'}
+    keep = ids | {f['id'] for f in findings if f['status'] in ('accepted', 'listed')}
     rows = len(findings)
     text = body(state, status, ids, open_, repo, note, rows)
     for step in (120, 60, 0, 'ids', 'rows', 'open'):

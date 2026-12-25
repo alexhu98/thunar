@@ -117,9 +117,8 @@ is "the findings after the trailer" "$(statuses)" 'R1=listed R2=listed R3=accept
 is "the round count after an explainer push" "$(rounds)" 2
 
 git checkout -q main
-echo news > news.txt
-git add -A
-git commit -qm "Add news.txt"
+sed -i '1i zero' a.c
+git commit -qam "Add a line at the top of a.c"
 git push -q origin main
 git fetch -q origin
 git checkout -q test
@@ -143,7 +142,7 @@ is "round 3's new findings" "$(jq -r '[.findings[] | select(.round == 3) | "\(.i
 
 git commit -q --allow-empty -m "Re-review" --trailer 'Review: auto-fix'
 plan forced
-is "the plan of a forced review" "$(planned)" '[4,true,false,false]'
+is "the plan of a forced review" "$(planned)" '[3,true,false,false]'
 grep -q 'This is' "$DIR/prompt.md" && fail "a forced review's prompt has a later round's limits"
 git reset -q --hard HEAD^
 
@@ -152,7 +151,7 @@ git commit -q --allow-empty -m release
 git checkout -q test
 git merge -q --no-ff -m 'Merge upstream thunar-9.9.9' upstream
 plan release
-is "the plan of an upstream release merge" "$(jq -c '[.mode, .round, .only_high]' "$DIR/plan.json")" '["suggest",4,false]'
+is "the plan of an upstream release merge" "$(jq -c '[.mode, .round, .only_high]' "$DIR/plan.json")" '["suggest",3,false]'
 git reset -q --hard HEAD^
 
 old='{"id": "R1", "sha": $sha, "file": "a.c", "line": 21, "severity": "low", "verdict": "PLAUSIBLE", "summary": "x", "status": "unconfirmed"}'

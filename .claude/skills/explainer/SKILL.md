@@ -35,7 +35,7 @@ Start from `template.html` in this folder: copy it to `explainers/<n>-<slug>.htm
 **Part 2: How it was built and verified** (`section.part#verified`)
 - The reference it was checked against: the known-good thing(s) the work was compared with or derived from (cards).
 - "What was checked": a table with Check | How | Result. "How" names the exact command or method and what it ran against. "Result" is what was measured (`1 of 1 pass`, `same`, `+local2`), not "OK".
-- "Code review": the local review before the first push that `CLAUDE.md`'s "Context" describes. Give its level, how many findings, how many were fixed, and the findings grouped in plain words. Then link the code review PR comment for CI's own review (see "CI review" below). The page is written before that review and updated once after its last round: add how many rounds it took, what was fixed, how many findings are `listed`, and each accepted finding with its reason.
+- "Code review": the local review before the first push that `CLAUDE.md`'s "Context" describes. Give its level, how many findings, how many were fixed, and the findings grouped in plain words. Then link the code review PR comment for CI's own review (see "CI review" below). The page is written before that review. When CI's reviews led to a fix or an accepted finding, update it once after the last round: add how many rounds it took, what was fixed, how many findings are `listed`, and each accepted finding with its reason.
 - "Checked only after the merge": what can't run before the merge, why, and when it first runs (`td.open`).
 - "See it yourself": links to the PR, the CI runs and any outputs.
 
