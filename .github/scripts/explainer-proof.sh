@@ -120,7 +120,7 @@ section() {  # the explainer comment, for each image URL in $OUT/urls; $1 is pas
     text="missing"
   elif [[ ! -s $OUT/urls ]]; then
     text="not required"
-    [[ $lane != fast:* ]] || text="not needed in the fast lane"
+    [[ ! $branch =~ ^[0-9]+-[A-Za-z0-9] || $lane != fast:* ]] || text="not needed in the fast lane"
   elif grep -qv ' https://' "$OUT/urls"; then
     text="failed"
   else
@@ -132,7 +132,7 @@ section() {  # the explainer comment, for each image URL in $OUT/urls; $1 is pas
   if [[ ${CHECK:-success} == failure ]]; then
     printf '### Explainer: missing\n\nBranch `%s` must add or change `explainers/%s-<slug>.html` and its narration, as of `%s` (see `.claude/skills/explainer/SKILL.md`). The PR is in the full lane: %s.\n\n' \
       "$branch" "${branch%%-*}" "${sha::12}" "${lane#*: }"
-  elif [[ ! -s $OUT/urls && $lane == fast:* ]]; then
+  elif [[ $text == "not needed in the fast lane"* ]]; then
     printf '### Fast lane: no explainer\n\nThe PR needs none, as of `%s`: %s.\n\n' "${sha::12}" "${lane#*: }"
   elif [[ ! -s $OUT/urls ]]; then
     printf '### Explainer: not required\n\n`%s` is not an `<issue>-<slug>` branch and the PR changes no explainer, as of `%s`.\n\n' "$branch" "${sha::12}"

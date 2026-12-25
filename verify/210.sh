@@ -15,7 +15,7 @@ git init -q -b main "$WORK/repo"
 cd "$WORK/repo"
 mkdir -p thunar verify .github debian .claude/skills/explainer
 cp "$MAKE_VIDEO" .claude/skills/explainer/
-for f in window file-monitor transfer-job io-jobs-util job-operation simple-job dnd gio-extensions file renamer-progress application; do seq 1 60 > "thunar/thunar-$f.c"; done
+for f in window file-monitor transfer-job io-jobs-util job-operation simple-job dnd gio-extensions io-scan-directory file renamer-progress application action-manager clipboard-manager dialogs; do seq 1 60 > "thunar/thunar-$f.c"; done
 echo x | tee thunar/thunar-job.h .github/a.yml debian/rules README.md > /dev/null
 git add -A
 git commit -qm base
@@ -63,7 +63,7 @@ commit "A mistyped trailer" "Lane: full (for a video)"
 lane_is "an unknown trailer" "fast: changed lines of code: 1," 2> "$WORK/unknown"
 grep -q '^::warning::ignoring the unknown Lane: trailer' "$WORK/unknown" || fail "lane.sh doesn't warn about an unknown trailer"
 
-for f in thunar/thunar-{transfer-job,io-jobs-util,job-operation,simple-job,dnd,gio-extensions,file,renamer-progress,application}.c thunar/thunar-job.h .github/a.yml debian/rules; do
+for f in thunar/thunar-{transfer-job,io-jobs-util,job-operation,simple-job,dnd,gio-extensions,io-scan-directory,file,renamer-progress,application,action-manager,clipboard-manager,dialogs}.c thunar/thunar-job.h .github/a.yml debian/rules; do
   start
   echo y >> "$f"
   commit
@@ -128,6 +128,10 @@ grep -q '^### Fast lane: no explainer$' "$OUT/section.md" || fail "the comment d
 [[ $(jq -r '"\(.state), \(.text), \(.lane)"' <<< "$STATUS") == 'pass, not needed in the fast lane, fast: changed lines of code: 1, within the limit of 50' ]] ||
   fail "the fast lane's status is $STATUS"
 
+HEAD_REF=other explainer other-branch "0 0 0"
+grep -q '^### Explainer: not required$' "$OUT/section.md" || fail "a branch without an issue number gets the fast lane's comment"
+
+explainer fast-no-page "0 0 0"
 jq -nc --arg body "<!-- pr-proof:explainer -->
 $(cat "$OUT/section.md")" '{id: 4, user: "github-actions[bot]", body: $body, html_url: "x", author_association: "NONE"}' > "$WORK/comments"
 cat > "$WORK/bin/gh" <<GH
